@@ -1,0 +1,1542 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Doris on Donald's Blog</title><link>https://d94807974-commits.github.io/tags/doris/</link><description>Recent content in Doris on Donald's Blog</description><generator>Hugo</generator><language>zh-TW</language><lastBuildDate>Sat, 28 Nov 2026 07:35:00 +0800</lastBuildDate><atom:link href="https://d94807974-commits.github.io/tags/doris/index.xml" rel="self" type="application/rss+xml"/><item><title>安全存取資料庫：先把憑證、權限與資料邊界做對</title><link>https://d94807974-commits.github.io/posts/secure-database-access/</link><pubDate>Sat, 28 Nov 2026 07:35:00 +0800</pubDate><guid>https://d94807974-commits.github.io/posts/secure-database-access/</guid><description>安全存取資料庫，關鍵不是換一套用戶端，而是先把憑證來源、帳號權限、傳輸加密、網路邊界、稽核和結果集邊界設計對。本文以 MySQL 協定相容的 Doris 為主要實例，附一個 Python 3 + PyMySQL 的輕量互動式用戶端，並對照 MySQL 與 PostgreSQL 的官方做法。依據官方文件整理，沒有對特定叢集做連線實測。</description><content:encoded><![CDATA[<blockquote>
+  <p>📊 <strong>圖解版</strong>：<a href="/visual/secure-database-access.html">六條存取邊界、連線路徑與巡檢流程</a>（單頁 HTML，由 answer-me-with-html 產生）</p>
+
+</blockquote><div class="viewpoint" role="note">
+  <p class="viewpoint-title">核心觀點</p>
+  <p>安全存取資料庫，關鍵不是換一套用戶端，而是一開始就把憑證來源、帳號權限、傳輸加密和結果集邊界設計對。以 MySQL 協定相容的 Doris 為例，一個輕量 Python 用戶端就能完成巡檢與臨時查詢；密碼不該出現在命令列參數、指令碼或 Shell 歷史裡。</p>
+</div><blockquote>
+  <p><strong>適用對象與邊界</strong>：面向需要在終端機做日常巡檢與臨時 SQL 的工程師。主要實例是 Apache Doris（透過 MySQL 協定連線），並對照 MySQL 與 PostgreSQL。協定、權限、TLS、稽核與密碼政策依據官方文件整理，查核日期 2026-11-28（Asia/Singapore）。文中主機、帳號和庫表都是佔位符或通用範例（<code>127.0.0.1</code>、<code>192.0.2.10</code>、<code>readonly_user</code>、<code>app_user</code>、<code>demo.orders</code>）。標為「建議」的內容是工程判斷，不是官方規定。本文沒有對特定叢集做連線實測，落地前應先在可控環境驗證連通與權限。</p>
+
+</blockquote><h2 id="一場景一次查詢不應留下密碼痕跡">一、場景：一次查詢，不應留下密碼痕跡</h2>
+<p>臨時查一張表、看一下叢集節點，本來是很短的操作。真正出事的地方，往往不是 SQL 本身，而是查詢周邊的細節。密碼怎麼輸入？用哪個帳號？連線有沒有加密？結果被帶到哪裡？</p>
+<p>這些細節單獨看都很小，合在一起就決定了一次查詢的風險。工具換來換去，問題通常不會跟著消失。</p>
+<p>常見的寫法是這樣：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>mysql -h 192.0.2.10 -P <span style="color:#ae81ff">9030</span> -u readonly_user -pYourPassword
+</span></span></code></pre></div><p>這一行同時踩到幾個問題：</p>
+<ul>
+<li>密碼在命令列參數裡。MySQL 官方指出，系統狀態程式（例如 <code>ps</code>）可能讓其他使用者看到命令列；若終端機標題列會顯示目前命令，密碼也會一直留在標題上。[1]</li>
+<li>密碼進了 Shell 歷史。官方同樣提醒，<code>~/.bash_history</code> 這類歷史檔會保存命令列上輸入的密碼，應限制存取。[1]</li>
+<li>帳號的權限、連線是否加密、結果會拉回多少列，這一行都看不出來。</li>
+</ul>
+<p>所以，「安全存取」不是單一開關。它至少包含六條邊界：</p>
+<table>
+	<thead>
+			<tr>
+					<th>邊界</th>
+					<th>要回答的問題</th>
+					<th>本文章節</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>憑證</td>
+					<td>密碼從哪裡來，會不會落到別人看得到的地方</td>
+					<td>二</td>
+			</tr>
+			<tr>
+					<td>權限</td>
+					<td>這個帳號最多能做什麼</td>
+					<td>三</td>
+			</tr>
+			<tr>
+					<td>傳輸</td>
+					<td>連線有沒有加密，有沒有驗證對方身分</td>
+					<td>四</td>
+			</tr>
+			<tr>
+					<td>網路</td>
+					<td>誰能連到資料庫的埠</td>
+					<td>五</td>
+			</tr>
+			<tr>
+					<td>稽核</td>
+					<td>事後能不能查出誰在何時執行了什麼</td>
+					<td>六</td>
+			</tr>
+			<tr>
+					<td>資料</td>
+					<td>結果集會不會把敏感資料帶出可控範圍</td>
+					<td>七</td>
+			</tr>
+	</tbody>
+</table>
+<p>再加上帳號的生命週期（輪換與離職，第八節），以及一個把這些原則落到日常工具上的輕量用戶端（第九、十節）。</p>
+<h2 id="二憑證來源密碼只能出現在該出現的地方">二、憑證來源：密碼只能出現在該出現的地方</h2>
+<h3 id="21-各種來源的風險">2.1 各種來源的風險</h3>
+<p>MySQL 官方把用戶端取得密碼的方式列成幾類。結論是兩種做法最安全：互動式詢問密碼，或使用受權限保護的選項檔。[1]</p>
+<table>
+	<thead>
+			<tr>
+					<th>來源</th>
+					<th>官方說法或風險</th>
+					<th>建議</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>命令列參數（<code>-pYourPassword</code>）</td>
+					<td>方便但不安全；可能被 <code>ps</code> 或終端機標題看到 [1]</td>
+					<td>不要使用</td>
+			</tr>
+			<tr>
+					<td>環境變數（<code>MYSQL_PWD</code>）</td>
+					<td>MySQL 稱其極不安全，不應使用；部分系統的 <code>ps</code> 可顯示行程環境 [2]</td>
+					<td>不要使用</td>
+			</tr>
+			<tr>
+					<td>PostgreSQL 的 <code>PGPASSWORD</code></td>
+					<td>官方基於安全原因不建議使用，原因同樣是行程環境可能被其他使用者看到 [3]</td>
+					<td>改用密碼檔</td>
+			</tr>
+			<tr>
+					<td>互動輸入（<code>mysql -p</code>、<code>getpass</code>）</td>
+					<td>不會被其他使用者看到，但只適合互動使用 [1]</td>
+					<td>巡檢與臨時查詢的首選</td>
+			</tr>
+			<tr>
+					<td>選項檔（<code>.my.cnf</code>）</td>
+					<td>檔案只應讓自己讀取，官方建議權限 <code>400</code> 或 <code>600</code> [1]</td>
+					<td>非互動場景可用，嚴格控制權限</td>
+			</tr>
+			<tr>
+					<td>PostgreSQL 的 <code>.pgpass</code></td>
+					<td>Unix 上若群組或其他人可存取，檔案會被忽略；用 <code>chmod 0600</code> [4]</td>
+					<td>同上</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="22-互動輸入是巡檢的預設">2.2 互動輸入是巡檢的預設</h3>
+<p>人在終端機前做巡檢時，互動輸入最簡單也最乾淨。Python 的 <code>getpass.getpass()</code> 預設不回顯輸入，提示和讀取都走控制終端機。[5] 密碼不在 argv 裡，不在 Shell 歷史裡，也不需要落到任何檔案。</p>
+<h3 id="23-非互動場景交給機密管理">2.3 非互動場景：交給機密管理</h3>
+<p>排程作業、CI 或應用程式不能等人輸入密碼。這時候的<strong>建議</strong>是：</p>
+<ul>
+<li>優先使用組織已有的密碼管理器或機密管理服務，由執行環境在啟動時注入，並限制誰能讀取。</li>
+<li>若只能用檔案，就用專用帳號執行，檔案權限設為 <code>600</code> 或更嚴，不放進版本控制，也不放進可共用的目錄。</li>
+<li>不要因為「只是內網」就把密碼寫進指令碼常數或 dotenv 檔。</li>
+</ul>
+<p>另外要記得，歷史檔不只來自 Shell。MySQL 官方提醒，<code>mysql</code> 用戶端在 Unix 上會把執行過的語句寫入 <code>~/.mysql_history</code>；若在其中執行 <code>CREATE USER</code> 或 <code>ALTER USER</code>，語句裡的明文密碼也會被記下。[1]</p>
+<h2 id="三最小權限讀寫帳號分開">三、最小權限：讀寫帳號分開</h2>
+<h3 id="31-巡檢帳號只給讀取權限">3.1 巡檢帳號只給讀取權限</h3>
+<p>用戶端可以執行它被授權的任何語句。工具不會因為你「只是想看一眼」就自動變成唯讀。最小權限必須在伺服器端強制。</p>
+<p>Doris 的內建授權採用 RBAC 模型。<code>Select_priv</code> 是對 Catalog、資料庫、資料表與欄位的唯讀權限；<code>Load_priv</code> 是寫入權限；建表、改表、刪表分別由 <code>Create_priv</code>、<code>Alter_priv</code>、<code>Drop_priv</code> 控制。[6][7] 範例：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-sql" data-lang="sql"><span style="display:flex;"><span><span style="color:#75715e">-- Read-only account for inspection (placeholder names)
+</span></span></span><span style="display:flex;"><span><span style="color:#66d9ef">CREATE</span> <span style="color:#66d9ef">USER</span> <span style="color:#e6db74">&#39;readonly_user&#39;</span><span style="color:#f92672">@</span><span style="color:#e6db74">&#39;192.0.2.%&#39;</span> IDENTIFIED <span style="color:#66d9ef">BY</span> <span style="color:#e6db74">&#39;&lt;strong-password&gt;&#39;</span>;
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">GRANT</span> SELECT_PRIV <span style="color:#66d9ef">ON</span> internal.demo.<span style="color:#f92672">*</span> <span style="color:#66d9ef">TO</span> <span style="color:#e6db74">&#39;readonly_user&#39;</span><span style="color:#f92672">@</span><span style="color:#e6db74">&#39;192.0.2.%&#39;</span>;
+</span></span></code></pre></div><p>需要寫入或變更結構時，換一個獨立帳號，例如 <code>app_user</code>，只授予它實際需要的 <code>LOAD_PRIV</code>、<code>ALTER_PRIV</code> 或 <code>CREATE_PRIV</code>。<strong>建議</strong>：巡檢工具預設用唯讀帳號登入；切換到寫入帳號時，退出後重新連線，讓「我現在有寫入權限」成為一個有意識的動作。</p>
+<p>上面的 <code>CREATE USER</code> 會出現明文密碼。這類語句應在不留歷史檔的工具裡執行，並注意它可能進入伺服器的稽核紀錄（見第六節）。</p>
+<h3 id="32-更細的資料控制">3.2 更細的資料控制</h3>
+<p>Doris 還提供三種細粒度機制：[8]</p>
+<ul>
+<li><strong>欄位權限</strong>：只對指定欄位授予 <code>Select_priv</code>。</li>
+<li><strong>列政策（Row Policy）</strong>：自動在查詢上附加過濾條件，例如按租戶或區域隔離。</li>
+<li><strong>資料遮罩</strong>：從 2.1.2 起透過 Apache Ranger 設定，目前只有這一條設定路徑。</li>
+</ul>
+<p>官方特別註明：這三種機制對預設使用者 <code>root</code> 與 <code>admin</code> 都不生效。[8] 換句話說，用 <code>root</code> 做日常查詢，等於自動繞過所有細粒度控制。</p>
+<h2 id="四傳輸加密要加密也要驗證對方">四、傳輸加密：要加密，也要驗證對方</h2>
+<h3 id="41-只加密不驗證不夠">4.1 只加密不驗證，不夠</h3>
+<p>PostgreSQL 的文件把風險講得最清楚：TLS 防竊聽靠加密，防中間人則靠憑證驗證。<code>sslmode=require</code> 有加密，但不驗證伺服器身分；<code>verify-full</code> 還會比對主機名稱，官方建議大多數安全敏感環境使用它。[9] 它的預設 <code>sslmode</code> 是 <code>prefer</code>，官方直說從安全角度看沒有意義，只為了向後相容。[9]</p>
+<p>同一份文件還指出：若只在伺服器端設定 SSL，用戶端可能在知道伺服器要求高安全之前，就已經送出密碼。[9]</p>
+<h3 id="42-doris-與-mysql-的對應設定">4.2 Doris 與 MySQL 的對應設定</h3>
+<ul>
+<li><strong>Doris</strong>：在 FE 的 <code>fe.conf</code> 設定 <code>enable_ssl</code> 即可為 MySQL 協定啟用 SSL/TLS，目前支援 TLS 1.2 與 1.3。用戶端預設模式是 <code>PREFERRED</code>，連不上 SSL 時會退回明文；要強制加密，用戶端應使用 <code>REQUIRED</code> 或 <code>VERIFY_CA</code>。[10] 4.x 的 FE 設定文件把 <code>enable_ssl</code> 預設列為 <code>true</code>，但實際叢集是否開啟，要看該環境的設定。[11]</li>
+<li><strong>MySQL</strong>：伺服器端可開啟 <code>require_secure_transport</code>，拒絕非加密的 TCP 連線；用戶端可用 <code>--ssl-mode=REQUIRED</code>、<code>VERIFY_CA</code> 或 <code>VERIFY_IDENTITY</code> 要求加密；帳號也能用 <code>CREATE USER ... REQUIRE</code> 限定只能經加密連線登入。[12]</li>
+</ul>
+<p><strong>建議</strong>：資料庫流量只要可能經過不完全受控的網路，就在用戶端強制加密並驗證憑證；不要在 TLS 失敗後「為了先連上」改走明文。</p>
+<h2 id="五網路邊界誰能連到那個埠">五、網路邊界：誰能連到那個埠</h2>
+<p>Doris FE 預設在 <code>9030</code> 提供 MySQL 協定服務，對應 <code>fe.conf</code> 的 <code>query_port</code>。[11][13] 能連到這個埠，就能嘗試登入。</p>
+<p>資料庫本身能提供一層來源限制。Doris 的帳號由 <code>'user_name'@'host'</code> 兩部分組成；<code>host</code> 可以用 <code>%</code> 模糊比對，不指定時預設為 <code>%</code>，也就是允許從任何主機連線。[14] 所以，建立帳號時寫明來源網段，比預設的 <code>%</code> 更收斂。MySQL 的帳號也採用 <code>'user'@'host'</code> 的形式。[12]</p>
+<p>網路層的做法屬於部署架構，以下是<strong>建議</strong>而不是哪一份文件的規定：</p>
+<ul>
+<li>資料庫查詢埠不直接暴露在公網上。</li>
+<li>人員存取經由堡壘機或 SSH 通道進入，並在堡壘機上留存登入紀錄。</li>
+<li>用防火牆或安全群組做來源白名單，只放行應用程式主機與堡壘機。</li>
+<li>若中間有代理，確認稽核紀錄裡的來源 IP 是否仍是真實用戶端（見下一節）。</li>
+</ul>
+<h2 id="六稽核與查詢日誌事後要查得到">六、稽核與查詢日誌：事後要查得到</h2>
+<p>權限設對了，還要能回答「誰在何時執行了什麼」。</p>
+<p>Doris 從 2.1.0 起內建稽核外掛，由全域變數 <code>enable_audit_plugin</code> 控制是否寫入 <code>__internal_schema.audit_log</code>。這個變數的預設值依版本而不同：2.1.x、3.0.x、3.1.0 與 3.1.1 預設關閉；3.1.2 之後的 3.1.x 與 4.0.0 之後的版本預設開啟。[15] 可以這樣確認：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-sql" data-lang="sql"><span style="display:flex;"><span><span style="color:#66d9ef">SHOW</span> <span style="color:#66d9ef">GLOBAL</span> VARIABLES <span style="color:#66d9ef">LIKE</span> <span style="color:#e6db74">&#39;enable_audit_plugin&#39;</span>;
+</span></span></code></pre></div><p>稽核表預設按天分區，保留最近 30 天。另外，每個 FE 節點都會把經過該節點的操作寫入 <code>fe.audit.log</code>；要看全叢集的操作，必須逐一檢查每個 FE 的日誌。[15]</p>
+<p>稽核表的欄位包含使用者、來源 IP、資料庫、執行狀態、掃描與回傳列數，以及語句文字 <code>stmt</code>。官方註明：若經過代理且沒有開啟 IP 透傳，<code>client_ip</code> 可能記錄成代理的 IP。[16]</p>
+<p>由此可以推出兩條<strong>建議</strong>：</p>
+<ul>
+<li>稽核表與日誌檔本身也是敏感資料，應限制可讀取的帳號，並納入保留與備份策略。</li>
+<li>由於語句文字會被記錄，避免在查詢條件裡直接寫入不必要的敏感明文。</li>
+<li>稽核不只用於事後追查。定期查看哪些帳號執行了寫入或 DDL，可以及早發現權限漂移，也能確認唯讀帳號真的只在讀取。是否會記錄帳號管理語句中的密碼，請在目標版本上自行確認，本文沒有驗證。</li>
+</ul>
+<h2 id="七結果集邊界資料不只會從資料庫外洩">七、結果集邊界：資料不只會從資料庫外洩</h2>
+<p>一次 <code>SELECT *</code> 可能把整張含個資的表拉到終端機、捲動緩衝區或複製貼上的聊天視窗裡。以下多為<strong>建議</strong>：</p>
+<ul>
+<li>臨時查詢一律加 <code>LIMIT</code>，先看筆數，再決定要不要多取。</li>
+<li>只選需要的欄位，不用 <code>SELECT *</code> 帶出不需要的敏感欄位。</li>
+<li>敏感欄位優先在資料庫端處理：Doris 可用欄位權限或 Ranger 資料遮罩，讓巡檢帳號根本看不到原值。[8]</li>
+<li>互動式用戶端不是匯出工具。大量資料應走有審核與紀錄的匯出流程，而不是把終端機輸出重導到檔案。</li>
+<li>截圖或貼出查詢結果前，先確認裡面沒有個資、金鑰或內部主機資訊。</li>
+</ul>
+<h2 id="八輪換與離職帳號也有生命週期">八、輪換與離職：帳號也有生命週期</h2>
+<p>Doris 的內建認證提供這些密碼政策：[17]</p>
+<table>
+	<thead>
+			<tr>
+					<th>政策</th>
+					<th>作用</th>
+					<th>預設</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><code>PASSWORD_HISTORY</code></td>
+					<td>禁止重複使用最近 N 個密碼</td>
+					<td>0（停用）</td>
+			</tr>
+			<tr>
+					<td><code>PASSWORD_EXPIRE</code></td>
+					<td>設定密碼過期時間</td>
+					<td><code>NEVER</code>（不過期）</td>
+			</tr>
+			<tr>
+					<td><code>FAILED_LOGIN_ATTEMPTS</code> + <code>PASSWORD_LOCK_TIME</code></td>
+					<td>連續登入失敗後鎖定帳號</td>
+					<td>停用</td>
+			</tr>
+			<tr>
+					<td><code>validate_password_policy</code></td>
+					<td>檢查密碼強度</td>
+					<td><code>NONE</code>（不檢查）</td>
+			</tr>
+	</tbody>
+</table>
+<p>例如：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-sql" data-lang="sql"><span style="display:flex;"><span><span style="color:#66d9ef">ALTER</span> <span style="color:#66d9ef">USER</span> <span style="color:#e6db74">&#39;readonly_user&#39;</span><span style="color:#f92672">@</span><span style="color:#e6db74">&#39;192.0.2.%&#39;</span>
+</span></span><span style="display:flex;"><span>  PASSWORD_EXPIRE INTERVAL <span style="color:#ae81ff">90</span> <span style="color:#66d9ef">DAY</span>
+</span></span><span style="display:flex;"><span>  FAILED_LOGIN_ATTEMPTS <span style="color:#ae81ff">5</span> PASSWORD_LOCK_TIME <span style="color:#ae81ff">1</span> <span style="color:#66d9ef">DAY</span>;
+</span></span></code></pre></div><p><code>ALTER USER</code> 文件另外說明，從 4.2.1 起支援雙密碼（<code>RETAIN CURRENT PASSWORD</code> 與 <code>DISCARD OLD PASSWORD</code>），可以讓新舊密碼短暫並存，方便輪換。[18] 使用前請確認目標版本是否支援。</p>
+<p><strong>建議</strong>的流程：</p>
+<ul>
+<li>一人一帳號，不共用。共用帳號在稽核紀錄裡無法區分是誰。</li>
+<li>人員離職或調動時，立刻撤銷權限或刪除帳號，並輪換他曾經知道的共用密碼。</li>
+<li>定期列出帳號與權限，對照實際使用情形，收回長期未用的權限。</li>
+</ul>
+<h2 id="九實作一個輕量的互動式用戶端">九、實作：一個輕量的互動式用戶端</h2>
+<p>前面的原則落到日常工具上，可以很輕。Doris FE 完全相容 MySQL 網路通訊協定，遵循該協定的用戶端工具與驅動程式都能直接連線，不需要 Doris 專用驅動。[13] 因此 Python 3 加上 <code>PyMySQL</code> 就夠了：不需要安裝 <code>mysql</code> 命令列工具，也不依賴 Java 或 JDBC。把主機與埠換成 MySQL 的位址，同一支指令碼也能連 MySQL。</p>
+<h3 id="91-行為清單">9.1 行為清單</h3>
+<ul>
+<li>互動式輸入主機、埠、使用者名稱；密碼用 <code>getpass</code> 讀取，不回顯，不進 Shell 歷史。</li>
+<li>預設使用者名稱是 <code>readonly_user</code>，提醒預設走唯讀帳號。</li>
+<li>多行 SQL，以分號結尾後執行。</li>
+<li>支援 <code>SHOW DATABASES</code>、<code>USE</code>、<code>SELECT</code>，以及 DDL 與 DML。</li>
+<li>結果用表格直接印出，不進入分頁器，不會停在 <code>(END)</code>。</li>
+<li>用 <code>readline</code> 支援上下鍵翻查本次會話的命令；歷史只留在記憶體，不寫入磁碟。</li>
+<li>SQL 失敗只印錯誤，不退出；顯示耗時與列數。</li>
+<li><code>autocommit=True</code>，並設定連線、讀取與寫入逾時。</li>
+<li>可選 TLS：設定 <code>SSL_CA</code> 後會驗證伺服器憑證，失敗不退回明文。</li>
+</ul>
+<h3 id="92-安裝">9.2 安裝</h3>
+<p>建議使用虛擬環境：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>python3 -m venv ~/doris-cli-env
+</span></span><span style="display:flex;"><span>source ~/doris-cli-env/bin/activate
+</span></span><span style="display:flex;"><span>pip install pymysql tabulate
+</span></span></code></pre></div><p>也可以直接安裝到目前環境：<code>python3 -m pip install pymysql tabulate</code>。<code>PyMySQL</code> 負責協定與語句執行，<code>tabulate</code> 只負責排版。[19]</p>
+<h3 id="93-完整指令碼">9.3 完整指令碼</h3>
+<p>存成 <code>doris_cli.py</code>：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e">#!/usr/bin/env python3</span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># -*- coding: utf-8 -*-</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#e6db74">&#34;&#34;&#34;Lightweight interactive SQL client for Apache Doris FE or MySQL.
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">Passwords are read with getpass and are never placed in argv or a
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">history file. TLS is off unless SSL_CA is set. Readline history stays
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">in memory for the current session and is not written to disk.
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">&#34;&#34;&#34;</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">import</span> sys
+</span></span><span style="display:flex;"><span><span style="color:#f92672">import</span> time
+</span></span><span style="display:flex;"><span><span style="color:#f92672">import</span> getpass
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">import</span> pymysql
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> tabulate <span style="color:#f92672">import</span> tabulate
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># Optional TLS. Leave SSL_CA as None for a plaintext connection.</span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># When the server requires TLS, set SSL_CA to a PEM CA file.</span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># Do not silently fall back to plaintext after a TLS failure.</span>
+</span></span><span style="display:flex;"><span>SSL_CA <span style="color:#f92672">=</span> <span style="color:#66d9ef">None</span>
+</span></span><span style="display:flex;"><span>SSL_CERT <span style="color:#f92672">=</span> <span style="color:#66d9ef">None</span>
+</span></span><span style="display:flex;"><span>SSL_KEY <span style="color:#f92672">=</span> <span style="color:#66d9ef">None</span>
+</span></span><span style="display:flex;"><span>SSL_VERIFY_IDENTITY <span style="color:#f92672">=</span> <span style="color:#66d9ef">True</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">try</span>:
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">import</span> readline
+</span></span><span style="display:flex;"><span>    readline<span style="color:#f92672">.</span>set_history_length(<span style="color:#ae81ff">1000</span>)
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">except</span> <span style="color:#a6e22e">ImportError</span>:
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">pass</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">def</span> <span style="color:#a6e22e">connect</span>():
+</span></span><span style="display:flex;"><span>    print(<span style="color:#e6db74">&#34;=&#34;</span> <span style="color:#f92672">*</span> <span style="color:#ae81ff">60</span>)
+</span></span><span style="display:flex;"><span>    print(<span style="color:#e6db74">&#34;Doris Interactive SQL Client&#34;</span>)
+</span></span><span style="display:flex;"><span>    print(<span style="color:#e6db74">&#34;=&#34;</span> <span style="color:#f92672">*</span> <span style="color:#ae81ff">60</span>)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    host <span style="color:#f92672">=</span> input(<span style="color:#e6db74">&#34;Host [127.0.0.1]: &#34;</span>)<span style="color:#f92672">.</span>strip() <span style="color:#f92672">or</span> <span style="color:#e6db74">&#34;127.0.0.1&#34;</span>
+</span></span><span style="display:flex;"><span>    port <span style="color:#f92672">=</span> int(input(<span style="color:#e6db74">&#34;Port [9030]: &#34;</span>)<span style="color:#f92672">.</span>strip() <span style="color:#f92672">or</span> <span style="color:#e6db74">&#34;9030&#34;</span>)
+</span></span><span style="display:flex;"><span>    user <span style="color:#f92672">=</span> input(<span style="color:#e6db74">&#34;Username [readonly_user]: &#34;</span>)<span style="color:#f92672">.</span>strip() <span style="color:#f92672">or</span> <span style="color:#e6db74">&#34;readonly_user&#34;</span>
+</span></span><span style="display:flex;"><span>    password <span style="color:#f92672">=</span> getpass<span style="color:#f92672">.</span>getpass(<span style="color:#e6db74">&#34;Password: &#34;</span>)
+</span></span><span style="display:flex;"><span>    database <span style="color:#f92672">=</span> input(<span style="color:#e6db74">&#34;Database [optional]: &#34;</span>)<span style="color:#f92672">.</span>strip() <span style="color:#f92672">or</span> <span style="color:#66d9ef">None</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    options <span style="color:#f92672">=</span> {
+</span></span><span style="display:flex;"><span>        <span style="color:#e6db74">&#34;host&#34;</span>: host,
+</span></span><span style="display:flex;"><span>        <span style="color:#e6db74">&#34;port&#34;</span>: port,
+</span></span><span style="display:flex;"><span>        <span style="color:#e6db74">&#34;user&#34;</span>: user,
+</span></span><span style="display:flex;"><span>        <span style="color:#e6db74">&#34;password&#34;</span>: password,
+</span></span><span style="display:flex;"><span>        <span style="color:#e6db74">&#34;database&#34;</span>: database,
+</span></span><span style="display:flex;"><span>        <span style="color:#e6db74">&#34;charset&#34;</span>: <span style="color:#e6db74">&#34;utf8mb4&#34;</span>,
+</span></span><span style="display:flex;"><span>        <span style="color:#e6db74">&#34;autocommit&#34;</span>: <span style="color:#66d9ef">True</span>,
+</span></span><span style="display:flex;"><span>        <span style="color:#e6db74">&#34;connect_timeout&#34;</span>: <span style="color:#ae81ff">10</span>,
+</span></span><span style="display:flex;"><span>        <span style="color:#e6db74">&#34;read_timeout&#34;</span>: <span style="color:#ae81ff">600</span>,
+</span></span><span style="display:flex;"><span>        <span style="color:#e6db74">&#34;write_timeout&#34;</span>: <span style="color:#ae81ff">600</span>,
+</span></span><span style="display:flex;"><span>    }
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">if</span> SSL_CA:
+</span></span><span style="display:flex;"><span>        options[<span style="color:#e6db74">&#34;ssl_ca&#34;</span>] <span style="color:#f92672">=</span> SSL_CA
+</span></span><span style="display:flex;"><span>        options[<span style="color:#e6db74">&#34;ssl_verify_cert&#34;</span>] <span style="color:#f92672">=</span> <span style="color:#66d9ef">True</span>
+</span></span><span style="display:flex;"><span>        options[<span style="color:#e6db74">&#34;ssl_verify_identity&#34;</span>] <span style="color:#f92672">=</span> SSL_VERIFY_IDENTITY
+</span></span><span style="display:flex;"><span>        <span style="color:#66d9ef">if</span> SSL_CERT:
+</span></span><span style="display:flex;"><span>            options[<span style="color:#e6db74">&#34;ssl_cert&#34;</span>] <span style="color:#f92672">=</span> SSL_CERT
+</span></span><span style="display:flex;"><span>        <span style="color:#66d9ef">if</span> SSL_KEY:
+</span></span><span style="display:flex;"><span>            options[<span style="color:#e6db74">&#34;ssl_key&#34;</span>] <span style="color:#f92672">=</span> SSL_KEY
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    conn <span style="color:#f92672">=</span> pymysql<span style="color:#f92672">.</span>connect(<span style="color:#f92672">**</span>options)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">with</span> conn<span style="color:#f92672">.</span>cursor() <span style="color:#66d9ef">as</span> cursor:
+</span></span><span style="display:flex;"><span>        cursor<span style="color:#f92672">.</span>execute(<span style="color:#e6db74">&#34;SELECT VERSION()&#34;</span>)
+</span></span><span style="display:flex;"><span>        version <span style="color:#f92672">=</span> cursor<span style="color:#f92672">.</span>fetchone()[<span style="color:#ae81ff">0</span>]
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    print(<span style="color:#e6db74">&#34;</span><span style="color:#ae81ff">\n</span><span style="color:#e6db74">Connected successfully.&#34;</span>)
+</span></span><span style="display:flex;"><span>    print(<span style="color:#e6db74">f</span><span style="color:#e6db74">&#34;Server: </span><span style="color:#e6db74">{</span>host<span style="color:#e6db74">}</span><span style="color:#e6db74">:</span><span style="color:#e6db74">{</span>port<span style="color:#e6db74">}</span><span style="color:#e6db74">&#34;</span>)
+</span></span><span style="display:flex;"><span>    print(<span style="color:#e6db74">f</span><span style="color:#e6db74">&#34;Version: </span><span style="color:#e6db74">{</span>version<span style="color:#e6db74">}</span><span style="color:#e6db74">&#34;</span>)
+</span></span><span style="display:flex;"><span>    print(<span style="color:#e6db74">&#34;Type &#39;help&#39; for help, &#39;exit&#39; to quit.</span><span style="color:#ae81ff">\n</span><span style="color:#e6db74">&#34;</span>)
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">return</span> conn
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">def</span> <span style="color:#a6e22e">show_help</span>():
+</span></span><span style="display:flex;"><span>    print(<span style="color:#e6db74">&#34;&#34;&#34;
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">Available commands:
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">  help              Show help
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">  exit / quit       Exit client
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">  clear             Clear SQL buffer
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">  </span><span style="color:#ae81ff">\\</span><span style="color:#e6db74">c                Clear SQL buffer
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">SQL examples:
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">  SHOW DATABASES;
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">  USE demo;
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">  SHOW TABLES;
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">  DESC orders;
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">  SELECT * FROM orders LIMIT 10;
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">  SHOW FRONTENDS;
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">  SHOW BACKENDS;
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">End SQL statements with a semicolon.
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">Multi-line SQL is supported.
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">A trailing semicolon ends the current buffer; it is not a full SQL parser.
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">&#34;&#34;&#34;</span>)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">def</span> <span style="color:#a6e22e">execute_sql</span>(conn, sql):
+</span></span><span style="display:flex;"><span>    start <span style="color:#f92672">=</span> time<span style="color:#f92672">.</span>perf_counter()
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">try</span>:
+</span></span><span style="display:flex;"><span>        <span style="color:#66d9ef">with</span> conn<span style="color:#f92672">.</span>cursor() <span style="color:#66d9ef">as</span> cursor:
+</span></span><span style="display:flex;"><span>            cursor<span style="color:#f92672">.</span>execute(sql)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>            <span style="color:#66d9ef">if</span> cursor<span style="color:#f92672">.</span>description:
+</span></span><span style="display:flex;"><span>                columns <span style="color:#f92672">=</span> [column[<span style="color:#ae81ff">0</span>] <span style="color:#66d9ef">for</span> column <span style="color:#f92672">in</span> cursor<span style="color:#f92672">.</span>description]
+</span></span><span style="display:flex;"><span>                rows <span style="color:#f92672">=</span> cursor<span style="color:#f92672">.</span>fetchall()
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>                <span style="color:#66d9ef">if</span> rows:
+</span></span><span style="display:flex;"><span>                    print(tabulate(
+</span></span><span style="display:flex;"><span>                        rows,
+</span></span><span style="display:flex;"><span>                        headers<span style="color:#f92672">=</span>columns,
+</span></span><span style="display:flex;"><span>                        tablefmt<span style="color:#f92672">=</span><span style="color:#e6db74">&#34;psql&#34;</span>,
+</span></span><span style="display:flex;"><span>                        disable_numparse<span style="color:#f92672">=</span><span style="color:#66d9ef">True</span>,
+</span></span><span style="display:flex;"><span>                        missingval<span style="color:#f92672">=</span><span style="color:#e6db74">&#34;NULL&#34;</span>,
+</span></span><span style="display:flex;"><span>                    ))
+</span></span><span style="display:flex;"><span>                <span style="color:#66d9ef">else</span>:
+</span></span><span style="display:flex;"><span>                    print(<span style="color:#e6db74">&#34;Empty result set.&#34;</span>)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>                elapsed <span style="color:#f92672">=</span> time<span style="color:#f92672">.</span>perf_counter() <span style="color:#f92672">-</span> start
+</span></span><span style="display:flex;"><span>                print(<span style="color:#e6db74">f</span><span style="color:#e6db74">&#34;</span><span style="color:#e6db74">{</span>len(rows)<span style="color:#e6db74">}</span><span style="color:#e6db74"> row(s) in set (</span><span style="color:#e6db74">{</span>elapsed<span style="color:#e6db74">:</span><span style="color:#e6db74">.3f</span><span style="color:#e6db74">}</span><span style="color:#e6db74"> sec)&#34;</span>)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>            <span style="color:#66d9ef">else</span>:
+</span></span><span style="display:flex;"><span>                elapsed <span style="color:#f92672">=</span> time<span style="color:#f92672">.</span>perf_counter() <span style="color:#f92672">-</span> start
+</span></span><span style="display:flex;"><span>                print(
+</span></span><span style="display:flex;"><span>                    <span style="color:#e6db74">f</span><span style="color:#e6db74">&#34;Query OK, </span><span style="color:#e6db74">{</span>cursor<span style="color:#f92672">.</span>rowcount<span style="color:#e6db74">}</span><span style="color:#e6db74"> row(s) &#34;</span>
+</span></span><span style="display:flex;"><span>                    <span style="color:#e6db74">f</span><span style="color:#e6db74">&#34;affected (</span><span style="color:#e6db74">{</span>elapsed<span style="color:#e6db74">:</span><span style="color:#e6db74">.3f</span><span style="color:#e6db74">}</span><span style="color:#e6db74"> sec)&#34;</span>
+</span></span><span style="display:flex;"><span>                )
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">except</span> pymysql<span style="color:#f92672">.</span>MySQLError <span style="color:#66d9ef">as</span> exc:
+</span></span><span style="display:flex;"><span>        print(<span style="color:#e6db74">f</span><span style="color:#e6db74">&#34;ERROR: </span><span style="color:#e6db74">{</span>exc<span style="color:#e6db74">}</span><span style="color:#e6db74">&#34;</span>)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    print()
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">def</span> <span style="color:#a6e22e">main</span>():
+</span></span><span style="display:flex;"><span>    conn <span style="color:#f92672">=</span> <span style="color:#66d9ef">None</span>
+</span></span><span style="display:flex;"><span>    sql_buffer <span style="color:#f92672">=</span> []
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">try</span>:
+</span></span><span style="display:flex;"><span>        conn <span style="color:#f92672">=</span> connect()
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>        <span style="color:#66d9ef">while</span> <span style="color:#66d9ef">True</span>:
+</span></span><span style="display:flex;"><span>            <span style="color:#66d9ef">try</span>:
+</span></span><span style="display:flex;"><span>                prompt <span style="color:#f92672">=</span> <span style="color:#e6db74">&#34;doris&gt; &#34;</span> <span style="color:#66d9ef">if</span> <span style="color:#f92672">not</span> sql_buffer <span style="color:#66d9ef">else</span> <span style="color:#e6db74">&#34;    -&gt; &#34;</span>
+</span></span><span style="display:flex;"><span>                line <span style="color:#f92672">=</span> input(prompt)<span style="color:#f92672">.</span>strip()
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>                <span style="color:#66d9ef">if</span> <span style="color:#f92672">not</span> line:
+</span></span><span style="display:flex;"><span>                    <span style="color:#66d9ef">continue</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>                command <span style="color:#f92672">=</span> line<span style="color:#f92672">.</span>lower()<span style="color:#f92672">.</span>rstrip(<span style="color:#e6db74">&#34;;&#34;</span>)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>                <span style="color:#66d9ef">if</span> command <span style="color:#f92672">in</span> (<span style="color:#e6db74">&#34;exit&#34;</span>, <span style="color:#e6db74">&#34;quit&#34;</span>, <span style="color:#e6db74">&#34;</span><span style="color:#ae81ff">\\</span><span style="color:#e6db74">q&#34;</span>):
+</span></span><span style="display:flex;"><span>                    <span style="color:#66d9ef">break</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>                <span style="color:#66d9ef">if</span> command <span style="color:#f92672">in</span> (<span style="color:#e6db74">&#34;clear&#34;</span>, <span style="color:#e6db74">&#34;</span><span style="color:#ae81ff">\\</span><span style="color:#e6db74">c&#34;</span>):
+</span></span><span style="display:flex;"><span>                    sql_buffer<span style="color:#f92672">.</span>clear()
+</span></span><span style="display:flex;"><span>                    print(<span style="color:#e6db74">&#34;SQL buffer cleared.&#34;</span>)
+</span></span><span style="display:flex;"><span>                    <span style="color:#66d9ef">continue</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>                <span style="color:#66d9ef">if</span> <span style="color:#f92672">not</span> sql_buffer <span style="color:#f92672">and</span> command <span style="color:#f92672">in</span> (<span style="color:#e6db74">&#34;help&#34;</span>, <span style="color:#e6db74">&#34;</span><span style="color:#ae81ff">\\</span><span style="color:#e6db74">h&#34;</span>):
+</span></span><span style="display:flex;"><span>                    show_help()
+</span></span><span style="display:flex;"><span>                    <span style="color:#66d9ef">continue</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>                sql_buffer<span style="color:#f92672">.</span>append(line)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>                <span style="color:#66d9ef">if</span> line<span style="color:#f92672">.</span>endswith(<span style="color:#e6db74">&#34;;&#34;</span>):
+</span></span><span style="display:flex;"><span>                    sql <span style="color:#f92672">=</span> <span style="color:#e6db74">&#34;</span><span style="color:#ae81ff">\n</span><span style="color:#e6db74">&#34;</span><span style="color:#f92672">.</span>join(sql_buffer)
+</span></span><span style="display:flex;"><span>                    sql_buffer<span style="color:#f92672">.</span>clear()
+</span></span><span style="display:flex;"><span>                    execute_sql(conn, sql)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>            <span style="color:#66d9ef">except</span> <span style="color:#a6e22e">KeyboardInterrupt</span>:
+</span></span><span style="display:flex;"><span>                sql_buffer<span style="color:#f92672">.</span>clear()
+</span></span><span style="display:flex;"><span>                print(<span style="color:#e6db74">&#34;</span><span style="color:#ae81ff">\n</span><span style="color:#e6db74">Interrupted. SQL buffer cleared.&#34;</span>)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>            <span style="color:#66d9ef">except</span> <span style="color:#a6e22e">EOFError</span>:
+</span></span><span style="display:flex;"><span>                <span style="color:#66d9ef">break</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">except</span> pymysql<span style="color:#f92672">.</span>MySQLError <span style="color:#66d9ef">as</span> exc:
+</span></span><span style="display:flex;"><span>        print(<span style="color:#e6db74">f</span><span style="color:#e6db74">&#34;Connection failed: </span><span style="color:#e6db74">{</span>exc<span style="color:#e6db74">}</span><span style="color:#e6db74">&#34;</span>)
+</span></span><span style="display:flex;"><span>        sys<span style="color:#f92672">.</span>exit(<span style="color:#ae81ff">1</span>)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">except</span> (<span style="color:#a6e22e">ValueError</span>, <span style="color:#a6e22e">KeyboardInterrupt</span>, <span style="color:#a6e22e">EOFError</span>):
+</span></span><span style="display:flex;"><span>        print(<span style="color:#e6db74">&#34;</span><span style="color:#ae81ff">\n</span><span style="color:#e6db74">Connection cancelled or invalid input.&#34;</span>)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">finally</span>:
+</span></span><span style="display:flex;"><span>        <span style="color:#66d9ef">if</span> conn <span style="color:#f92672">is</span> <span style="color:#f92672">not</span> <span style="color:#66d9ef">None</span>:
+</span></span><span style="display:flex;"><span>            conn<span style="color:#f92672">.</span>close()
+</span></span><span style="display:flex;"><span>        print(<span style="color:#e6db74">&#34;Bye.&#34;</span>)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">if</span> __name__ <span style="color:#f92672">==</span> <span style="color:#e6db74">&#34;__main__&#34;</span>:
+</span></span><span style="display:flex;"><span>    main()
+</span></span></code></pre></div><p>啟動：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>python3 doris_cli.py
+</span></span></code></pre></div><h3 id="94-連線與查詢示例">9.4 連線與查詢示例</h3>
+<p>以下主機、帳號與資料庫都是佔位符，輸出是示意，不是實測紀錄。</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>============================================================
+</span></span><span style="display:flex;"><span>Doris Interactive SQL Client
+</span></span><span style="display:flex;"><span>============================================================
+</span></span><span style="display:flex;"><span>Host [127.0.0.1]: 192.0.2.10
+</span></span><span style="display:flex;"><span>Port [9030]: 9030
+</span></span><span style="display:flex;"><span>Username [readonly_user]: readonly_user
+</span></span><span style="display:flex;"><span>Password:
+</span></span><span style="display:flex;"><span>Database [optional]: demo
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>Connected successfully.
+</span></span><span style="display:flex;"><span>Server: 192.0.2.10:9030
+</span></span><span style="display:flex;"><span>Version: &lt;server-reported-version&gt;
+</span></span><span style="display:flex;"><span>Type &#39;help&#39; for help, &#39;exit&#39; to quit.
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>doris&gt; SHOW DATABASES;
+</span></span><span style="display:flex;"><span>+--------------------+
+</span></span><span style="display:flex;"><span>| Database           |
+</span></span><span style="display:flex;"><span>|--------------------|
+</span></span><span style="display:flex;"><span>| demo               |
+</span></span><span style="display:flex;"><span>| example_db         |
+</span></span><span style="display:flex;"><span>| information_schema |
+</span></span><span style="display:flex;"><span>| mysql              |
+</span></span><span style="display:flex;"><span>+--------------------+
+</span></span><span style="display:flex;"><span>4 row(s) in set (0.012 sec)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>doris&gt; SELECT
+</span></span><span style="display:flex;"><span>    -&gt;     order_id,
+</span></span><span style="display:flex;"><span>    -&gt;     order_status
+</span></span><span style="display:flex;"><span>    -&gt; FROM demo.orders
+</span></span><span style="display:flex;"><span>    -&gt; LIMIT 10;
+</span></span></code></pre></div><p><code>SELECT VERSION()</code> 回傳的字串以實際伺服器為準。官方的連線示例顯示，歡迎訊息會帶 MySQL 相容的版本字串，同時附上 Doris 版本；不要把相容字串當成發行版本號。[13]</p>
+<p>常用命令：</p>
+<table>
+	<thead>
+			<tr>
+					<th>命令</th>
+					<th>功能</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><code>SHOW DATABASES;</code></td>
+					<td>查看資料庫</td>
+			</tr>
+			<tr>
+					<td><code>USE demo;</code></td>
+					<td>切換目前資料庫</td>
+			</tr>
+			<tr>
+					<td><code>SHOW TABLES;</code></td>
+					<td>查看資料表</td>
+			</tr>
+			<tr>
+					<td><code>DESC orders;</code></td>
+					<td>查看表結構</td>
+			</tr>
+			<tr>
+					<td><code>SHOW CREATE TABLE orders;</code></td>
+					<td>查看建表語句</td>
+			</tr>
+			<tr>
+					<td><code>SHOW FRONTENDS;</code> / <code>SHOW BACKENDS;</code></td>
+					<td>查看 Doris 的 FE / BE 節點</td>
+			</tr>
+			<tr>
+					<td><code>\c</code> 或 <code>clear</code></td>
+					<td>清除尚未執行的 SQL</td>
+			</tr>
+			<tr>
+					<td><code>exit</code> 或 <code>quit</code></td>
+					<td>退出</td>
+			</tr>
+	</tbody>
+</table>
+<p><code>SHOW FRONTENDS</code> 與 <code>SHOW BACKENDS</code> 是 Doris 的管理語句，MySQL 上沒有相同行為。</p>
+<h3 id="95-可選設定成個人命令">9.5 可選：設定成個人命令</h3>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>mkdir -p ~/bin
+</span></span><span style="display:flex;"><span>cp doris_cli.py ~/bin/doris-cli
+</span></span><span style="display:flex;"><span>chmod +x ~/bin/doris-cli
+</span></span><span style="display:flex;"><span>echo <span style="color:#e6db74">&#39;export PATH=&#34;$HOME/bin:$PATH&#34;&#39;</span> &gt;&gt; ~/.bashrc
+</span></span><span style="display:flex;"><span>source ~/.bashrc
+</span></span></code></pre></div><p>之後執行 <code>doris-cli</code> 即可。追加 <code>PATH</code> 前先確認沒有重複設定。這一步只是少打路徑，不會讓連線更安全，密碼仍在啟動後互動輸入。</p>
+<h3 id="96-連線路徑">9.6 連線路徑</h3>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>Terminal -&gt; Python 3 (doris_cli.py) -&gt; PyMySQL -&gt; MySQL Wire Protocol
+</span></span><span style="display:flex;"><span>         -&gt; TCP 9030 (FE query_port) -&gt; Apache Doris FE
+</span></span></code></pre></div><p>不安裝 <code>mysql</code> 用戶端，不代表換成另一套協定。底層仍是 MySQL 協定，伺服器端的帳號、權限、TLS 與稽核對這支用戶端一樣有效。</p>
+<h2 id="十用戶端的工程邊界">十、用戶端的工程邊界</h2>
+<h3 id="101-預設不啟用-tls">10.1 預設不啟用 TLS</h3>
+<p><strong>現象</strong>：連線成功，但密碼與結果可能以明文傳輸。</p>
+<p><strong>原因</strong>：<code>PyMySQL</code> 只有在傳入 <code>ssl</code> 或 <code>ssl_*</code> 參數時才建立 TLS。[19] 指令碼頂端的 <code>SSL_CA</code> 預設為 <code>None</code>。</p>
+<p><strong>做法</strong>：需要加密時，確認伺服器已啟用 SSL，再設定 <code>SSL_CA</code>（必要時加上用戶端憑證與金鑰）。設定後指令碼會驗證憑證與主機名稱，並且不退回明文。</p>
+<h3 id="102-結果集一次進入記憶體">10.2 結果集一次進入記憶體</h3>
+<p><strong>現象</strong>：沒有限制的 <code>SELECT</code> 把用戶端記憶體吃滿。</p>
+<p><strong>原因</strong>：<code>fetchall()</code> 會一次取回全部列，表格也在記憶體中組裝。不用分頁器，代價就是不分段取回。</p>
+<p><strong>做法</strong>：一律加 <code>LIMIT</code>。大量資料走匯出流程。</p>
+<h3 id="103-不自動重連不自動重試寫入">10.3 不自動重連，不自動重試寫入</h3>
+<p><strong>現象</strong>：網路閃斷後，有人希望工具自動重送剛才的 <code>UPDATE</code>。</p>
+<p><strong>原因</strong>：若語句已在伺服器生效、只是回應沒收到，自動重試會造成重複寫入。</p>
+<p><strong>做法</strong>：連線失敗就退出；SQL 失敗只報錯。是否重送由人判斷。<code>autocommit=True</code> 代表成功的語句立刻生效，退出用戶端不會回滾。</p>
+<h3 id="104-ctrlc-不保證取消伺服器端查詢">10.4 Ctrl+C 不保證取消伺服器端查詢</h3>
+<p><strong>現象</strong>：按下 <code>Ctrl+C</code> 回到提示符，叢集上的查詢可能仍在執行。</p>
+<p><strong>原因</strong>：這裡的中斷主要用於清空本機緩衝區。執行中按下時，用戶端停止等待，但不保證向伺服器送出取消請求。</p>
+<p><strong>做法</strong>：另開會話確認，並在有權限時以伺服器提供的方式終止查詢。不要連續重送同一條耗時查詢。</p>
+<h3 id="105-分號規則很輕">10.5 分號規則很輕</h3>
+<p><strong>現象</strong>：語句提前送出，或多條語句的結果不符預期。</p>
+<p><strong>原因</strong>：該行以 <code>;</code> 結尾就送出緩衝區，不解析字串、註解或預存程式。指令碼沒有開啟多陳述選項。</p>
+<p><strong>做法</strong>：一次只執行一個陳述。註解或字面值裡的分號不要放在行尾。</p>
+<h3 id="106-會話歷史不落盤use-依賴目前連線">10.6 會話歷史不落盤，USE 依賴目前連線</h3>
+<p><code>readline</code> 讓 <code>input()</code> 支援行編輯與歷史翻查。[20] 指令碼沒有呼叫 <code>write_history_file()</code>，歷史不會寫入磁碟；<code>getpass</code> 也不經過這份歷史。[5] <strong>建議</strong>保持這個預設，不要為了方便加上歷史檔，否則就回到 <code>.mysql_history</code> 的風險。<code>USE demo;</code> 作用在目前這條連線上；連線斷了，工具不會自動重連並恢復 <code>USE</code> 狀態。</p>
+<h2 id="十一其他資料庫的對應做法">十一、其他資料庫的對應做法</h2>
+<table>
+	<thead>
+			<tr>
+					<th>主題</th>
+					<th>MySQL</th>
+					<th>PostgreSQL</th>
+					<th>Doris</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>密碼不進命令列</td>
+					<td>用 <code>-p</code> 互動輸入或受保護的選項檔 [1]</td>
+					<td>用 <code>.pgpass</code>，權限 <code>0600</code> [4]</td>
+					<td>經 MySQL 協定，同 MySQL 做法</td>
+			</tr>
+			<tr>
+					<td>避免環境變數</td>
+					<td>不用 <code>MYSQL_PWD</code> [2]</td>
+					<td>不建議 <code>PGPASSWORD</code> [3]</td>
+					<td>同 MySQL</td>
+			</tr>
+			<tr>
+					<td>強制加密</td>
+					<td><code>require_secure_transport</code>、<code>--ssl-mode</code> [12]</td>
+					<td><code>sslmode=verify-full</code> [9]</td>
+					<td><code>enable_ssl</code> + 用戶端 <code>REQUIRED</code> [10]</td>
+			</tr>
+			<tr>
+					<td>唯讀帳號</td>
+					<td>只授予 <code>SELECT</code></td>
+					<td>授予 <code>SELECT</code> 或預定義角色 <code>pg_read_all_data</code> [21]</td>
+					<td><code>SELECT_PRIV</code> [7]</td>
+			</tr>
+			<tr>
+					<td>稽核</td>
+					<td>依版本與外掛而定，本文未展開</td>
+					<td>本文未展開</td>
+					<td><code>audit_log</code> 表與 <code>fe.audit.log</code> [15]</td>
+			</tr>
+	</tbody>
+</table>
+<p>PostgreSQL 的 <code>pg_read_all_data</code> 會讀取所有資料，等同對所有物件擁有 <code>SELECT</code>，而且不繞過列層級安全（RLS）。[21] 它很方便，但範圍很大；只需要少數表時，逐表授權更符合最小權限。</p>
+<h2 id="十二上線前檢查清單">十二、上線前檢查清單</h2>
+<p>把一個資料庫交給團隊日常巡檢之前，可以逐項確認：</p>
+<ul>
+<li><input disabled="" type="checkbox"> 巡檢帳號只有讀取權限，寫入與 DDL 使用另一個帳號。</li>
+<li><input disabled="" type="checkbox"> 帳號的來源主機已收斂，不是預設的 <code>%</code>。</li>
+<li><input disabled="" type="checkbox"> 沒有人用 <code>root</code> 或 <code>admin</code> 做日常查詢。</li>
+<li><input disabled="" type="checkbox"> 密碼不在命令列、環境變數、指令碼或版本控制裡；必要的設定檔權限為 <code>600</code>。</li>
+<li><input disabled="" type="checkbox"> 經過不受控網路的連線已強制加密，並驗證伺服器憑證。</li>
+<li><input disabled="" type="checkbox"> 查詢埠沒有直接暴露在公網，人員經由堡壘機或通道存取。</li>
+<li><input disabled="" type="checkbox"> 稽核已開啟，保留期限符合需求，稽核資料本身有存取限制。</li>
+<li><input disabled="" type="checkbox"> 敏感欄位已有欄位權限、列政策或遮罩的安排。</li>
+<li><input disabled="" type="checkbox"> 密碼過期、登入失敗鎖定與離職撤權已有負責人。</li>
+</ul>
+<p>清單裡任何一項答不出來，就先補上，再談換什麼工具。</p>
+<h2 id="十三邊界與未驗證項">十三、邊界與未驗證項</h2>
+<ol>
+<li>本文沒有對任何特定 Doris、MySQL 或 PostgreSQL 叢集做連線實測。指令碼只做過語法編譯檢查。</li>
+<li>各項預設值（<code>enable_ssl</code>、<code>enable_audit_plugin</code>、密碼政策）依版本而異，以目標版本的文件與實際設定為準。</li>
+<li>稽核紀錄是否會包含帳號管理語句中的密碼，本文沒有驗證。</li>
+<li>網路邊界、機密管理、離職流程屬於工程建議，具體做法取決於組織既有的基礎設施。</li>
+<li>雙密碼輪換依文件從 Doris 4.2.1 起支援，較舊版本不可用。</li>
+</ol>
+<p>把憑證、權限、傳輸、網路、稽核與結果集這六條邊界做對，輕量用戶端才值得放進日常工具箱。少裝一個命令列工具，並不會自動換來更安全的存取。</p>
+<h2 id="參考資料">參考資料</h2>
+<p>以下為官方文件，查閱日期 2026-11-28（Asia/Singapore）。Apache Doris、PostgreSQL、PyMySQL 與 Python 文件當日可開啟。MySQL 參考手冊以官方頁面為準；部分自動化工具抓取會被網站拒絕，但不影響出處。功能與預設值會隨版本調整。</p>
+<ol>
+<li><a href="https://dev.mysql.com/doc/refman/8.4/en/password-security-user.html">MySQL 8.4：使用者密碼安全指引</a></li>
+<li><a href="https://dev.mysql.com/doc/refman/8.4/en/environment-variables.html">MySQL 8.4：環境變數（<code>MYSQL_PWD</code>）</a></li>
+<li><a href="https://www.postgresql.org/docs/current/libpq-envars.html">PostgreSQL：libpq 環境變數（<code>PGPASSWORD</code>）</a></li>
+<li><a href="https://www.postgresql.org/docs/current/libpq-pgpass.html">PostgreSQL：密碼檔 <code>.pgpass</code></a></li>
+<li><a href="https://docs.python.org/3/library/getpass.html">Python：<code>getpass</code></a></li>
+<li><a href="https://doris.apache.org/docs/4.x/admin-manual/auth/authorization/internal/">Apache Doris 4.x：內建授權</a></li>
+<li><a href="https://doris.apache.org/docs/4.x/sql-manual/sql-statements/account-management/GRANT-TO/">Apache Doris 4.x：<code>GRANT</code></a></li>
+<li><a href="https://doris.apache.org/docs/dev/admin-manual/auth/authorization/data/">Apache Doris：資料存取控制（欄位權限、列政策、資料遮罩）</a></li>
+<li><a href="https://www.postgresql.org/docs/current/libpq-ssl.html">PostgreSQL：libpq SSL 支援與 <code>sslmode</code></a></li>
+<li><a href="https://doris.apache.org/docs/4.x/admin-manual/auth/certificate/">Apache Doris 4.x：MySQL 協定的安全傳輸</a></li>
+<li><a href="https://doris.apache.org/docs/4.x/admin-manual/config/fe-config/">Apache Doris 4.x：FE 設定（<code>query_port</code>、<code>enable_ssl</code>）</a></li>
+<li><a href="https://dev.mysql.com/doc/refman/8.4/en/using-encrypted-connections.html">MySQL 8.4：設定加密連線</a></li>
+<li><a href="https://doris.apache.org/docs/4.x/connection-integration/mysql-proto/">Apache Doris 4.x：透過 MySQL 協定連線</a></li>
+<li><a href="https://doris.apache.org/docs/4.x/sql-manual/sql-statements/account-management/CREATE-USER/">Apache Doris 4.x：<code>CREATE USER</code></a></li>
+<li><a href="https://doris.apache.org/docs/4.x/admin-manual/audit-plugin/">Apache Doris 4.x：稽核日誌</a></li>
+<li><a href="https://doris.apache.org/docs/4.x/admin-manual/system-tables/internal_schema/audit_log/">Apache Doris 4.x：<code>audit_log</code> 系統表</a></li>
+<li><a href="https://doris.apache.org/docs/4.x/admin-manual/auth/authentication/internal/">Apache Doris 4.x：內建認證與密碼政策</a></li>
+<li><a href="https://doris.apache.org/docs/4.x/sql-manual/sql-statements/account-management/ALTER-USER/">Apache Doris 4.x：<code>ALTER USER</code></a></li>
+<li><a href="https://pymysql.readthedocs.io/en/latest/modules/connections.html">PyMySQL：Connection 參數</a></li>
+<li><a href="https://docs.python.org/3/library/readline.html">Python：<code>readline</code></a></li>
+<li><a href="https://www.postgresql.org/docs/current/predefined-roles.html">PostgreSQL：預定義角色</a></li>
+</ol>
+]]></content:encoded></item><item><title>用 AI 給私有化 Doris 打補丁：重新編譯 FE 讓審計日誌去中文（2.1.6 / 2.1.2 實戰）</title><link>https://d94807974-commits.github.io/posts/doris-audit-log-strip-chinese-with-ai/</link><pubDate>Thu, 05 Nov 2026 23:45:00 +0800</pubDate><guid>https://d94807974-commits.github.io/posts/doris-audit-log-strip-chinese-with-ai/</guid><description>私有化 Apache Doris 的 fe.audit.log 需要去掉中文，但 conf/log4j2-spring.xml 是 FE 啟動時程式碼生成的，手改會被覆蓋。本文記錄和 AI 協作的完整過程：定位 Log4jConfig、只改一個類、用官方二進位制包做 classpath 單類編譯、逐位元組自證一致、jar uf 替換，並給出 2.1.6-rc04 與 2.1.2-rc04 兩個版本的測試結果、免換 jar 方案及其侷限。</description><content:encoded><![CDATA[<blockquote>
+  <p>📊 <strong>圖解版</strong>：<a href="/visual/doris-audit-log-strip-chinese-with-ai.html">設定生成流程、補丁驗證順序與三種模式</a>（單頁 HTML，由 answer-me-with-html 產生）</p>
+
+</blockquote><div class="viewpoint" role="note">
+  <p class="viewpoint-title">核心觀點</p>
+  <p>Doris 審計日誌的 log4j2 設定是 FE 啟動時由 <code>Log4jConfig</code> 產生的，要抗重啟就得改這個產生器本身。整個補丁只替換 <code>doris-fe.jar</code> 裡的一個 class，用官方二進位包做 classpath 單獨編譯，不必全量編譯 Doris。</p>
+</div><blockquote>
+  <p>本文所有數字都來自這次的真實操作記錄。伺服器地址、主機名、叢集 ID、真實安裝路徑都已脫敏，命令裡統一用 <code>${DORIS_HOME}</code>、<code>./work</code>、<code>./src</code>、<code>$JAVA_HOME</code> 這類佔位符。</p>
+
+</blockquote><h2 id="一背景與需求">一、背景與需求</h2>
+<p>手上有兩套私有化部署的 Apache Doris，都是單 FE（Master）：</p>
+<table>
+	<thead>
+			<tr>
+					<th>叢集</th>
+					<th>FE 版本（<code>SHOW FRONTENDS</code> 的 Version）</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>A</td>
+					<td><code>doris-2.1.6-rc04-653e315ba5</code></td>
+			</tr>
+			<tr>
+					<td>B</td>
+					<td><code>doris-2.1.2-rc04-b130df2488</code></td>
+			</tr>
+	</tbody>
+</table>
+<p>需求很簡單：<strong>FE 的審計日誌 <code>fe.audit.log</code> 裡不要出現中文</strong>。SQL 裡的中文字串常量、中文別名、中文註釋都算。</p>
+<p>麻煩在於，<code>${DORIS_HOME}/fe/conf/</code> 裡那個 <code>log4j2-spring.xml</code> 頭部寫著：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-xml" data-lang="xml"><span style="display:flex;"><span><span style="color:#75715e">&lt;!-- Auto Generated. DO NOT MODIFY IT! --&gt;</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">&lt;Configuration</span> <span style="color:#a6e22e">status=</span><span style="color:#e6db74">&#34;info&#34;</span> <span style="color:#a6e22e">packages=</span><span style="color:#e6db74">&#34;org.apache.doris.common&#34;</span><span style="color:#f92672">&gt;</span>
+</span></span></code></pre></div><p>FE <strong>每次啟動都會重新生成並覆蓋它</strong>，手改審計 appender 的 pattern 撐不過一次重啟。把檔案設成只讀也不行：FE 寫不進去，直接啟動失敗。</p>
+<h2 id="二和-ai-協作的過程">二、和 AI 協作的過程</h2>
+<p>這次的分工大致是這樣的：</p>
+<table>
+	<thead>
+			<tr>
+					<th>人提供</th>
+					<th>AI 負責</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>準確版本號（<code>SHOW FRONTENDS\G</code> 的 <code>Version</code> 欄位）</td>
+					<td>按 tag 拉對應原始碼，定位生成 XML 的程式碼（<code>Log4jConfig</code>）</td>
+			</tr>
+			<tr>
+					<td>線上自動生成的 <code>log4j2-spring.xml</code> 內容（appender 名、pattern）</td>
+					<td>先判斷有沒有<strong>不換 jar</strong> 就能做到的辦法（配置項、自訂模板）</td>
+			</tr>
+			<tr>
+					<td>線上 <code>doris-fe.jar</code> 的 sha256</td>
+					<td>改程式碼、單類編譯、證明「未改動原始碼編譯結果 = 官方 class」</td>
+			</tr>
+			<tr>
+					<td>最終決定和上線操作</td>
+					<td>起測試 FE，跑四種模式 + 重啟 + 執行時改日誌級別，生成 README / diff / 校驗和</td>
+			</tr>
+	</tbody>
+</table>
+<p>**一個真實的教訓：版本號拿錯過。**一開始對話裡給的版本是 2.1.2，AI 就照著 2.1.2 改了。後來使用者貼出線上生成的 XML，裡面有 <code>AuditFile</code>、<code>AuditConsole</code> 和 <code>&lt;!--REPLACED BY AUDIT LOG MARKER--&gt;</code>。AI 一核對原始碼發現：<strong>2.1.2 根本沒有這些結構</strong>（它只有一個叫 <code>Auditfile</code> 的審計 appender，小寫 f），這個 marker 要到 2.1.4 之後才出現。再跑一次 <code>SHOW FRONTENDS</code>，確認線上其實是 2.1.6-rc04，於是 2.1.2 的產物全部作廢重做。</p>
+<p>所以第一步永遠是：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-sql" data-lang="sql"><span style="display:flex;"><span><span style="color:#66d9ef">SHOW</span> FRONTENDS<span style="color:#960050;background-color:#1e0010">\</span><span style="color:#66d9ef">G</span>   <span style="color:#75715e">-- 只看 Version 字段，例如 doris-2.1.6-rc04-653e315ba5
+</span></span></span></code></pre></div><p>版本號最後那段是 commit 短 hash。拿它和官方二進位制包裡 <code>Version</code> 類記錄的 <code>doris_build_short_hash</code> 對一下，就能確認原始碼 tag 選對了。</p>
+<p>後來 B 叢集（真的是 2.1.2-rc04）也要同樣的補丁。這次 AI 沒有直接套用 2.1.6 的檔案，而是按 2.1.2 的原始碼結構重新移植了一遍（差異見第四節末尾）。</p>
+<h2 id="三原理為什麼改生成程式碼就能抗重啟">三、原理：為什麼改生成程式碼就能抗重啟</h2>
+<p><img alt="FE 啟動時審計日誌配置的生成與載入流程（橙色為補丁新增步驟）" loading="lazy" src="/images/doris-audit-log-strip-chinese-with-ai/flow.svg"></p>
+<p>讀 <a href="https://github.com/apache/doris/blob/2.1.6-rc04/fe/fe-core/src/main/java/org/apache/doris/common/Log4jConfig.java">2.1.6-rc04 的 Log4jConfig.java</a> 可以看到，FE 啟動時 <code>initLogging()</code> → <code>reconfig()</code> 會做這幾件事：</p>
+<ol>
+<li>用程式碼拼出一個 XML 模板，裡面帶各種 <code>&lt;!--REPLACED BY ...--&gt;</code> 佔位符；</li>
+<li>替換佔位符，再用 <code>StrSubstitutor</code> 把 <code>${sys_log_dir}</code> 這類變數填進去；</li>
+<li><code>SpringLog4j2Config.writeSpringLogConf()</code> 把結果寫到 <code>conf/log4j2-spring.xml</code>；</li>
+<li>直接在記憶體裡 <code>context.start(config)</code> 載入這份配置；</li>
+<li>之後 <a href="https://github.com/apache/doris/blob/2.1.6-rc04/fe/fe-core/src/main/java/org/apache/doris/httpv2/HttpServer.java">HttpServer</a> 啟動 Spring Boot 時，通過 <code>logging.config</code> 指向這份檔案，再載入一次。</li>
+</ol>
+<p>另外，通過 HTTP <code>POST /rest/v1/log</code> 在執行時改日誌級別，會呼叫 <code>Log4jConfig.updateLogging()</code> → <code>reconfig()</code>，把整套流程再走一遍。</p>
+<p>結論很直接：<strong>過濾規則只要寫進這個生成器，無論是重啟、Spring 重新載入，還是執行時 reconfig，生成出來的配置都會帶上它。</strong></p>
+<p>Log4j2 有兩種現成手段可以用：</p>
+<ul>
+<li><strong>strip（刪除中文）</strong>：用 PatternLayout 的 <a href="https://logging.apache.org/log4j/2.x/manual/pattern-layout.html"><code>%replace{pattern}{regex}{substitution}</code></a> 對 <code>%m</code> 做正則替換；</li>
+<li><strong>drop（整行丟棄）</strong>：用 <a href="https://logging.apache.org/log4j/2.x/manual/filters.html"><code>RegexFilter</code></a>，訊息匹配就 <code>DENY</code>。</li>
+</ul>
+<h3 id="關鍵-diff216-rc04精簡">關鍵 diff（2.1.6-rc04，精簡）</h3>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-diff" data-lang="diff"><span style="display:flex;"><span>     private static final String AUDIT_LOG_PATTERN
+</span></span><span style="display:flex;"><span><span style="color:#f92672">-            = AUDIT_LOG_MARKER_PLACEHOLDER + &#34;%d{yyyy-MM-dd HH:mm:ss,SSS} [%c{1}] %m%n&#34;;
+</span></span></span><span style="display:flex;"><span><span style="color:#a6e22e">+            = AUDIT_LOG_MARKER_PLACEHOLDER + &#34;%d{yyyy-MM-dd HH:mm:ss,SSS} [%c{1}] &#34;
+</span></span></span><span style="display:flex;"><span><span style="color:#a6e22e">+            + AUDIT_LOG_MESSAGE_PLACEHOLDER + &#34;%n&#34;;
+</span></span></span><span style="display:flex;"><span> ...
+</span></span><span style="display:flex;"><span>             .append(&#34;    &lt;Console name=\&#34;&#34; + AUDIT_LOG_CONSOLE_APPENDER + &#34;\&#34; target=\&#34;SYSTEM_OUT\&#34;&gt;\n&#34;)
+</span></span><span style="display:flex;"><span><span style="color:#a6e22e">+            .append(&#34;      &#34; + AUDIT_LOG_FILTER_PLACEHOLDER + &#34;\n&#34;)
+</span></span></span><span style="display:flex;"><span> ...
+</span></span><span style="display:flex;"><span>             .append(&#34;    &lt;RollingFile name=\&#34;&#34; + AUDIT_LOG_FILE_APPENDER + &#34;\&#34; fileName=\&#34;${audit_log_dir}/fe.audit.log\&#34; ...&gt;\n&#34;)
+</span></span><span style="display:flex;"><span><span style="color:#a6e22e">+            .append(&#34;      &#34; + AUDIT_LOG_FILTER_PLACEHOLDER + &#34;\n&#34;)
+</span></span></span><span style="display:flex;"><span> ...
+</span></span><span style="display:flex;"><span><span style="color:#a6e22e">+    static String auditMessagePattern() {
+</span></span></span><span style="display:flex;"><span><span style="color:#a6e22e">+        if (auditFilterMode.equals(&#34;strip&#34;)) {
+</span></span></span><span style="display:flex;"><span><span style="color:#a6e22e">+            return xmlEscape(&#34;%replace{%m}{&#34; + auditChineseRegex + &#34;}{&#34; + auditChineseReplacement + &#34;}&#34;);
+</span></span></span><span style="display:flex;"><span><span style="color:#a6e22e">+        }
+</span></span></span><span style="display:flex;"><span><span style="color:#a6e22e">+        return &#34;%m&#34;;
+</span></span></span><span style="display:flex;"><span><span style="color:#a6e22e">+    }
+</span></span></span><span style="display:flex;"><span><span style="color:#a6e22e">+
+</span></span></span><span style="display:flex;"><span><span style="color:#a6e22e">+    static String auditFilterElement() {
+</span></span></span><span style="display:flex;"><span><span style="color:#a6e22e">+        if (auditFilterMode.equals(&#34;drop&#34;)) {
+</span></span></span><span style="display:flex;"><span><span style="color:#a6e22e">+            return &#34;&lt;RegexFilter regex=\&#34;&#34; + xmlEscape(&#34;(?s).*(?:&#34; + auditChineseRegex + &#34;).*&#34;)
+</span></span></span><span style="display:flex;"><span><span style="color:#a6e22e">+                    + &#34;\&#34; useRawMsg=\&#34;false\&#34; onMatch=\&#34;DENY\&#34; onMismatch=\&#34;NEUTRAL\&#34;/&gt;&#34;;
+</span></span></span><span style="display:flex;"><span><span style="color:#a6e22e">+        }
+</span></span></span><span style="display:flex;"><span><span style="color:#a6e22e">+        return &#34;&#34;;
+</span></span></span><span style="display:flex;"><span><span style="color:#a6e22e">+    }
+</span></span></span><span style="display:flex;"><span> ...
+</span></span><span style="display:flex;"><span>         newXmlConfTemplate = strSub.replace(newXmlConfTemplate);
+</span></span><span style="display:flex;"><span><span style="color:#a6e22e">+        // 在 ${} 替换之后、用 String.replace（不是 replaceAll）注入，正则里的反斜杠原样保留
+</span></span></span><span style="display:flex;"><span><span style="color:#a6e22e">+        newXmlConfTemplate = newXmlConfTemplate.replace(AUDIT_LOG_MESSAGE_PLACEHOLDER, auditMessagePattern());
+</span></span></span><span style="display:flex;"><span><span style="color:#a6e22e">+        newXmlConfTemplate = newXmlConfTemplate.replace(AUDIT_LOG_FILTER_PLACEHOLDER, auditFilterElement());
+</span></span></span><span style="display:flex;"><span> ...
+</span></span><span style="display:flex;"><span>         customConfDir = Config.custom_config_dir;
+</span></span><span style="display:flex;"><span><span style="color:#a6e22e">+        loadAuditFilterConf(confDir, customConfDir);
+</span></span></span><span style="display:flex;"><span>         reconfig();
+</span></span></code></pre></div><p>有幾個細節：</p>
+<ul>
+<li><strong>配置項由補丁自己從 <code>fe.conf</code> / <code>fe_custom.conf</code> 讀取</strong>，不用改 <code>Config.java</code>，所以只需要替換一個 class。Doris 的 <code>ConfigBase</code> 會忽略不認識的配置項，回滾到原版 jar 時這些配置項留在 fe.conf 裡也沒影響。</li>
+<li><strong>注入時機放在 <code>${}</code> 替換之後</strong>，並且用 <code>String.replace</code> 而不是 <code>replaceAll</code>。否則 <code>\p{IsHan}</code> 裡的反斜槓會被當成替換串的轉義符吃掉。</li>
+<li><strong>注入的內容會先做 XML 轉義</strong>（<code>&amp; &lt; &gt; &quot;</code>），不會因為正則裡的特殊字元把 XML 寫壞。</li>
+<li><strong>配置值非法時 FE 直接拒絕啟動</strong>，例如 <code>audit_log_filter_chinese = foo</code> 會在 fe.out 裡報 <code>audit_log_filter_chinese config error: foo, must be none/strip/drop</code>。審計配置錯了就該儘早暴露，而不是悄悄失效。</li>
+</ul>
+<h3 id="生成後的-pattern-對比auditfile">生成後的 pattern 對比（AuditFile）</h3>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-xml" data-lang="xml"><span style="display:flex;"><span><span style="color:#75715e">&lt;!-- 原版 / none --&gt;</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">&lt;Pattern&gt;</span><span style="color:#75715e">&lt;!--REPLACED BY AUDIT LOG MARKER--&gt;</span>%d{yyyy-MM-dd HH:mm:ss,SSS} [%c{1}] %m%n<span style="color:#f92672">&lt;/Pattern&gt;</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e">&lt;!-- strip（默认） --&gt;</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">&lt;Pattern&gt;</span><span style="color:#75715e">&lt;!--REPLACED BY AUDIT LOG MARKER--&gt;</span>%d{yyyy-MM-dd HH:mm:ss,SSS} [%c{1}] %replace{%m}{[\p{IsHan}\p{InCJKSymbolsAndPunctuation}\p{InHalfwidthAndFullwidthForms}\p{InCJKCompatibilityForms}\p{InBopomofo}]+}{}%n<span style="color:#f92672">&lt;/Pattern&gt;</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e">&lt;!-- drop：appender 内多一行 --&gt;</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">&lt;RegexFilter</span> <span style="color:#a6e22e">regex=</span><span style="color:#e6db74">&#34;(?s).*(?:[\p{IsHan}\p{InCJKSymbolsAndPunctuation}\p{InHalfwidthAndFullwidthForms}\p{InCJKCompatibilityForms}\p{InBopomofo}]+).*&#34;</span> <span style="color:#a6e22e">useRawMsg=</span><span style="color:#e6db74">&#34;false&#34;</span> <span style="color:#a6e22e">onMatch=</span><span style="color:#e6db74">&#34;DENY&#34;</span> <span style="color:#a6e22e">onMismatch=</span><span style="color:#e6db74">&#34;NEUTRAL&#34;</span><span style="color:#f92672">/&gt;</span>
+</span></span></code></pre></div><p>除此之外，生成檔案的結構完全不變：logger、路徑、滾動策略、marker 都一樣。在 none / strip 模式下，原來放 filter 的位置會多出一行空白。</p>
+<h3 id="212-rc04-的差異">2.1.2-rc04 的差異</h3>
+<p><a href="https://github.com/apache/doris/blob/2.1.2-rc04/fe/fe-core/src/main/java/org/apache/doris/common/Log4jConfig.java">2.1.2-rc04 的 Log4jConfig.java</a> 結構更老，移植時做了這些調整：</p>
+<ul>
+<li>模板是一整段字串常量 <code>xmlConfTemplate</code>，不是 <code>StringBuilder</code>，所以直接在模板裡加佔位符；</li>
+<li>只有一個審計 appender <code>Auditfile</code>，沒有 <code>AuditConsole</code>，也沒有 AUDIT LOG MARKER；</li>
+<li>沒有 <code>LogUtils</code>，啟動資訊改用 <code>System.out.println</code> 列印（fe.out 裡沒有 <code>StdoutLogger</code> 字首）；</li>
+<li>三個配置項、預設值、校驗規則、注入方式和 2.1.6 版完全一致。</li>
+</ul>
+<h2 id="四不全量編譯只編譯一個類">四、不全量編譯：只編譯一個類</h2>
+<p>全量編譯 Doris FE 要拉一大堆依賴，耗時長，還可能因為構建環境不同，編出和官方不一樣的位元組碼。這裡只改了一個類，所以完全可以：</p>
+<ol>
+<li>拿<strong>同版本官方二進位制包</strong>裡的 <code>fe/lib/*</code> 做 classpath；</li>
+<li>用 JDK 8 只編譯 <code>Log4jConfig.java</code>；</li>
+<li><strong>先編譯未改動的原始碼，證明結果和官方 jar 裡的 class 逐位元組一致</strong>，再編譯改過的版本；</li>
+<li>用 <code>jar uf</code> 只替換這一個條目。</li>
+</ol>
+<p>官方 jar 是 JDK 8 編譯的：<code>Version</code> 類裡記錄的編譯器分別是 1.8.0_352（2.1.6）和 1.8.0_312（2.1.2）；class 檔案 major version 為 52（Java 8，見 <a href="https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html">JVM 規範第 4 章</a>）。補丁 class 也必須是 52，這樣在 JDK 8/11/17 上都能載入。</p>
+<p>可複用的命令（以 2.1.6-rc04 為例）：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span><span style="color:#75715e"># 0) 源码：只需要这一个文件</span>
+</span></span><span style="display:flex;"><span>git clone --filter<span style="color:#f92672">=</span>blob:none --no-checkout https://github.com/apache/doris.git ./src
+</span></span><span style="display:flex;"><span>cd ./src <span style="color:#f92672">&amp;&amp;</span> git fetch --depth <span style="color:#ae81ff">1</span> origin tag 2.1.6-rc04
+</span></span><span style="display:flex;"><span>mkdir -p ../work/orig/org/apache/doris/common
+</span></span><span style="display:flex;"><span>git show 2.1.6-rc04:fe/fe-core/src/main/java/org/apache/doris/common/Log4jConfig.java <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  &gt; ../work/orig/org/apache/doris/common/Log4jConfig.java
+</span></span><span style="display:flex;"><span>cd ..
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 1) 官方二进制包解压后的 fe/lib 作为 classpath（这里记为 ./work/apache-doris-2.1.6-bin-x64）</span>
+</span></span><span style="display:flex;"><span>LIB<span style="color:#f92672">=</span>./work/apache-doris-2.1.6-bin-x64/fe/lib
+</span></span><span style="display:flex;"><span>export PATH<span style="color:#f92672">=</span>$JAVA_HOME/bin:$PATH     <span style="color:#75715e"># JDK 8</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 2) 自证：未改动源码 → 与官方 class 逐字节一致（注意 -g，否则调试信息不同）</span>
+</span></span><span style="display:flex;"><span>javac -g -source <span style="color:#ae81ff">8</span> -target <span style="color:#ae81ff">8</span> -nowarn -cp <span style="color:#e6db74">&#34;</span>$LIB<span style="color:#e6db74">/*&#34;</span> -d ./work/cls/orig <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  ./work/orig/org/apache/doris/common/Log4jConfig.java
+</span></span><span style="display:flex;"><span>mkdir -p ./work/official <span style="color:#f92672">&amp;&amp;</span> <span style="color:#f92672">(</span>cd ./work/official <span style="color:#f92672">&amp;&amp;</span> unzip -qo <span style="color:#e6db74">&#34;../../</span>$LIB<span style="color:#e6db74">/doris-fe.jar&#34;</span> <span style="color:#e6db74">&#39;org/apache/doris/common/Log4jConfig*&#39;</span><span style="color:#f92672">)</span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">for</span> f in ./work/official/org/apache/doris/common/Log4jConfig*.class; <span style="color:#66d9ef">do</span>
+</span></span><span style="display:flex;"><span>  cmp <span style="color:#e6db74">&#34;</span>$f<span style="color:#e6db74">&#34;</span> <span style="color:#e6db74">&#34;./work/cls/orig/org/apache/doris/common/</span><span style="color:#66d9ef">$(</span>basename <span style="color:#e6db74">&#34;</span>$f<span style="color:#e6db74">&#34;</span><span style="color:#66d9ef">)</span><span style="color:#e6db74">&#34;</span> <span style="color:#f92672">&amp;&amp;</span> echo <span style="color:#e6db74">&#34;same </span><span style="color:#66d9ef">$(</span>basename <span style="color:#e6db74">&#34;</span>$f<span style="color:#e6db74">&#34;</span><span style="color:#66d9ef">)</span><span style="color:#e6db74">&#34;</span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">done</span>
+</span></span><span style="display:flex;"><span>javap -v ./work/cls/orig/org/apache/doris/common/Log4jConfig.class | grep major   <span style="color:#75715e"># major version: 52</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 3) 编译改过的源码（./work/new/... 是打过 patch 的 Log4jConfig.java）</span>
+</span></span><span style="display:flex;"><span>javac -g -source <span style="color:#ae81ff">8</span> -target <span style="color:#ae81ff">8</span> -nowarn -cp <span style="color:#e6db74">&#34;</span>$LIB<span style="color:#e6db74">/*&#34;</span> -d ./work/cls/new <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  ./work/new/org/apache/doris/common/Log4jConfig.java
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 4) 复制一份官方 jar，只更新 Log4jConfig.class</span>
+</span></span><span style="display:flex;"><span>cp <span style="color:#e6db74">&#34;</span>$LIB<span style="color:#e6db74">/doris-fe.jar&#34;</span> ./work/doris-fe.jar
+</span></span><span style="display:flex;"><span><span style="color:#f92672">(</span>cd ./work/cls/new <span style="color:#f92672">&amp;&amp;</span> jar uf ../../doris-fe.jar org/apache/doris/common/Log4jConfig.class<span style="color:#f92672">)</span>
+</span></span></code></pre></div><p>兩個踩過的小坑：</p>
+<ul>
+<li>編譯時<strong>不加 <code>-g</code></strong>，內部類 <code>Log4jConfig$Tuple.class</code> 會和官方不一致；加上 <code>-g</code> 後兩個 class 都逐位元組一致。</li>
+<li>2.1.2 版改動後新增了 import，導致行號變化，重新編譯出來的 <code>Tuple.class</code> 只差行號表。所以 <code>jar uf</code> <strong>只更新 <code>Log4jConfig.class</code></strong>，內部類繼續用官方原檔案。</li>
+</ul>
+<h2 id="五配置項與測試結果">五、配置項與測試結果</h2>
+<table>
+	<thead>
+			<tr>
+					<th>配置項（寫在 <code>${DORIS_HOME}/fe/conf/fe.conf</code>）</th>
+					<th>取值</th>
+					<th>預設</th>
+					<th>說明</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><code>audit_log_filter_chinese</code></td>
+					<td>none / strip / drop</td>
+					<td><strong>strip</strong></td>
+					<td>none=原樣；strip=刪除中文；drop=含中文的審計記錄整行不寫</td>
+			</tr>
+			<tr>
+					<td><code>audit_log_chinese_replacement</code></td>
+					<td>字串</td>
+					<td>空</td>
+					<td>strip 時用來替換中文的串，例如 <code>?</code>；不能包含 <code>{ } % $ \</code></td>
+			</tr>
+			<tr>
+					<td><code>audit_log_chinese_regex</code></td>
+					<td>Java 正則</td>
+					<td><code>[\p{IsHan}\p{InCJKSymbolsAndPunctuation}\p{InHalfwidthAndFullwidthForms}\p{InCJKCompatibilityForms}\p{InBopomofo}]+</code></td>
+					<td>預設覆蓋漢字、中文標點、全形字元和注音；不能包含 <code>$</code>、<code>%</code>，花括號必須成對</td>
+			</tr>
+	</tbody>
+</table>
+<p>讀取順序是 fe.conf → fe_custom.conf（後者覆蓋前者），也可以用 JVM <code>-D</code> 參數覆蓋。<strong>注意：換上補丁 jar 後，即使什麼都不配，預設也是 strip。</strong></p>
+<p>測試 SQL：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-sql" data-lang="sql"><span style="display:flex;"><span><span style="color:#66d9ef">select</span> <span style="color:#e6db74">&#39;你好，世界！abc&#39;</span> <span style="color:#66d9ef">as</span> <span style="color:#f92672">`</span><span style="color:#960050;background-color:#1e0010">中文别名</span><span style="color:#f92672">`</span> <span style="color:#75715e">/* 注释：测试 */</span>;
+</span></span></code></pre></div><p>兩個版本分別用「官方二進位制包 + 補丁 jar」起單 FE（JDK 1.8.0_504）測試，fe.audit.log 裡 <code>Stmt=</code> 的實測結果一致：</p>
+<table>
+	<thead>
+			<tr>
+					<th>模式</th>
+					<th>fe.audit.log 中的 Stmt</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>none</td>
+					<td><code>select '你好，世界！abc' as `中文別名` /* 註釋：測試 */</code></td>
+			</tr>
+			<tr>
+					<td>strip（預設，不寫任何配置）</td>
+					<td><code>select 'abc' as `` /*  */</code></td>
+			</tr>
+			<tr>
+					<td>strip + replacement=<code>?</code></td>
+					<td><code>select '?abc' as `?` /* ? */</code></td>
+			</tr>
+			<tr>
+					<td>drop</td>
+					<td>這條不寫入；同批的英文 SQL（<code>select 'hello world' as en_only</code>）正常寫入</td>
+			</tr>
+	</tbody>
+</table>
+<p>另外還驗證了這些情況（兩個版本都測過）：</p>
+<ul>
+<li>每次重啟後 <code>conf/log4j2-spring.xml</code> 的 mtime 都會變，內容帶 <code>%replace</code> 或 <code>RegexFilter</code>；</li>
+<li><code>POST /rest/v1/log?add_verbose=org.apache.doris.qe</code> 在執行時觸發 reconfig 後，過濾仍然生效；</li>
+<li>跨兩行的 SQL 也能正確處理（Doris 寫審計日誌前會把換行替換成空格）；</li>
+<li>2.1.2 版在 <code>sys_log_mode = ASYNC</code> 下同樣生效；</li>
+<li>配置非法值時 FE 拒絕啟動。</li>
+</ul>
+<p>上線後的驗證命令：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>grep <span style="color:#e6db74">&#34;audit log chinese filter&#34;</span> <span style="color:#e6db74">${</span>DORIS_HOME<span style="color:#e6db74">}</span>/fe/log/fe.out | tail -1
+</span></span><span style="display:flex;"><span>ls -l <span style="color:#e6db74">${</span>DORIS_HOME<span style="color:#e6db74">}</span>/fe/conf/log4j2-spring.xml          <span style="color:#75715e"># mtime 应该是本次启动时间</span>
+</span></span><span style="display:flex;"><span>grep -n <span style="color:#e6db74">&#39;replace{%m}\|RegexFilter&#39;</span> <span style="color:#e6db74">${</span>DORIS_HOME<span style="color:#e6db74">}</span>/fe/conf/log4j2-spring.xml
+</span></span><span style="display:flex;"><span>tail -n <span style="color:#ae81ff">3</span> <span style="color:#e6db74">${</span>DORIS_HOME<span style="color:#e6db74">}</span>/fe/log/fe.audit.log           <span style="color:#75715e"># 以 fe.conf 里实际的审计日志目录为准</span>
+</span></span></code></pre></div><h2 id="六交付前的防錯">六、交付前的防錯</h2>
+<p>**1）線上 jar 必須是官方原版。**如果線上的 <code>doris-fe.jar</code> 被別人改過，拿官方 jar 打補丁再替換上去，就會把那些改動悄悄抹掉。所以先比對 sha256：</p>
+<table>
+	<thead>
+			<tr>
+					<th>版本</th>
+					<th>官方 <code>fe/lib/doris-fe.jar</code> sha256</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>2.1.6-rc04</td>
+					<td><code>6005bb99e7b13200ff192252d2a07d32a82fd3bf3a23c4cfe1078a33f7e7c937</code></td>
+			</tr>
+			<tr>
+					<td>2.1.2-rc04</td>
+					<td><code>608177785eaab4bc3aea3cf9757341aead84d2c29129531acbbf2e489b3a8337</code></td>
+			</tr>
+	</tbody>
+</table>
+<p>這次 2.1.6 叢集線上 jar 的 sha256 和官方一致。</p>
+<p><strong>2）補丁 jar 要逐個條目比對，確認只差一個 class。</strong><code>jar uf</code> 會重新壓縮，jar 的檔案大小會變，所以不能看大小，要比對每個條目的 CRC：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#f92672">import</span> zipfile
+</span></span><span style="display:flex;"><span>a <span style="color:#f92672">=</span> zipfile<span style="color:#f92672">.</span>ZipFile(<span style="color:#e6db74">&#39;official/doris-fe.jar&#39;</span>)
+</span></span><span style="display:flex;"><span>b <span style="color:#f92672">=</span> zipfile<span style="color:#f92672">.</span>ZipFile(<span style="color:#e6db74">&#39;patched/doris-fe.jar&#39;</span>)
+</span></span><span style="display:flex;"><span>da <span style="color:#f92672">=</span> {i<span style="color:#f92672">.</span>filename: i<span style="color:#f92672">.</span>CRC <span style="color:#66d9ef">for</span> i <span style="color:#f92672">in</span> a<span style="color:#f92672">.</span>infolist()}
+</span></span><span style="display:flex;"><span>db <span style="color:#f92672">=</span> {i<span style="color:#f92672">.</span>filename: i<span style="color:#f92672">.</span>CRC <span style="color:#66d9ef">for</span> i <span style="color:#f92672">in</span> b<span style="color:#f92672">.</span>infolist()}
+</span></span><span style="display:flex;"><span>print(len(da), len(db), set(da) <span style="color:#f92672">^</span> set(db), [k <span style="color:#66d9ef">for</span> k <span style="color:#f92672">in</span> da <span style="color:#66d9ef">if</span> k <span style="color:#f92672">in</span> db <span style="color:#f92672">and</span> da[k] <span style="color:#f92672">!=</span> db[k]])
+</span></span></code></pre></div><p>實測結果：</p>
+<ul>
+<li>2.1.6：<code>7354 7354 set() ['org/apache/doris/common/Log4jConfig.class']</code></li>
+<li>2.1.2：<code>6955 6955 set() ['org/apache/doris/common/Log4jConfig.class']</code></li>
+</ul>
+<p><strong>3）替換和回滾（由人來操作，每個 FE 都要做）：</strong></p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>cd <span style="color:#e6db74">${</span>DORIS_HOME<span style="color:#e6db74">}</span>/fe
+</span></span><span style="display:flex;"><span>sha256sum lib/doris-fe.jar                 <span style="color:#75715e"># 必须等于上表中对应版本的官方值</span>
+</span></span><span style="display:flex;"><span>./bin/stop_fe.sh
+</span></span><span style="display:flex;"><span>cp -p lib/doris-fe.jar ./backup/doris-fe.jar.orig   <span style="color:#75715e"># 备份到 lib 目录以外</span>
+</span></span><span style="display:flex;"><span>cp ./patch/doris-fe.jar lib/doris-fe.jar
+</span></span><span style="display:flex;"><span>echo <span style="color:#e6db74">&#34;audit_log_filter_chinese = strip&#34;</span> &gt;&gt; conf/fe.conf   <span style="color:#75715e"># 可选，默认就是 strip</span>
+</span></span><span style="display:flex;"><span>./bin/start_fe.sh --daemon
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 回滚</span>
+</span></span><span style="display:flex;"><span>./bin/stop_fe.sh <span style="color:#f92672">&amp;&amp;</span> cp -p ./backup/doris-fe.jar.orig lib/doris-fe.jar <span style="color:#f92672">&amp;&amp;</span> ./bin/start_fe.sh --daemon
+</span></span></code></pre></div><h2 id="七免換-jar-的方案-dloggingconfig-及其侷限">七、免換 jar 的方案：<code>-Dlogging.config</code> 及其侷限</h2>
+<p>使用者最初問的是：有沒有不換 jar 的辦法？Doris 沒有現成的配置項能控制審計 pattern。不過讀 HttpServer 原始碼可以發現，<code>logging.config</code> 是作為 Spring 的<strong>預設屬性</strong>（優先順序最低）傳進去的。因此可以在 fe.conf 的 <code>JAVA_OPTS</code>（JDK 17 對應 <code>JAVA_OPTS_FOR_JDK_17</code>）最前面加上：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>-Dlogging.config<span style="color:#f92672">=</span><span style="color:#e6db74">${</span>DORIS_HOME<span style="color:#e6db74">}</span>/fe/custom/log4j2-audit-strip.xml
+</span></span></code></pre></div><p>讓 Spring Boot 載入一份放在 conf 目錄之外、不會被覆蓋的靜態 log4j2 配置。在 2.1.6 上用<strong>官方原版 jar</strong> 實測，審計日誌裡的中文確實被刪掉了，但侷限也很明顯：</p>
+<ol>
+<li>**執行時一改日誌級別就失效。**通過 <code>/rest/v1/log</code> 修改日誌級別會觸發 <code>reconfig()</code>，切回程式碼生成的配置，審計日誌馬上又出現中文，直到下次重啟。這一點已實測復現。</li>
+<li>靜態 XML 不再跟隨 fe.conf 裡 <code>sys_log_*</code> / <code>audit_log_*</code> 的變化，需要手工維護。</li>
+<li>從 FE 啟動到 HTTP 服務起來之前，用的仍是原配置。這段時間還沒有查詢，所以基本不影響審計日誌。</li>
+</ol>
+<p>這個方案在 2.1.2 上只讀了原始碼（機制相同），沒有實測。考慮到第 1 條，最終選擇了換 jar。</p>
+<h2 id="八風險與邊界">八、風險與邊界</h2>
+<ul>
+<li>**<code>__internal_schema.audit_log</code> 表不受影響。**內建審計外掛 AuditLoader 寫表走的是另一條路徑，不經過這個 appender，表裡仍是原始 SQL（含中文）（見官方文件 <a href="https://doris.apache.org/zh-CN/docs/3.x/admin-manual/audit-plugin/">審計日誌</a>）。如果表裡也要去中文，需要另外處理。fe.log、fe.warn.log 同樣不受影響（見 <a href="https://doris.apache.org/zh-CN/docs/3.x/admin-manual/log-management/fe-log/">FE 日誌管理</a>）。</li>
+<li><strong>drop 模式有合規風險</strong>：含中文的查詢會從 fe.audit.log 裡完全消失。一般建議用 strip。</li>
+<li><strong>strip 會改變 SQL 文本</strong>：日誌裡的 SQL 可能沒法直接複製執行。SqlHash 仍按原始 SQL 計算。</li>
+<li><strong>jar 和版本強繫結</strong>：2.1.6 和 2.1.2 的 jar 不能混用；升級 Doris 後必須基於新版本原始碼重新打補丁。</li>
+<li>測試只覆蓋了 JDK 8 執行時和單 FE。多 FE 時每個 FE 都要替換。</li>
+</ul>
+<h2 id="九小結用-ai-做私有化補丁的幾條經驗">九、小結：用 AI 做私有化補丁的幾條經驗</h2>
+<ol>
+<li><strong>給足上下文，尤其是準確版本號。</strong><code>SHOW FRONTENDS</code> 的 Version、線上生成的配置檔案、線上 jar 的 sha256，比任何口頭描述都可靠。這次走過的唯一一段彎路，就是版本號拿錯了。</li>
+<li>**讓 AI 自證一致性。**不要只要一個「編譯好的 jar」，而是要它證明：未改動原始碼編譯出的 class 與官方逐位元組一致，補丁 jar 與官方 jar 只差目標 class。這兩條證據成立，替換的風險就很可控。</li>
+<li>**最小改動。**只改生成器一個類；配置項由補丁自己讀取，不碰 <code>Config.java</code>；生成檔案的結構保持不變；配置非法時 FE 拒絕啟動，不讓過濾悄悄失效。</li>
+<li><strong>先找免改程式碼的方案，並把侷限講清楚。</strong><code>-Dlogging.config</code> 能用，但一次執行時 reconfig 就會失效。這類邊界一定要實測，不能只靠推斷。</li>
+<li>**人來做最後一步。**停 FE、備份、替換、回滾這些生產操作，由人按 README 執行；AI 負責準備好材料，並給出可核對的證據。</li>
+</ol>
+<h2 id="參考">參考</h2>
+<ul>
+<li>apache/doris <code>Log4jConfig.java</code>：<a href="https://github.com/apache/doris/blob/2.1.6-rc04/fe/fe-core/src/main/java/org/apache/doris/common/Log4jConfig.java">2.1.6-rc04</a> ｜ <a href="https://github.com/apache/doris/blob/2.1.2-rc04/fe/fe-core/src/main/java/org/apache/doris/common/Log4jConfig.java">2.1.2-rc04</a></li>
+<li>apache/doris <code>HttpServer.java</code>（<code>logging.config</code>）：<a href="https://github.com/apache/doris/blob/2.1.6-rc04/fe/fe-core/src/main/java/org/apache/doris/httpv2/HttpServer.java">2.1.6-rc04</a></li>
+<li>Apache Doris 文件：<a href="https://doris.apache.org/zh-CN/docs/3.x/admin-manual/audit-plugin/">審計日誌</a> ｜ <a href="https://doris.apache.org/zh-CN/docs/3.x/admin-manual/log-management/fe-log/">FE 日誌管理</a>（2.1 文件已歸檔，連結為當前版本）｜ <a href="https://doris.apache.org/download">下載</a></li>
+<li>Log4j2：<a href="https://logging.apache.org/log4j/2.x/manual/pattern-layout.html">Pattern Layout（%replace）</a> ｜ <a href="https://logging.apache.org/log4j/2.x/manual/filters.html">Filters（RegexFilter）</a></li>
+<li><a href="https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html">JVM 規範第 4 章：class 檔案格式（major version）</a></li>
+</ul>
+]]></content:encoded></item><item><title>開源即時 CDC 同步選型：帶 Web 設定、MySQL/SQL Server→Kafka/Doris/ClickHouse、全量+增量（2026-11 核實）</title><link>https://d94807974-commits.github.io/posts/realtime-cdc-sync-opensource-comparison/</link><pubDate>Thu, 05 Nov 2026 13:52:00 +0800</pubDate><guid>https://d94807974-commits.github.io/posts/realtime-cdc-sync-opensource-comparison/</guid><description>按「Web 可配 + MySQL/SQL Server 源 + Kafka/Doris/ClickHouse 目標 + 全量+增量 + star&amp;gt;1k + 開源」條件核實候選；對比 SeaTunnel(+Web)、InLong、Flink CDC(+Dinky/StreamPark)、TIS，並特別原始碼走讀 DBSyncer 2.1.6（star 954，功能匹配但未過 1k 門檻）及衍生倉 Zhh9126/DBSYNC。資料核實：2026-11-05（Asia/Singapore）。</description><content:encoded><![CDATA[<blockquote>
+  <p>📊 <strong>圖解版</strong>：<a href="/visual/realtime-cdc-sync-opensource-comparison.html">目標鏈路、全量切增量流程與橫向對比</a>（單頁 HTML，由 answer-me-with-html 產生）</p>
+
+</blockquote><div class="viewpoint" role="note">
+  <p class="viewpoint-title">核心觀點</p>
+  <p>要用一條帶 Web 設定的鏈路把 MySQL 與 SQL Server 全量加增量同步到 Kafka、Doris、ClickHouse，優先選 SeaTunnel 加 SeaTunnel Web；已有 Flink 平臺就選 Flink CDC 搭配 Dinky 或 StreamPark。DBSyncer 功能吻合但 star 未過 1k，只適合能接受自行加固的單機場景。</p>
+</div><blockquote>
+  <p><strong>調研邊界（請先讀）</strong>：本文只討論同時滿足下列條件的開源專案——① 有 Web 頁面可配置任務；② 源端至少覆蓋 <strong>MySQL 與 SQL Server</strong>；③ 目標端覆蓋 <strong>Kafka、Apache Doris、ClickHouse</strong>（或可明確組合達成）；④ 支援 <strong>全量 + 增量</strong>（CDC / binlog / CDC 日誌類，而非僅定時 JDBC 批抽）；⑤ GitHub <strong>stargazers_count &gt; 1000</strong>；⑥ OSI/ASF 友好開源許可（Apache-2.0 等）。Star、license、最近 push 一律以 <code>gh api repos/&lt;owner&gt;/&lt;repo&gt;</code> 在 <strong>2026-11-05</strong> 拉取為準；功能以官方文件頁面為準，<strong>不憑記憶斷言</strong>。未能開啟或無法交叉驗證的點，會在文末「未能核實」列出。</p>
+
+</blockquote><figure>
+<img src="/images/realtime-cdc-sync-opensource-comparison/seatunnel-website-logo.jpg" alt="Apache SeaTunnel 官網 Logo" loading="lazy" width="720">
+<figcaption>圖片：Apache SeaTunnel 官網 <a href="https://seatunnel.apache.org/image/logo.png">logo.png</a>；專案許可證 <a href="https://github.com/apache/seatunnel/blob/dev/LICENSE">Apache-2.0</a>。已壓縮並本地託管於本站 <code>static/images/…</code>。</figcaption>
+</figure>
+<h2 id="一問題怎麼拆">一、問題怎麼拆</h2>
+<p>業務側常見訴求可以寫成一條鏈路：</p>
+<pre tabindex="0"><code>[OLTP] MySQL / SQL Server
+        |  (snapshot 全量 + binlog/CDC 增量)
+        v
+   同步引擎 / 平臺 (+ Web 配置)
+        |
+        +--&gt; Kafka（匯流排 / 解耦）
+        +--&gt; Apache Doris（分析型 OLAP）
+        +--&gt; ClickHouse（列存分析）
+</code></pre><p>工程上真正卡人的通常不是「能不能連上」，而是：</p>
+<ol>
+<li><strong>有沒有 Web</strong>：維運/資料同學是否必須手寫 YAML / Flink SQL。</li>
+<li><strong>SQL Server 是否一等公民</strong>：很多「國產 CDC」其實只做深了 MySQL。</li>
+<li><strong>三目標是否原生 sink</strong>：Kafka / Doris / ClickHouse 缺一就會被迫疊兩套棧。</li>
+<li><strong>全量切增量是否平滑</strong>：<code>startup.mode=initial</code>、checkpoint、exactly-once、DDL。</li>
+<li><strong>許可證與 star</strong>：商業分發、二次開發、社群活躍度。</li>
+</ol>
+<p>跨地域補充一句：若同步鏈路兩端跨大洲（例如控制面/作業在新加坡、Doris 在墨西哥），RTT 與跨洋頻寬會放大 checkpoint 與 Stream Load 延遲；選型時優先選<strong>可把 sink 寫路徑貼近目標叢集</strong>、或<strong>中間以同區域 Kafka 解耦</strong>的架構，而不是只看功能 checklist。</p>
+<h2 id="二入選專案滿足或組合滿足">二、入選專案（滿足或「組合滿足」）</h2>
+<p>下表 star / license / 最近 push 均為 <strong>2026-11-05</strong> 經 GitHub REST API 核實（UTC 時間已換算備註）。</p>
+<p><strong>表 1｜專案概況：倉庫、star、授權、活躍度與 Web 介面</strong></p>
+<table>
+	<thead>
+			<tr>
+					<th>方案</th>
+					<th>倉庫</th>
+					<th style="text-align: right">Stars</th>
+					<th>License</th>
+					<th>最近 push (UTC)</th>
+					<th>Web</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>SeaTunnel + SeaTunnel Web</td>
+					<td><a href="https://github.com/apache/seatunnel">apache/seatunnel</a> + <a href="https://github.com/apache/seatunnel-web">apache/seatunnel-web</a></td>
+					<td style="text-align: right"><strong>9788</strong> / <strong>888</strong></td>
+					<td>Apache-2.0</td>
+					<td>2026-11-04 / 2026-01-22</td>
+					<td>✅ Web（獨立倉）</td>
+			</tr>
+			<tr>
+					<td>Apache InLong</td>
+					<td><a href="https://github.com/apache/inlong">apache/inlong</a></td>
+					<td style="text-align: right"><strong>1507</strong></td>
+					<td>Apache-2.0</td>
+					<td>2026-09-16</td>
+					<td>✅ Dashboard</td>
+			</tr>
+			<tr>
+					<td>Flink CDC + Dinky</td>
+					<td><a href="https://github.com/apache/flink-cdc">apache/flink-cdc</a> + <a href="https://github.com/DataLinkDC/dinky">DataLinkDC/dinky</a></td>
+					<td style="text-align: right"><strong>6492</strong> / <strong>3779</strong></td>
+					<td>Apache-2.0</td>
+					<td>2026-11-05 / 2026-10-22</td>
+					<td>⚠️ CDC 本身無 Web；Dinky 提供</td>
+			</tr>
+			<tr>
+					<td>Flink CDC + StreamPark</td>
+					<td>同上 + <a href="https://github.com/apache/streampark">apache/streampark</a></td>
+					<td style="text-align: right"><strong>6492</strong> / <strong>4346</strong></td>
+					<td>Apache-2.0</td>
+					<td>同上 / 2026-10-31</td>
+					<td>⚠️ 同上，StreamPark 管 Flink 作業</td>
+			</tr>
+			<tr>
+					<td>TIS</td>
+					<td><a href="https://github.com/datavane/tis">datavane/tis</a></td>
+					<td style="text-align: right"><strong>1440</strong></td>
+					<td>Apache-2.0</td>
+					<td>2026-11-04</td>
+					<td>✅ Console</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>表 2｜能力對比：來源端、目標端與全量+增量支援</strong></p>
+<table>
+	<thead>
+			<tr>
+					<th>方案</th>
+					<th>MySQL</th>
+					<th>SQL Server</th>
+					<th>Kafka</th>
+					<th>Doris</th>
+					<th>ClickHouse</th>
+					<th>全量+增量</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>SeaTunnel + SeaTunnel Web</td>
+					<td>✅ MySQL-CDC</td>
+					<td>✅ SqlServer-CDC</td>
+					<td>✅</td>
+					<td>✅</td>
+					<td>✅</td>
+					<td>✅ <code>startup.mode=initial</code></td>
+			</tr>
+			<tr>
+					<td>Apache InLong</td>
+					<td>✅ Extract</td>
+					<td>✅ Extract</td>
+					<td>✅ Load</td>
+					<td>✅ Load</td>
+					<td>✅ Load</td>
+					<td>✅ 同步場景</td>
+			</tr>
+			<tr>
+					<td>Flink CDC + Dinky</td>
+					<td>✅</td>
+					<td>✅ Pipeline 3.7</td>
+					<td>✅ Pipeline sink</td>
+					<td>✅ Pipeline sink</td>
+					<td>⚠️ Pipeline 無官方 CH sink，需 Flink SQL/其他</td>
+					<td>✅</td>
+			</tr>
+			<tr>
+					<td>Flink CDC + StreamPark</td>
+					<td>✅</td>
+					<td>✅</td>
+					<td>✅</td>
+					<td>✅</td>
+					<td>⚠️ 同上</td>
+					<td>✅</td>
+			</tr>
+			<tr>
+					<td>TIS</td>
+					<td>✅ Flink-CDC + DataX</td>
+					<td>✅ Flink-CDC + DataX</td>
+					<td>✅</td>
+					<td>✅</td>
+					<td>✅</td>
+					<td>✅ 批次 DataX + 即時 Flink-CDC</td>
+			</tr>
+	</tbody>
+</table>
+<blockquote>
+  <p><strong>關於 SeaTunnel Web 888★</strong>：單獨未過 1k，但它是 ASF 官方 Web 控制台，與引擎同屬 SeaTunnel 生態；本文按「引擎 star&gt;1k + 官方 Web」入選，並在對比裡標明 Web 倉活躍度（最近 push 停在 2026-01，需關注版本繫結）。</p>
+
+</blockquote><h3 id="1-apache-seatunnel-seatunnel-web">1. Apache SeaTunnel（+ SeaTunnel Web）</h3>
+<p><strong>能力依據（文件）</strong>：</p>
+<ul>
+<li>MySQL CDC：支援 snapshot + 增量，<code>startup.mode</code> 含 <code>initial</code>（先歷史後增量），可選 exactly-once、schema-changes。<a href="https://seatunnel.apache.org/docs/2.3.11/connector-v2/source/MySQL-CDC/">MySQL-CDC 文件</a></li>
+<li>SQL Server CDC：<a href="https://seatunnel.apache.org/docs/2.3.11/connector-v2/source/SqlServer-CDC/">SqlServer-CDC</a></li>
+<li>Sink： <a href="https://seatunnel.apache.org/docs/2.3.11/connector-v2/sink/Kafka/">Kafka</a>、<a href="https://seatunnel.apache.org/docs/2.3.11/connector-v2/sink/Doris/">Doris</a>、<a href="https://seatunnel.apache.org/docs/2.3.11/connector-v2/sink/Clickhouse/">Clickhouse</a> 均有獨立文件頁（HTTP 301→正式路徑，已確認存在）。</li>
+<li>Web： <a href="https://github.com/apache/seatunnel-web/blob/main/README.md">seatunnel-web README</a> 描述為管理指令碼、資料來源、任務並提交到 Zeta Engine；預設 UI <code>http://127.0.0.1:8801/ui/</code>（admin/admin）。<strong>Web 與引擎版本強繫結</strong>，部署要求客戶端與 Server 同 OS/同目錄結構。</li>
+</ul>
+<p><strong>架構示意</strong>：</p>
+<pre tabindex="0"><code>Browser ──► SeaTunnel Web (8801)
+                │  submit job
+                v
+         SeaTunnel Zeta Cluster
+      (MySQL-CDC / SqlServer-CDC)
+                │
+        ┌───────┼────────┐
+        v       v        v
+     Kafka    Doris   ClickHouse
+</code></pre><p><strong>適合</strong>：希望「一個引擎覆蓋三目標」、團隊接受 Zeta/Flink 引擎維運、中文文件友好。<br>
+<strong>坑</strong>：Web 倉 star 與活躍度弱於引擎；外掛 jar / <code>plugin-mapping.properties</code> / <code>SEATUNNEL_HOME</code> 配置易踩坑；CDC 權限（REPLICATION）與 GTID/binlog 格式要按文件開。</p>
+<h3 id="2-apache-inlong">2. Apache InLong</h3>
+<figure>
+<img src="/images/realtime-cdc-sync-opensource-comparison/inlong-architecture.jpg" alt="Apache InLong 標準架構圖" loading="lazy" width="900">
+<figcaption>圖片：Apache InLong 官方文件架構圖 <a href="https://inlong.apache.org/img/inlong-structure-en.png">inlong-structure-en.png</a>（見 <a href="https://inlong.apache.org/docs/introduction/">Introduction</a>）；Apache-2.0。本地壓縮託管。</figcaption>
+</figure>
+<p><strong>能力依據</strong>：<a href="https://inlong.apache.org/docs/introduction/">Introduction - Supported Data Nodes</a> 明確列出：</p>
+<ul>
+<li>Extract：MySQL、<strong>SQLServer</strong>（2012–2019）等</li>
+<li>Load：<strong>Kafka、Doris、ClickHouse</strong> 等</li>
+<li>模組含 <strong>inlong-dashboard</strong>（前端管控）、Manager、Sort、Agent 等</li>
+</ul>
+<p>最新 release 標籤 API 見 <code>2.4.0-RC0</code>（2026-08-21）；倉庫 push 至 2026-09-16，活躍度中等。</p>
+<p><strong>適合</strong>：需要「接入 + 同步 + 訂閱」一體、已有或願意上 TubeMQ/Pulsar/Kafka 作為中間緩衝、偏騰訊系大數據棧。<br>
+<strong>坑</strong>：完整架構元件多（Agent/DataProxy/MQ/Sort/Manager/Dashboard/Audit），輕量模式可用 Sort+Manager+Dashboard，但仍比「單二進位制同步工具」重；維運成本要提前評估。</p>
+<h3 id="3-flink-cdc--dinky--streampark組合方案">3. Flink CDC + Dinky / StreamPark（組合方案）</h3>
+<figure>
+<img src="/images/realtime-cdc-sync-opensource-comparison/flink-cdc-architecture.jpg" alt="Apache Flink CDC 架構圖" loading="lazy" width="900">
+<figcaption>圖片：來自 <a href="https://github.com/apache/flink-cdc">apache/flink-cdc</a> 文件靜態資源 <code>docs/static/fig/architecture.png</code>（Apache-2.0）。本地壓縮託管。</figcaption>
+</figure>
+<p><strong>能力依據</strong>：</p>
+<ul>
+<li>Flink CDC <strong>本身無 Web UI</strong>（官方定位是庫/連接器 + Pipeline YAML）。</li>
+<li>Pipeline Connectors Overview（stable / 3.7）：Source 含 <strong>MySQL、SQL Server</strong>；Sink 含 <strong>Kafka、Doris</strong> 等；<strong>未列出 ClickHouse pipeline sink</strong>。<a href="https://nightlies.apache.org/flink/flink-cdc-docs-stable/docs/connectors/pipeline-connectors/overview/">Overview</a></li>
+<li>寫 ClickHouse 需走 <strong>Flink SQL Connector / JDBC / 第三方</strong>，不算「Pipeline 一等 sink」，本文標 ⚠️。</li>
+<li>Web 層：
+<ul>
+<li><a href="https://github.com/DataLinkDC/dinky">Dinky</a>（3779★）：FlinkSQL 開發平臺，支援 CDCSOURCE 等作業管理（中文社群活躍）。</li>
+<li><a href="https://github.com/apache/streampark">StreamPark</a>（4346★，Apache-2.0）：Flink/Spark 應用管理平臺。</li>
+</ul>
+</li>
+</ul>
+<p>最新 Flink CDC release：<code>release-3.7.0</code>（2026-10-10）。</p>
+<p><strong>適合</strong>：已有 Flink 平臺、要強一致性/複雜轉換、接受「CDC 引擎 + 作業平臺」兩件套。<br>
+<strong>坑</strong>：ClickHouse 需額外確認連接器版本矩陣；SQL Server CDC 要開庫級 CDC、清理 job；平臺與 Flink/CDC 版本矩陣要鎖死。</p>
+<h3 id="4-tisdatavanetis">4. TIS（datavane/tis）</h3>
+<p><strong>能力依據</strong>：<a href="https://tis.pub/docs/">tis.pub 文件「支援的端型別」</a> 表格（核實於 2026-11-05）顯示：</p>
+<ul>
+<li><strong>SqlServer</strong>：DataX 讀/寫 + <strong>Flink-CDC Source</strong> + ChunJun Sink</li>
+<li><strong>MySQL</strong>：同上</li>
+<li><strong>Kafka</strong>：DataX 與即時 Pipeline sink</li>
+<li><strong>Doris</strong>：DataX 讀/寫 + ChunJun 即時 Sink；文件有「MySQL 同步 Doris」即時 Demo</li>
+<li><strong>Clickhouse</strong>：DataX Writer + ChunJun 即時 Sink；有「MySQL 匯入 Clickhouse」影片範例</li>
+</ul>
+<p>底層明確寫為 <strong>DataX / Flink-CDC</strong>（及 ChunJun）+ Web Console，滿足「有 Web 配全量+增量」。</p>
+<p><strong>適合</strong>：要強 Web/零程式碼、中文資料全、願意繫結 TIS 外掛生態與 Flink 叢集。<br>
+<strong>坑</strong>：外掛/SPI 體系學習曲線；即時鏈路實際依賴 Flink 叢集品質；社群體量小於 SeaTunnel/Flink CDC 主倉。</p>
+<h2 id="三橫向對比工程維度">三、橫向對比（工程維度）</h2>
+<table>
+	<thead>
+			<tr>
+					<th>維度</th>
+					<th>SeaTunnel+Web</th>
+					<th>InLong</th>
+					<th>Flink CDC+Dinky/StreamPark</th>
+					<th>TIS</th>
+					<th>DBSyncer 2.1.6（★954，未過 1k）</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Web 配置成熟度</td>
+					<td>可用，但 Web 倉活躍偏弱</td>
+					<td>Dashboard 一等公民</td>
+					<td>取決於 Dinky/StreamPark</td>
+					<td>Console 強，偏零程式碼</td>
+					<td>✅ 內建 Thymeleaf 控制台</td>
+			</tr>
+			<tr>
+					<td>源：MySQL / SQL Server</td>
+					<td>雙 CDC 文件齊全</td>
+					<td>Extract 節點表齊全</td>
+					<td>Pipeline 3.7 雙源</td>
+					<td>Flink-CDC + DataX</td>
+					<td>✅ binlog / ✅ CDC(LSN)</td>
+			</tr>
+			<tr>
+					<td>目標三件套</td>
+					<td>三 sink 均有官方頁</td>
+					<td>三 Load 均列出</td>
+					<td>Kafka+Doris 原生；CH ⚠️</td>
+					<td>三端均在端型別表</td>
+					<td>✅ Kafka；✅ Doris Stream Load；✅ CH 寫（源=游標）</td>
+			</tr>
+			<tr>
+					<td>全量→增量</td>
+					<td><code>startup.mode=initial</code></td>
+					<td>同步場景支援</td>
+					<td>Snapshot + binlog/CDC</td>
+					<td>DataX 全量 + Flink 增量</td>
+					<td>✅ FullIncrementPuller 釘位點</td>
+			</tr>
+			<tr>
+					<td>DDL / Schema</td>
+					<td><code>schema-changes.enabled</code>（有限）</td>
+					<td>視 Sort/連接器</td>
+					<td>Pipeline 演進中，需查版本文件</td>
+					<td>依賴底層 Flink-CDC/ChunJun</td>
+					<td>MySQL ALTER 事件有程式碼；e2e 未測</td>
+			</tr>
+			<tr>
+					<td>部署依賴</td>
+					<td>Zeta 或 Flink + Web + DB</td>
+					<td>多元件或輕量 Sort</td>
+					<td>Flink 叢集 + 平臺</td>
+					<td>TIS + Flink(+DataX)</td>
+					<td>單程序 + H2/MySQL；叢集需驗證</td>
+			</tr>
+			<tr>
+					<td>許可證</td>
+					<td>Apache-2.0</td>
+					<td>Apache-2.0</td>
+					<td>Apache-2.0</td>
+					<td>Apache-2.0</td>
+					<td>Apache-2.0</td>
+			</tr>
+			<tr>
+					<td>中文/繁中資料</td>
+					<td>官網中英；iT 邦幫忙等有 CDC 概念文</td>
+					<td>中英文件</td>
+					<td>中文社群很強（Dinky）</td>
+					<td>中文文件/影片豐富</td>
+					<td>中文官網/社群友好</td>
+			</tr>
+			<tr>
+					<td>典型坑</td>
+					<td>Web/引擎版本鎖；外掛路徑</td>
+					<td>元件多、維運重</td>
+					<td>CH sink 非 pipeline；版本矩陣</td>
+					<td>外掛版本與 Flink 對齊</td>
+					<td>預設 admin/admin；Boot 2.5/Kafka 0.11；無 GH Actions</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>繁體資料</strong>：臺灣 iT 邦幫忙有多篇 CDC 概念文（如 <a href="https://ithelp.ithome.com.tw/articles/10362458">變更資料擷取 CDC</a>、<a href="https://ithelp.ithome.com.tw/articles/10275451">Change Data Capture</a>），偏原理而非上述具體產品對比；產品級繁中文件仍以各專案官網中英為主。</p>
+<h2 id="四未入選及原因同樣經核實">四、未入選及原因（同樣經核實）</h2>
+<table>
+	<thead>
+			<tr>
+					<th>專案</th>
+					<th>Stars / License（2026-11-05）</th>
+					<th>未入選主因</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><a href="https://github.com/alibaba/canal">alibaba/canal</a>（+canal-admin）</td>
+					<td>29746 / Apache-2.0</td>
+					<td><strong>源端以 MySQL 為主</strong>，不滿足 SQL Server 一等需求</td>
+			</tr>
+			<tr>
+					<td><a href="https://github.com/debezium/debezium">debezium/debezium</a></td>
+					<td>13317 / Apache-2.0</td>
+					<td>引擎強大，但官方 <a href="https://github.com/debezium/debezium-ui">debezium-ui</a> <strong>已 archived</strong>（351★，MIT），無活躍一等 Web</td>
+			</tr>
+			<tr>
+					<td><a href="https://github.com/alibaba/DataX">alibaba/DataX</a> + <a href="https://github.com/WeiYe-Jing/datax-web">WeiYe-Jing/datax-web</a></td>
+					<td>17382 / NOASSERTION；6023 / MIT</td>
+					<td><strong>批式同步為主，無真正 CDC 增量</strong>（增量需另棧）；DataX-Web 最近 push 停在 2024-06</td>
+			</tr>
+			<tr>
+					<td><a href="https://github.com/brokercap/Bifrost">brokercap/Bifrost</a></td>
+					<td>2092 / Apache-2.0</td>
+					<td><strong>MySQL 生態</strong>，不覆蓋 SQL Server 條件</td>
+			</tr>
+			<tr>
+					<td><a href="https://github.com/DTStack/chunjun">DTStack/chunjun</a></td>
+					<td>4106 / Apache-2.0</td>
+					<td>連接器能力強，但<strong>本身不是完整 Web 配置平臺</strong>（常被 TIS 等託管）</td>
+			</tr>
+			<tr>
+					<td><a href="https://github.com/airbytehq/airbyte">airbytehq/airbyte</a></td>
+					<td>22317 / <strong>ELv2 (NOASSERTION)</strong></td>
+					<td><strong>非 OSI 傳統開源</strong>（Elastic License 2.0）；Doris destination 社群狀態需單獨核（有 ARCHIVED 記錄），不作為本清單首選</td>
+			</tr>
+			<tr>
+					<td><a href="https://github.com/tapdata/tapdata">tapdata/tapdata</a></td>
+					<td><strong>662</strong> / Apache-2.0</td>
+					<td><strong>star &lt; 1k</strong></td>
+			</tr>
+			<tr>
+					<td><a href="https://github.com/86dbs/dbsyncer">86dbs/dbsyncer</a>（DBSyncer <strong>v2.1.6</strong>）</td>
+					<td><strong>954</strong> / Apache-2.0</td>
+					<td><strong>star &lt; 1k</strong>（門檻未過）；功能上 Web + MySQL binlog / SQL Server CDC → Kafka/Doris/ClickHouse + 全量+增量均有原始碼依據，見下文「特別分析」；勿與 <a href="https://github.com/Zhh9126/DBSYNC">Zhh9126/DBSYNC</a>（2.1.4 重新命名衍生）混淆</td>
+			</tr>
+			<tr>
+					<td><a href="https://github.com/apache/hop">apache/hop</a></td>
+					<td>1519 / Apache-2.0</td>
+					<td>ETL/視覺化強，<strong>CDC 通常外掛 Debezium</strong>，非本條件「內建訂閱三目標」主線</td>
+			</tr>
+			<tr>
+					<td>CloudCanal（ClouGence）</td>
+					<td>官方定位見 <a href="https://github.com/ClouGence/cloudcanal-issue">cloudcanal-issue</a></td>
+					<td><strong>社群版可免費使用但非開源</strong>；明確剔除</td>
+			</tr>
+			<tr>
+					<td><a href="https://github.com/lensesio/kafka-connect-ui">lensesio/kafka-connect-ui</a></td>
+					<td>519</td>
+					<td><strong>star &lt; 1k</strong>，且只是 Connect 管理 UI，不是端到端 CDC 平臺</td>
+			</tr>
+			<tr>
+					<td>seatunnel-web <strong>單獨</strong></td>
+					<td>888</td>
+					<td>不單獨過 1k；僅作為引擎配套計入</td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="四附特別分析dbsyncer-216功能匹配star-未過-1k">四附、特別分析：DBSyncer 2.1.6（功能匹配，star 未過 1k）</h2>
+<blockquote>
+  <p><strong>口徑</strong>：仍列在「未入選」——本文硬門檻是 GitHub <strong>stars &gt; 1000</strong>；2026-11-05 核實 <a href="https://github.com/86dbs/dbsyncer">86dbs/dbsyncer</a> 為 <strong>954★ / 156 forks / Apache-2.0</strong>，最新 tag <strong><code>v2.1.6</code></strong>（annotated tag → commit <code>d0aa992e</code>，提交說明 <code>!621 pg增量调整</code>，UTC 2026-11-03 11:04；換算 Asia/Singapore = 2026-11-03 19:04）。<code>master</code> 在 tag 之後仍有數個「外掛增加刪除」提交（分析以 <strong>v2.1.6</strong> 檢出為準）。GitHub <strong>Releases 列表為空</strong>（發版靠 tag）；<strong>無 <code>.github/workflows</code> CI</strong>。貢獻者 API 前列：<code>86dbs</code>(2210)、<code>Pengnd</code>(519)、<code>lifejwang11</code>(66) 等。官網 <a href="https://dbsyncer.cn">dbsyncer.cn</a>。</p>
+
+</blockquote><h3 id="為何單獨寫一節">為何單獨寫一節</h3>
+<p>在「Web + MySQL/SQL Server → Kafka/Doris/ClickHouse + 全量+增量」這條鏈路上，DBSyncer <strong>原始碼能力與本文入選條件高度重合</strong>，僅差 star 門檻；中小團隊「單機開箱」場景經常會搜到它。下面結論均來自對 <code>v2.1.6</code> 樹的只讀走讀與一次 Linux <code>mvn -DskipTests package</code> 嘗試（不對上游倉庫做任何寫操作）。</p>
+<h3 id="架構ascii">架構（ASCII）</h3>
+<pre tabindex="0"><code>Browser ──► dbsyncer-web (Thymeleaf, 預設 :18686, README: admin/admin)
+                │
+                v
+           dbsyncer-biz / parser / plugin
+                │
+                v
+           dbsyncer-manager
+        FullPuller | IncrementPuller | FullIncrementPuller
+        (先 capture 位點 → 全量 → 增量；Meta snapshot 斷點)
+                │
+                v
+           dbsyncer-connector (SPI)
+   MySQL(binlog/shyiko)  SqlServer(CDC/LSN)
+   Kafka(writer)  Doris(Stream Load|JDBC)  ClickHouse(源=PK游標輪詢 / 目標=寫)
+                │
+                v
+           dbsyncer-storage
+        預設 H2 檔案庫；生產建議 MySQL
+        叢集開關 dbsyncer.cluster.enabled（須 storage=mysql）
+</code></pre><h3 id="核心同步鏈路檔案路徑">核心同步鏈路（檔案路徑）</h3>
+<table>
+	<thead>
+			<tr>
+					<th>環節</th>
+					<th>路徑 / 行為（v2.1.6）</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>全量+增量編排</td>
+					<td><code>dbsyncer-manager/.../FullIncrementPuller.java</code>：註釋寫明「先捕獲位點 → 全量 → 從位點啟動增量」；<code>prepareFullPhase</code> → <code>incrementPuller.captureAndSaveOffset</code></td>
+			</tr>
+			<tr>
+					<td>MySQL 增量</td>
+					<td><code>dbsyncer-connector-mysql/.../cdc/MySQLListener.java</code>：<code>BinaryLogClient</code> + binlog filename/position；<code>QueryEvent</code> → <code>DDLChangedEvent</code>（含 <code>parseAlter</code>）</td>
+			</tr>
+			<tr>
+					<td>SQL Server 增量</td>
+					<td><code>.../sqlserver/cdc/SqlServerListener.java</code>：<code>sys.fn_cdc_get_max_lsn</code> / <code>fn_cdc_get_all_changes_*</code>，位點鍵 <code>position</code></td>
+			</tr>
+			<tr>
+					<td>→ Kafka</td>
+					<td><code>.../kafka/KafkaConnector.java</code>：<code>writer</code> 逐條 <code>producer.send</code> + <code>flush</code>；<code>reader</code> 拋「Kafka暫不支援全量讀取」</td>
+			</tr>
+			<tr>
+					<td>→ Doris</td>
+					<td><code>.../doris/DorisConnector.java</code> + <code>load/DorisStreamLoadWriter.java</code>：配置為 Stream Load 模式且事件匹配時走 Stream Load，否則 JDBC；<code>buildUpsertSql</code> 退化為普通 INSERT（Unique/PK 覆蓋語義，程式碼註釋寫明）</td>
+			</tr>
+			<tr>
+					<td>ClickHouse</td>
+					<td>源：<code>.../clickhouse/cdc/ClickHouseListener.java</code> <strong>單數值主鍵游標輪詢</strong>（非 binlog/CDC）；目標：JDBC 寫 / 按 PK 批刪等。README 連接器表：源✔ 目標✔</td>
+			</tr>
+			<tr>
+					<td>Web / 埠</td>
+					<td><code>dbsyncer-web/.../application.properties</code>：<code>server.port=18686</code>；README 明確 <strong>admin/admin</strong></td>
+			</tr>
+			<tr>
+					<td>後設資料</td>
+					<td><code>dbsyncer.storage.type=h2</code>（預設）或 <code>mysql</code>；範例 <code>dbsyncer.storage.mysql.password=123</code></td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="一致性與可靠性程式碼觀感">一致性與可靠性（程式碼觀感）</h3>
+<ul>
+<li><strong>Kafka</strong>：無交易 producer / 未見預設冪等強制；偏 <strong>at-least-once</strong>，需目標或業務冪等。客戶端依賴鎖定為 <strong><code>kafka.version=0.11.0.0</code></strong>（與現代 Broker 的相容與安全補丁均偏舊）。</li>
+<li><strong>Doris</strong>：依賴 Unique/Primary Key 模型下 INSERT 覆蓋；Stream Load 與 JDBC 雙路徑，配置錯誤時行為不同。</li>
+<li><strong>全量切增量</strong>：經典「先釘位點再灌歷史」；全量視窗內變更靠增量回放——需壓測與對帳。</li>
+<li><strong>DDL</strong>：MySQL 側有 ALTER 解析與事件下發；對 Kafka/Doris/CH 目標的端到端 DDL 同步<strong>未在本環境做 e2e</strong>（標未能核實）。</li>
+<li><strong>HA</strong>：存在 <code>ClusterService</code> SPI、<code>ClusterController</code>、以及 <code>application-node*.properties</code>（<code>dbsyncer.cluster.enabled=true</code>）；開源樹內預設實現為 <code>StandaloneService</code>（<code>@ConditionalOnMissingBean</code> + SPI）。<strong>多節點排程完整行為依賴 MySQL 儲存與 SPI 實現，本分析未拉起多節點叢集驗證。</strong> <code>MetaLockUtil</code> 僅為程序內 <code>String.intern</code> 鎖。</li>
+</ul>
+<h3 id="安全與依賴">安全與依賴</h3>
+<ul>
+<li>預設帳號：<strong>admin / admin</strong>（README；<code>UserConfigServiceImpl.DEFAULT_PASSWORD</code> = SHA1(<code>admin</code>) 的 Base64：<code>0DPiKuNIrrVmD8IUCuw1hQxNqZc=</code>，已本地複核）。</li>
+<li>SSL keystore 密碼預設 <strong><code>dbsyncer</code></strong>（<code>application.properties</code>）。</li>
+<li>棧：Java 8、<strong>Spring Boot 2.5.14</strong>（社群 EOL）、log4j2 <strong>2.17.1</strong>、mysql-binlog-connector <strong>0.30.1</strong>；<code>mysql.version=8.0.21</code>（偏舊）。無 NOTICE 檔案，有 Apache-2.0 <code>LICENSE</code>。</li>
+<li>測試：約 <strong>15</strong> 個 <code>src/test</code> Java 檔案 vs 約 <strong>1073</strong> 個 main；<strong>無 GitHub Actions</strong>。</li>
+</ul>
+<h3 id="構建結果本機-linuxasiasingapore-時段">構建結果（本機 Linux，Asia/Singapore 時段）</h3>
+<p>在隔離環境安裝 Temurin 11 + Maven 3.9.9，於 <code>/tmp/dbsyncer-up</code>（<code>git checkout v2.1.6</code>）執行 <code>mvn -DskipTests package</code>：<strong>成功</strong>，產出 <code>dbsyncer-web/target/dbsyncer-2.1.6.jar</code>（約 1.2MB 模組 jar；完整可執行包以專案 <code>build.sh</code>/assembly 為準）。模組名與目錄均為小寫 <code>dbsyncer-connector-*</code>，<strong>不存在</strong> Zhh9126/DBSYNC 那種 <code>DBDataSync-*</code> / <code>dbdatasync-*</code> 大小寫錯配。</p>
+<h3 id="優劣與適用場景">優劣與適用場景</h3>
+<p><strong>優勢</strong>：真正「下載解壓 + Web」；MySQL binlog 與 SQL Server CDC 同產品內；Kafka/Doris/CH 目的碼齊全；全量+增量編排清晰；中文社群與 <a href="https://dbsyncer.cn">dbsyncer.cn</a> 文件友好；相對 Flink/InLong 維運面小。</p>
+<p><strong>劣勢</strong>：star &lt; 1k、無 GitHub Releases/Actions；Boot 2.5 / Kafka 0.11 技術債；預設口令與範例庫密碼；ClickHouse「增量源」實為游標輪詢；一致性語義弱於 Flink CDC exactly-once 體系；開源叢集能力需自行驗證。</p>
+<p><strong>適合</strong>：中小團隊、單機/小叢集、要快速建立 MySQL 或 SQL Server → Kafka/Doris（及 CH 目標寫入）、可接受自行加固安全與依賴升級。<br>
+<strong>更適合改用入選方案的情況</strong>：要強 exactly-once、大規模多租戶、或必須 star/ASF 生態背書 → SeaTunnel / InLong / Flink CDC+Dinky / TIS。</p>
+<h3 id="生產補強清單若採用-216">生產補強清單（若採用 2.1.6）</h3>
+<ol>
+<li>立即改掉 admin 密碼；關閉或保護 <code>reset-pwd</code>；改掉範例 MySQL storage 密碼與 keystore 口令。</li>
+<li>生產後設資料改 <strong>MySQL</strong>；按需評估 <code>cluster.enabled</code> 並做故障切換演練。</li>
+<li>升級路徑評估：Boot / Kafka client / JDBC 驅動；補依賴 CVE 掃描與 CI。</li>
+<li>明確 Kafka acks/冪等與 Doris 模型；全量切增量與失敗重試做對帳。</li>
+<li>ClickHouse 若作<strong>源</strong>，不要按真正 CDC 預期排期。</li>
+<li><strong>優先跟蹤官方 <a href="https://github.com/86dbs/dbsyncer">86dbs/dbsyncer</a></strong>，勿預設採用第三方重新命名倉（見下）。</li>
+</ol>
+<h3 id="衍生倉警示zhh9126dbsync214-重新命名">衍生倉警示：Zhh9126/DBSYNC（2.1.4 重新命名）</h3>
+<p>同日只讀分析 <a href="https://github.com/Zhh9126/DBSYNC">Zhh9126/DBSYNC</a>（26★，Apache-2.0，創建於 2026-10-19）：GitHub <code>fork=false</code>，但唯一提交自述「原 dbsyncer 重新命名升級」，包名 <code>dbsyncer</code>→<code>dbdatasync</code>，版本停在 <strong>2.1.4</strong>，並多出 <code>dbdatasync-engine</code> 模組；<strong>缺少</strong>上游已有的 <code>gaussdb</code> 等連接器。關鍵問題：</p>
+<ul>
+<li><code>dbdatasync-connector/pom.xml</code> 模組寫成 <code>DBDataSync-connector-*</code>，磁碟目錄為 <code>dbdatasync-connector-*</code> → <strong>Linux 下 Maven 直接失敗</strong>（與其 issue #1 一致）；本環境復現。</li>
+<li><strong>無</strong> <code>.github</code> CI、<strong>無</strong> Release；貢獻者僅上傳者 1 人。</li>
+<li>同樣預設 <strong>admin/admin</strong>，keystore 密碼改為 <code>DBDataSync</code>，範例 <code>mysql.password=123</code>。</li>
+<li>無 NOTICE；署名弱於對上游 AE86/86dbs 的常見歸因實踐。</li>
+</ul>
+<p><strong>結論</strong>：若看中 DBSyncer 能力，請用 <strong>86dbs/dbsyncer @ v2.1.6+</strong>；DBSYNC 僅適合對照原始碼，<strong>不建議生產</strong>。</p>
+<h2 id="五場景選型建議">五、場景選型建議</h2>
+<ol>
+<li>
+<p><strong>要用一條鏈路串起 MySQL+SQL Server → Kafka/Doris/ClickHouse，且希望少疊平臺</strong><br>
+→ 優先 <strong>SeaTunnel + SeaTunnel Web</strong>；上線前做 Web↔引擎版本相容矩陣與一次全量切增量演練。</p>
+</li>
+<li>
+<p><strong>已有 Flink 平臺，要強流處理/複雜 SQL</strong><br>
+→ <strong>Flink CDC 3.7+</strong>，Web 用 <strong>Dinky</strong>（開發友好）或 <strong>StreamPark</strong>（作業治理）；若目標含 ClickHouse，立項時單獨立項驗證 sink。</p>
+</li>
+<li>
+<p><strong>要「資料接入平臺」而不只是同步作業</strong>（多租戶、審計、MQ 緩衝）<br>
+→ <strong>Apache InLong</strong>；評估是否上完整元件還是輕量 Sort 模式。</p>
+</li>
+<li>
+<p><strong>強依賴中文零程式碼 Web、批次+即時同一控制台</strong><br>
+→ <strong>TIS</strong>；把 Flink 叢集與外掛版本納入變更管理。</p>
+</li>
+<li>
+<p><strong>跨地域（如新加坡作業 ↔ 墨西哥 Doris）</strong><br>
+→ 同步作業與 Stream Load <strong>靠近 Doris 區域</strong>；或先入<strong>同區域 Kafka</strong>再非同步消費。跨洋直寫會把延遲與超時放大到 checkpoint / 交易語義上。</p>
+</li>
+<li>
+<p><strong>僅 MySQL、要極簡</strong><br>
+→ Canal / Bifrost 等仍可用，但<strong>不符合本文 SQL Server 門檻</strong>，勿混用結論。</p>
+</li>
+<li>
+<p><strong>要極簡 Web 單機、功能鏈完整，可接受 star &lt; 1k 與自行加固</strong><br>
+→ <strong>DBSyncer 2.1.6（86dbs/dbsyncer）</strong>；詳見「特別分析」。<strong>不要</strong>用 Zhh9126/DBSYNC 替代上游。</p>
+</li>
+</ol>
+<h2 id="六上線前檢查清單">六、上線前檢查清單</h2>
+<ul>
+<li><input disabled="" type="checkbox"> 源庫：MySQL <code>binlog_format=ROW</code>、<code>binlog_row_image=FULL</code>；SQL Server 已啟用 CDC 且清理作業正常</li>
+<li><input disabled="" type="checkbox"> 帳號權限：SELECT + 複製/CDC 相關權限（按各連接器文件，勿只開業務 CRUD）</li>
+<li><input disabled="" type="checkbox"> 全量視窗：大表 snapshot 對源庫 IO 的影響；是否可從從庫讀</li>
+<li><input disabled="" type="checkbox"> 增量斷點：checkpoint / offset 持久化介質與恢復演練</li>
+<li><input disabled="" type="checkbox"> 目標：Doris 模型（Unique/Duplicate）與部分列更新；ClickHouse 去重/ReplacingMergeTree 策略；Kafka 分區鍵與冪等</li>
+<li><input disabled="" type="checkbox"> DDL：增刪改列是否自動同步；不支援時的告警與人工流程</li>
+<li><input disabled="" type="checkbox"> 許可證：二次分發/SaaS 是否觸碰 ELv2 等限制（Airbyte）</li>
+<li><input disabled="" type="checkbox"> 可觀測：延遲、髒資料、對帳（行數/取樣 checksum）</li>
+<li><input disabled="" type="checkbox"> 跨區域：RTT、頻寬、是否同城/同區落地 sink</li>
+</ul>
+<h2 id="七未能核實--閱讀邊界">七、未能核實 / 閱讀邊界</h2>
+<ul>
+<li>CloudCanal <strong>商業控制台內部</strong>功能細節未登入產品試用，僅依據其 GitHub issue 倉說明「非開源」剔除。</li>
+<li>Airbyte 各 destination 的當前維護狀態（含 Doris）變化快，本文以 ELv2 + 歷史 ARCHIVED 線索作風險提示，<strong>未逐一跑通連接器 e2e</strong>。</li>
+<li>SeaTunnel / Flink CDC 對 <strong>每一種 DDL 子型別</strong>（改主鍵、改分區等）的支援矩陣未逐條迴歸，只引用文件中已寫明的選項。</li>
+<li>StreamPark / Dinky 與 Flink CDC 3.7 的<strong>組合相容性</strong>未在本機拉起叢集驗證，選型需按各自 release note 鎖版本。</li>
+<li>未評測各方案在「新加坡→墨西哥」鏈路上的實測延遲，跨地域僅為架構建議。</li>
+<li>DBSyncer：<strong>多節點叢集</strong>（<code>cluster.enabled=true</code> + MySQL storage）與 <strong>DDL→Doris/Kafka/CH</strong> 端到端未在本環境拉起驗證；Kafka <code>acks</code>/冪等以業務配置為準，倉庫測試樣例可見 <code>acks=1</code>、<code>enable.idempotence=false</code>。</li>
+<li>DBSyncer <code>master</code> 相對 <code>v2.1.6</code> 的後續提交未逐條迴歸。</li>
+</ul>
+<h2 id="參考資料">參考資料</h2>
+<ol>
+<li>GitHub API 快照（2026-11-05）：<code>gh api repos/apache/seatunnel</code> 等，本文表格 star/license/pushed_at 來源。</li>
+<li><a href="https://seatunnel.apache.org/docs/2.3.11/connector-v2/source/MySQL-CDC/">SeaTunnel MySQL-CDC</a> · <a href="https://seatunnel.apache.org/docs/2.3.11/connector-v2/source/SqlServer-CDC/">SqlServer-CDC</a> · <a href="https://seatunnel.apache.org/docs/2.3.11/connector-v2/sink/Kafka/">Kafka/Doris/Clickhouse sink</a></li>
+<li><a href="https://github.com/apache/seatunnel-web/blob/main/README.md">SeaTunnel Web README</a></li>
+<li><a href="https://inlong.apache.org/docs/introduction/">Apache InLong Introduction / Supported Data Nodes</a></li>
+<li><a href="https://nightlies.apache.org/flink/flink-cdc-docs-stable/docs/connectors/pipeline-connectors/overview/">Flink CDC Pipeline Connectors Overview</a></li>
+<li><a href="https://tis.pub/docs/">TIS 文件與端型別表</a> · <a href="https://github.com/datavane/tis">datavane/tis</a></li>
+<li><a href="https://github.com/DataLinkDC/dinky">Dinky</a> · <a href="https://github.com/apache/streampark">StreamPark</a></li>
+<li><a href="https://github.com/airbytehq/airbyte/blob/master/LICENSE">Airbyte LICENSE (ELv2)</a> · <a href="https://github.com/ClouGence/cloudcanal-issue">ClouGence/cloudcanal-issue</a></li>
+<li>繁中 CDC 概念：<a href="https://ithelp.ithome.com.tw/articles/10362458">iT邦幫忙 - 變更資料擷取</a></li>
+<li><a href="https://github.com/86dbs/dbsyncer">86dbs/dbsyncer</a> · tag <a href="https://github.com/86dbs/dbsyncer/releases/tag/v2.1.6">v2.1.6</a> · <a href="https://dbsyncer.cn">dbsyncer.cn</a> · <a href="https://github.com/86dbs/dbsyncer/blob/master/LICENSE">LICENSE (Apache-2.0)</a></li>
+<li>衍生倉對照（不推薦生產）：<a href="https://github.com/Zhh9126/DBSYNC">Zhh9126/DBSYNC</a> · <a href="https://github.com/Zhh9126/DBSYNC/issues/1">issue #1 Linux 編譯大小寫</a></li>
+</ol>
+<hr>
+<p><em>發布說明：配圖均來自 Apache 專案官方資源（Apache-2.0），壓縮後 &lt;300KB，託管於本站靜態目錄。初版核實 2026-11-05；同日增補 DBSyncer 2.1.6 原始碼特別分析（Asia/Singapore）。</em></p>
+]]></content:encoded></item></channel></rss>

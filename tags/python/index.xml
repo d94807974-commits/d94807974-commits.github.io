@@ -1,0 +1,1001 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Python on Donald's Blog</title><link>https://d94807974-commits.github.io/tags/python/</link><description>Recent content in Python on Donald's Blog</description><generator>Hugo</generator><language>zh-TW</language><lastBuildDate>Sat, 28 Nov 2026 07:35:00 +0800</lastBuildDate><atom:link href="https://d94807974-commits.github.io/tags/python/index.xml" rel="self" type="application/rss+xml"/><item><title>安全存取資料庫：先把憑證、權限與資料邊界做對</title><link>https://d94807974-commits.github.io/posts/secure-database-access/</link><pubDate>Sat, 28 Nov 2026 07:35:00 +0800</pubDate><guid>https://d94807974-commits.github.io/posts/secure-database-access/</guid><description>安全存取資料庫，關鍵不是換一套用戶端，而是先把憑證來源、帳號權限、傳輸加密、網路邊界、稽核和結果集邊界設計對。本文以 MySQL 協定相容的 Doris 為主要實例，附一個 Python 3 + PyMySQL 的輕量互動式用戶端，並對照 MySQL 與 PostgreSQL 的官方做法。依據官方文件整理，沒有對特定叢集做連線實測。</description><content:encoded><![CDATA[<blockquote>
+  <p>📊 <strong>圖解版</strong>：<a href="/visual/secure-database-access.html">六條存取邊界、連線路徑與巡檢流程</a>（單頁 HTML，由 answer-me-with-html 產生）</p>
+
+</blockquote><div class="viewpoint" role="note">
+  <p class="viewpoint-title">核心觀點</p>
+  <p>安全存取資料庫，關鍵不是換一套用戶端，而是一開始就把憑證來源、帳號權限、傳輸加密和結果集邊界設計對。以 MySQL 協定相容的 Doris 為例，一個輕量 Python 用戶端就能完成巡檢與臨時查詢；密碼不該出現在命令列參數、指令碼或 Shell 歷史裡。</p>
+</div><blockquote>
+  <p><strong>適用對象與邊界</strong>：面向需要在終端機做日常巡檢與臨時 SQL 的工程師。主要實例是 Apache Doris（透過 MySQL 協定連線），並對照 MySQL 與 PostgreSQL。協定、權限、TLS、稽核與密碼政策依據官方文件整理，查核日期 2026-11-28（Asia/Singapore）。文中主機、帳號和庫表都是佔位符或通用範例（<code>127.0.0.1</code>、<code>192.0.2.10</code>、<code>readonly_user</code>、<code>app_user</code>、<code>demo.orders</code>）。標為「建議」的內容是工程判斷，不是官方規定。本文沒有對特定叢集做連線實測，落地前應先在可控環境驗證連通與權限。</p>
+
+</blockquote><h2 id="一場景一次查詢不應留下密碼痕跡">一、場景：一次查詢，不應留下密碼痕跡</h2>
+<p>臨時查一張表、看一下叢集節點，本來是很短的操作。真正出事的地方，往往不是 SQL 本身，而是查詢周邊的細節。密碼怎麼輸入？用哪個帳號？連線有沒有加密？結果被帶到哪裡？</p>
+<p>這些細節單獨看都很小，合在一起就決定了一次查詢的風險。工具換來換去，問題通常不會跟著消失。</p>
+<p>常見的寫法是這樣：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>mysql -h 192.0.2.10 -P <span style="color:#ae81ff">9030</span> -u readonly_user -pYourPassword
+</span></span></code></pre></div><p>這一行同時踩到幾個問題：</p>
+<ul>
+<li>密碼在命令列參數裡。MySQL 官方指出，系統狀態程式（例如 <code>ps</code>）可能讓其他使用者看到命令列；若終端機標題列會顯示目前命令，密碼也會一直留在標題上。[1]</li>
+<li>密碼進了 Shell 歷史。官方同樣提醒，<code>~/.bash_history</code> 這類歷史檔會保存命令列上輸入的密碼，應限制存取。[1]</li>
+<li>帳號的權限、連線是否加密、結果會拉回多少列，這一行都看不出來。</li>
+</ul>
+<p>所以，「安全存取」不是單一開關。它至少包含六條邊界：</p>
+<table>
+	<thead>
+			<tr>
+					<th>邊界</th>
+					<th>要回答的問題</th>
+					<th>本文章節</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>憑證</td>
+					<td>密碼從哪裡來，會不會落到別人看得到的地方</td>
+					<td>二</td>
+			</tr>
+			<tr>
+					<td>權限</td>
+					<td>這個帳號最多能做什麼</td>
+					<td>三</td>
+			</tr>
+			<tr>
+					<td>傳輸</td>
+					<td>連線有沒有加密，有沒有驗證對方身分</td>
+					<td>四</td>
+			</tr>
+			<tr>
+					<td>網路</td>
+					<td>誰能連到資料庫的埠</td>
+					<td>五</td>
+			</tr>
+			<tr>
+					<td>稽核</td>
+					<td>事後能不能查出誰在何時執行了什麼</td>
+					<td>六</td>
+			</tr>
+			<tr>
+					<td>資料</td>
+					<td>結果集會不會把敏感資料帶出可控範圍</td>
+					<td>七</td>
+			</tr>
+	</tbody>
+</table>
+<p>再加上帳號的生命週期（輪換與離職，第八節），以及一個把這些原則落到日常工具上的輕量用戶端（第九、十節）。</p>
+<h2 id="二憑證來源密碼只能出現在該出現的地方">二、憑證來源：密碼只能出現在該出現的地方</h2>
+<h3 id="21-各種來源的風險">2.1 各種來源的風險</h3>
+<p>MySQL 官方把用戶端取得密碼的方式列成幾類。結論是兩種做法最安全：互動式詢問密碼，或使用受權限保護的選項檔。[1]</p>
+<table>
+	<thead>
+			<tr>
+					<th>來源</th>
+					<th>官方說法或風險</th>
+					<th>建議</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>命令列參數（<code>-pYourPassword</code>）</td>
+					<td>方便但不安全；可能被 <code>ps</code> 或終端機標題看到 [1]</td>
+					<td>不要使用</td>
+			</tr>
+			<tr>
+					<td>環境變數（<code>MYSQL_PWD</code>）</td>
+					<td>MySQL 稱其極不安全，不應使用；部分系統的 <code>ps</code> 可顯示行程環境 [2]</td>
+					<td>不要使用</td>
+			</tr>
+			<tr>
+					<td>PostgreSQL 的 <code>PGPASSWORD</code></td>
+					<td>官方基於安全原因不建議使用，原因同樣是行程環境可能被其他使用者看到 [3]</td>
+					<td>改用密碼檔</td>
+			</tr>
+			<tr>
+					<td>互動輸入（<code>mysql -p</code>、<code>getpass</code>）</td>
+					<td>不會被其他使用者看到，但只適合互動使用 [1]</td>
+					<td>巡檢與臨時查詢的首選</td>
+			</tr>
+			<tr>
+					<td>選項檔（<code>.my.cnf</code>）</td>
+					<td>檔案只應讓自己讀取，官方建議權限 <code>400</code> 或 <code>600</code> [1]</td>
+					<td>非互動場景可用，嚴格控制權限</td>
+			</tr>
+			<tr>
+					<td>PostgreSQL 的 <code>.pgpass</code></td>
+					<td>Unix 上若群組或其他人可存取，檔案會被忽略；用 <code>chmod 0600</code> [4]</td>
+					<td>同上</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="22-互動輸入是巡檢的預設">2.2 互動輸入是巡檢的預設</h3>
+<p>人在終端機前做巡檢時，互動輸入最簡單也最乾淨。Python 的 <code>getpass.getpass()</code> 預設不回顯輸入，提示和讀取都走控制終端機。[5] 密碼不在 argv 裡，不在 Shell 歷史裡，也不需要落到任何檔案。</p>
+<h3 id="23-非互動場景交給機密管理">2.3 非互動場景：交給機密管理</h3>
+<p>排程作業、CI 或應用程式不能等人輸入密碼。這時候的<strong>建議</strong>是：</p>
+<ul>
+<li>優先使用組織已有的密碼管理器或機密管理服務，由執行環境在啟動時注入，並限制誰能讀取。</li>
+<li>若只能用檔案，就用專用帳號執行，檔案權限設為 <code>600</code> 或更嚴，不放進版本控制，也不放進可共用的目錄。</li>
+<li>不要因為「只是內網」就把密碼寫進指令碼常數或 dotenv 檔。</li>
+</ul>
+<p>另外要記得，歷史檔不只來自 Shell。MySQL 官方提醒，<code>mysql</code> 用戶端在 Unix 上會把執行過的語句寫入 <code>~/.mysql_history</code>；若在其中執行 <code>CREATE USER</code> 或 <code>ALTER USER</code>，語句裡的明文密碼也會被記下。[1]</p>
+<h2 id="三最小權限讀寫帳號分開">三、最小權限：讀寫帳號分開</h2>
+<h3 id="31-巡檢帳號只給讀取權限">3.1 巡檢帳號只給讀取權限</h3>
+<p>用戶端可以執行它被授權的任何語句。工具不會因為你「只是想看一眼」就自動變成唯讀。最小權限必須在伺服器端強制。</p>
+<p>Doris 的內建授權採用 RBAC 模型。<code>Select_priv</code> 是對 Catalog、資料庫、資料表與欄位的唯讀權限；<code>Load_priv</code> 是寫入權限；建表、改表、刪表分別由 <code>Create_priv</code>、<code>Alter_priv</code>、<code>Drop_priv</code> 控制。[6][7] 範例：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-sql" data-lang="sql"><span style="display:flex;"><span><span style="color:#75715e">-- Read-only account for inspection (placeholder names)
+</span></span></span><span style="display:flex;"><span><span style="color:#66d9ef">CREATE</span> <span style="color:#66d9ef">USER</span> <span style="color:#e6db74">&#39;readonly_user&#39;</span><span style="color:#f92672">@</span><span style="color:#e6db74">&#39;192.0.2.%&#39;</span> IDENTIFIED <span style="color:#66d9ef">BY</span> <span style="color:#e6db74">&#39;&lt;strong-password&gt;&#39;</span>;
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">GRANT</span> SELECT_PRIV <span style="color:#66d9ef">ON</span> internal.demo.<span style="color:#f92672">*</span> <span style="color:#66d9ef">TO</span> <span style="color:#e6db74">&#39;readonly_user&#39;</span><span style="color:#f92672">@</span><span style="color:#e6db74">&#39;192.0.2.%&#39;</span>;
+</span></span></code></pre></div><p>需要寫入或變更結構時，換一個獨立帳號，例如 <code>app_user</code>，只授予它實際需要的 <code>LOAD_PRIV</code>、<code>ALTER_PRIV</code> 或 <code>CREATE_PRIV</code>。<strong>建議</strong>：巡檢工具預設用唯讀帳號登入；切換到寫入帳號時，退出後重新連線，讓「我現在有寫入權限」成為一個有意識的動作。</p>
+<p>上面的 <code>CREATE USER</code> 會出現明文密碼。這類語句應在不留歷史檔的工具裡執行，並注意它可能進入伺服器的稽核紀錄（見第六節）。</p>
+<h3 id="32-更細的資料控制">3.2 更細的資料控制</h3>
+<p>Doris 還提供三種細粒度機制：[8]</p>
+<ul>
+<li><strong>欄位權限</strong>：只對指定欄位授予 <code>Select_priv</code>。</li>
+<li><strong>列政策（Row Policy）</strong>：自動在查詢上附加過濾條件，例如按租戶或區域隔離。</li>
+<li><strong>資料遮罩</strong>：從 2.1.2 起透過 Apache Ranger 設定，目前只有這一條設定路徑。</li>
+</ul>
+<p>官方特別註明：這三種機制對預設使用者 <code>root</code> 與 <code>admin</code> 都不生效。[8] 換句話說，用 <code>root</code> 做日常查詢，等於自動繞過所有細粒度控制。</p>
+<h2 id="四傳輸加密要加密也要驗證對方">四、傳輸加密：要加密，也要驗證對方</h2>
+<h3 id="41-只加密不驗證不夠">4.1 只加密不驗證，不夠</h3>
+<p>PostgreSQL 的文件把風險講得最清楚：TLS 防竊聽靠加密，防中間人則靠憑證驗證。<code>sslmode=require</code> 有加密，但不驗證伺服器身分；<code>verify-full</code> 還會比對主機名稱，官方建議大多數安全敏感環境使用它。[9] 它的預設 <code>sslmode</code> 是 <code>prefer</code>，官方直說從安全角度看沒有意義，只為了向後相容。[9]</p>
+<p>同一份文件還指出：若只在伺服器端設定 SSL，用戶端可能在知道伺服器要求高安全之前，就已經送出密碼。[9]</p>
+<h3 id="42-doris-與-mysql-的對應設定">4.2 Doris 與 MySQL 的對應設定</h3>
+<ul>
+<li><strong>Doris</strong>：在 FE 的 <code>fe.conf</code> 設定 <code>enable_ssl</code> 即可為 MySQL 協定啟用 SSL/TLS，目前支援 TLS 1.2 與 1.3。用戶端預設模式是 <code>PREFERRED</code>，連不上 SSL 時會退回明文；要強制加密，用戶端應使用 <code>REQUIRED</code> 或 <code>VERIFY_CA</code>。[10] 4.x 的 FE 設定文件把 <code>enable_ssl</code> 預設列為 <code>true</code>，但實際叢集是否開啟，要看該環境的設定。[11]</li>
+<li><strong>MySQL</strong>：伺服器端可開啟 <code>require_secure_transport</code>，拒絕非加密的 TCP 連線；用戶端可用 <code>--ssl-mode=REQUIRED</code>、<code>VERIFY_CA</code> 或 <code>VERIFY_IDENTITY</code> 要求加密；帳號也能用 <code>CREATE USER ... REQUIRE</code> 限定只能經加密連線登入。[12]</li>
+</ul>
+<p><strong>建議</strong>：資料庫流量只要可能經過不完全受控的網路，就在用戶端強制加密並驗證憑證；不要在 TLS 失敗後「為了先連上」改走明文。</p>
+<h2 id="五網路邊界誰能連到那個埠">五、網路邊界：誰能連到那個埠</h2>
+<p>Doris FE 預設在 <code>9030</code> 提供 MySQL 協定服務，對應 <code>fe.conf</code> 的 <code>query_port</code>。[11][13] 能連到這個埠，就能嘗試登入。</p>
+<p>資料庫本身能提供一層來源限制。Doris 的帳號由 <code>'user_name'@'host'</code> 兩部分組成；<code>host</code> 可以用 <code>%</code> 模糊比對，不指定時預設為 <code>%</code>，也就是允許從任何主機連線。[14] 所以，建立帳號時寫明來源網段，比預設的 <code>%</code> 更收斂。MySQL 的帳號也採用 <code>'user'@'host'</code> 的形式。[12]</p>
+<p>網路層的做法屬於部署架構，以下是<strong>建議</strong>而不是哪一份文件的規定：</p>
+<ul>
+<li>資料庫查詢埠不直接暴露在公網上。</li>
+<li>人員存取經由堡壘機或 SSH 通道進入，並在堡壘機上留存登入紀錄。</li>
+<li>用防火牆或安全群組做來源白名單，只放行應用程式主機與堡壘機。</li>
+<li>若中間有代理，確認稽核紀錄裡的來源 IP 是否仍是真實用戶端（見下一節）。</li>
+</ul>
+<h2 id="六稽核與查詢日誌事後要查得到">六、稽核與查詢日誌：事後要查得到</h2>
+<p>權限設對了，還要能回答「誰在何時執行了什麼」。</p>
+<p>Doris 從 2.1.0 起內建稽核外掛，由全域變數 <code>enable_audit_plugin</code> 控制是否寫入 <code>__internal_schema.audit_log</code>。這個變數的預設值依版本而不同：2.1.x、3.0.x、3.1.0 與 3.1.1 預設關閉；3.1.2 之後的 3.1.x 與 4.0.0 之後的版本預設開啟。[15] 可以這樣確認：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-sql" data-lang="sql"><span style="display:flex;"><span><span style="color:#66d9ef">SHOW</span> <span style="color:#66d9ef">GLOBAL</span> VARIABLES <span style="color:#66d9ef">LIKE</span> <span style="color:#e6db74">&#39;enable_audit_plugin&#39;</span>;
+</span></span></code></pre></div><p>稽核表預設按天分區，保留最近 30 天。另外，每個 FE 節點都會把經過該節點的操作寫入 <code>fe.audit.log</code>；要看全叢集的操作，必須逐一檢查每個 FE 的日誌。[15]</p>
+<p>稽核表的欄位包含使用者、來源 IP、資料庫、執行狀態、掃描與回傳列數，以及語句文字 <code>stmt</code>。官方註明：若經過代理且沒有開啟 IP 透傳，<code>client_ip</code> 可能記錄成代理的 IP。[16]</p>
+<p>由此可以推出兩條<strong>建議</strong>：</p>
+<ul>
+<li>稽核表與日誌檔本身也是敏感資料，應限制可讀取的帳號，並納入保留與備份策略。</li>
+<li>由於語句文字會被記錄，避免在查詢條件裡直接寫入不必要的敏感明文。</li>
+<li>稽核不只用於事後追查。定期查看哪些帳號執行了寫入或 DDL，可以及早發現權限漂移，也能確認唯讀帳號真的只在讀取。是否會記錄帳號管理語句中的密碼，請在目標版本上自行確認，本文沒有驗證。</li>
+</ul>
+<h2 id="七結果集邊界資料不只會從資料庫外洩">七、結果集邊界：資料不只會從資料庫外洩</h2>
+<p>一次 <code>SELECT *</code> 可能把整張含個資的表拉到終端機、捲動緩衝區或複製貼上的聊天視窗裡。以下多為<strong>建議</strong>：</p>
+<ul>
+<li>臨時查詢一律加 <code>LIMIT</code>，先看筆數，再決定要不要多取。</li>
+<li>只選需要的欄位，不用 <code>SELECT *</code> 帶出不需要的敏感欄位。</li>
+<li>敏感欄位優先在資料庫端處理：Doris 可用欄位權限或 Ranger 資料遮罩，讓巡檢帳號根本看不到原值。[8]</li>
+<li>互動式用戶端不是匯出工具。大量資料應走有審核與紀錄的匯出流程，而不是把終端機輸出重導到檔案。</li>
+<li>截圖或貼出查詢結果前，先確認裡面沒有個資、金鑰或內部主機資訊。</li>
+</ul>
+<h2 id="八輪換與離職帳號也有生命週期">八、輪換與離職：帳號也有生命週期</h2>
+<p>Doris 的內建認證提供這些密碼政策：[17]</p>
+<table>
+	<thead>
+			<tr>
+					<th>政策</th>
+					<th>作用</th>
+					<th>預設</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><code>PASSWORD_HISTORY</code></td>
+					<td>禁止重複使用最近 N 個密碼</td>
+					<td>0（停用）</td>
+			</tr>
+			<tr>
+					<td><code>PASSWORD_EXPIRE</code></td>
+					<td>設定密碼過期時間</td>
+					<td><code>NEVER</code>（不過期）</td>
+			</tr>
+			<tr>
+					<td><code>FAILED_LOGIN_ATTEMPTS</code> + <code>PASSWORD_LOCK_TIME</code></td>
+					<td>連續登入失敗後鎖定帳號</td>
+					<td>停用</td>
+			</tr>
+			<tr>
+					<td><code>validate_password_policy</code></td>
+					<td>檢查密碼強度</td>
+					<td><code>NONE</code>（不檢查）</td>
+			</tr>
+	</tbody>
+</table>
+<p>例如：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-sql" data-lang="sql"><span style="display:flex;"><span><span style="color:#66d9ef">ALTER</span> <span style="color:#66d9ef">USER</span> <span style="color:#e6db74">&#39;readonly_user&#39;</span><span style="color:#f92672">@</span><span style="color:#e6db74">&#39;192.0.2.%&#39;</span>
+</span></span><span style="display:flex;"><span>  PASSWORD_EXPIRE INTERVAL <span style="color:#ae81ff">90</span> <span style="color:#66d9ef">DAY</span>
+</span></span><span style="display:flex;"><span>  FAILED_LOGIN_ATTEMPTS <span style="color:#ae81ff">5</span> PASSWORD_LOCK_TIME <span style="color:#ae81ff">1</span> <span style="color:#66d9ef">DAY</span>;
+</span></span></code></pre></div><p><code>ALTER USER</code> 文件另外說明，從 4.2.1 起支援雙密碼（<code>RETAIN CURRENT PASSWORD</code> 與 <code>DISCARD OLD PASSWORD</code>），可以讓新舊密碼短暫並存，方便輪換。[18] 使用前請確認目標版本是否支援。</p>
+<p><strong>建議</strong>的流程：</p>
+<ul>
+<li>一人一帳號，不共用。共用帳號在稽核紀錄裡無法區分是誰。</li>
+<li>人員離職或調動時，立刻撤銷權限或刪除帳號，並輪換他曾經知道的共用密碼。</li>
+<li>定期列出帳號與權限，對照實際使用情形，收回長期未用的權限。</li>
+</ul>
+<h2 id="九實作一個輕量的互動式用戶端">九、實作：一個輕量的互動式用戶端</h2>
+<p>前面的原則落到日常工具上，可以很輕。Doris FE 完全相容 MySQL 網路通訊協定，遵循該協定的用戶端工具與驅動程式都能直接連線，不需要 Doris 專用驅動。[13] 因此 Python 3 加上 <code>PyMySQL</code> 就夠了：不需要安裝 <code>mysql</code> 命令列工具，也不依賴 Java 或 JDBC。把主機與埠換成 MySQL 的位址，同一支指令碼也能連 MySQL。</p>
+<h3 id="91-行為清單">9.1 行為清單</h3>
+<ul>
+<li>互動式輸入主機、埠、使用者名稱；密碼用 <code>getpass</code> 讀取，不回顯，不進 Shell 歷史。</li>
+<li>預設使用者名稱是 <code>readonly_user</code>，提醒預設走唯讀帳號。</li>
+<li>多行 SQL，以分號結尾後執行。</li>
+<li>支援 <code>SHOW DATABASES</code>、<code>USE</code>、<code>SELECT</code>，以及 DDL 與 DML。</li>
+<li>結果用表格直接印出，不進入分頁器，不會停在 <code>(END)</code>。</li>
+<li>用 <code>readline</code> 支援上下鍵翻查本次會話的命令；歷史只留在記憶體，不寫入磁碟。</li>
+<li>SQL 失敗只印錯誤，不退出；顯示耗時與列數。</li>
+<li><code>autocommit=True</code>，並設定連線、讀取與寫入逾時。</li>
+<li>可選 TLS：設定 <code>SSL_CA</code> 後會驗證伺服器憑證，失敗不退回明文。</li>
+</ul>
+<h3 id="92-安裝">9.2 安裝</h3>
+<p>建議使用虛擬環境：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>python3 -m venv ~/doris-cli-env
+</span></span><span style="display:flex;"><span>source ~/doris-cli-env/bin/activate
+</span></span><span style="display:flex;"><span>pip install pymysql tabulate
+</span></span></code></pre></div><p>也可以直接安裝到目前環境：<code>python3 -m pip install pymysql tabulate</code>。<code>PyMySQL</code> 負責協定與語句執行，<code>tabulate</code> 只負責排版。[19]</p>
+<h3 id="93-完整指令碼">9.3 完整指令碼</h3>
+<p>存成 <code>doris_cli.py</code>：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e">#!/usr/bin/env python3</span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># -*- coding: utf-8 -*-</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#e6db74">&#34;&#34;&#34;Lightweight interactive SQL client for Apache Doris FE or MySQL.
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">Passwords are read with getpass and are never placed in argv or a
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">history file. TLS is off unless SSL_CA is set. Readline history stays
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">in memory for the current session and is not written to disk.
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">&#34;&#34;&#34;</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">import</span> sys
+</span></span><span style="display:flex;"><span><span style="color:#f92672">import</span> time
+</span></span><span style="display:flex;"><span><span style="color:#f92672">import</span> getpass
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">import</span> pymysql
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> tabulate <span style="color:#f92672">import</span> tabulate
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># Optional TLS. Leave SSL_CA as None for a plaintext connection.</span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># When the server requires TLS, set SSL_CA to a PEM CA file.</span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># Do not silently fall back to plaintext after a TLS failure.</span>
+</span></span><span style="display:flex;"><span>SSL_CA <span style="color:#f92672">=</span> <span style="color:#66d9ef">None</span>
+</span></span><span style="display:flex;"><span>SSL_CERT <span style="color:#f92672">=</span> <span style="color:#66d9ef">None</span>
+</span></span><span style="display:flex;"><span>SSL_KEY <span style="color:#f92672">=</span> <span style="color:#66d9ef">None</span>
+</span></span><span style="display:flex;"><span>SSL_VERIFY_IDENTITY <span style="color:#f92672">=</span> <span style="color:#66d9ef">True</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">try</span>:
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">import</span> readline
+</span></span><span style="display:flex;"><span>    readline<span style="color:#f92672">.</span>set_history_length(<span style="color:#ae81ff">1000</span>)
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">except</span> <span style="color:#a6e22e">ImportError</span>:
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">pass</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">def</span> <span style="color:#a6e22e">connect</span>():
+</span></span><span style="display:flex;"><span>    print(<span style="color:#e6db74">&#34;=&#34;</span> <span style="color:#f92672">*</span> <span style="color:#ae81ff">60</span>)
+</span></span><span style="display:flex;"><span>    print(<span style="color:#e6db74">&#34;Doris Interactive SQL Client&#34;</span>)
+</span></span><span style="display:flex;"><span>    print(<span style="color:#e6db74">&#34;=&#34;</span> <span style="color:#f92672">*</span> <span style="color:#ae81ff">60</span>)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    host <span style="color:#f92672">=</span> input(<span style="color:#e6db74">&#34;Host [127.0.0.1]: &#34;</span>)<span style="color:#f92672">.</span>strip() <span style="color:#f92672">or</span> <span style="color:#e6db74">&#34;127.0.0.1&#34;</span>
+</span></span><span style="display:flex;"><span>    port <span style="color:#f92672">=</span> int(input(<span style="color:#e6db74">&#34;Port [9030]: &#34;</span>)<span style="color:#f92672">.</span>strip() <span style="color:#f92672">or</span> <span style="color:#e6db74">&#34;9030&#34;</span>)
+</span></span><span style="display:flex;"><span>    user <span style="color:#f92672">=</span> input(<span style="color:#e6db74">&#34;Username [readonly_user]: &#34;</span>)<span style="color:#f92672">.</span>strip() <span style="color:#f92672">or</span> <span style="color:#e6db74">&#34;readonly_user&#34;</span>
+</span></span><span style="display:flex;"><span>    password <span style="color:#f92672">=</span> getpass<span style="color:#f92672">.</span>getpass(<span style="color:#e6db74">&#34;Password: &#34;</span>)
+</span></span><span style="display:flex;"><span>    database <span style="color:#f92672">=</span> input(<span style="color:#e6db74">&#34;Database [optional]: &#34;</span>)<span style="color:#f92672">.</span>strip() <span style="color:#f92672">or</span> <span style="color:#66d9ef">None</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    options <span style="color:#f92672">=</span> {
+</span></span><span style="display:flex;"><span>        <span style="color:#e6db74">&#34;host&#34;</span>: host,
+</span></span><span style="display:flex;"><span>        <span style="color:#e6db74">&#34;port&#34;</span>: port,
+</span></span><span style="display:flex;"><span>        <span style="color:#e6db74">&#34;user&#34;</span>: user,
+</span></span><span style="display:flex;"><span>        <span style="color:#e6db74">&#34;password&#34;</span>: password,
+</span></span><span style="display:flex;"><span>        <span style="color:#e6db74">&#34;database&#34;</span>: database,
+</span></span><span style="display:flex;"><span>        <span style="color:#e6db74">&#34;charset&#34;</span>: <span style="color:#e6db74">&#34;utf8mb4&#34;</span>,
+</span></span><span style="display:flex;"><span>        <span style="color:#e6db74">&#34;autocommit&#34;</span>: <span style="color:#66d9ef">True</span>,
+</span></span><span style="display:flex;"><span>        <span style="color:#e6db74">&#34;connect_timeout&#34;</span>: <span style="color:#ae81ff">10</span>,
+</span></span><span style="display:flex;"><span>        <span style="color:#e6db74">&#34;read_timeout&#34;</span>: <span style="color:#ae81ff">600</span>,
+</span></span><span style="display:flex;"><span>        <span style="color:#e6db74">&#34;write_timeout&#34;</span>: <span style="color:#ae81ff">600</span>,
+</span></span><span style="display:flex;"><span>    }
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">if</span> SSL_CA:
+</span></span><span style="display:flex;"><span>        options[<span style="color:#e6db74">&#34;ssl_ca&#34;</span>] <span style="color:#f92672">=</span> SSL_CA
+</span></span><span style="display:flex;"><span>        options[<span style="color:#e6db74">&#34;ssl_verify_cert&#34;</span>] <span style="color:#f92672">=</span> <span style="color:#66d9ef">True</span>
+</span></span><span style="display:flex;"><span>        options[<span style="color:#e6db74">&#34;ssl_verify_identity&#34;</span>] <span style="color:#f92672">=</span> SSL_VERIFY_IDENTITY
+</span></span><span style="display:flex;"><span>        <span style="color:#66d9ef">if</span> SSL_CERT:
+</span></span><span style="display:flex;"><span>            options[<span style="color:#e6db74">&#34;ssl_cert&#34;</span>] <span style="color:#f92672">=</span> SSL_CERT
+</span></span><span style="display:flex;"><span>        <span style="color:#66d9ef">if</span> SSL_KEY:
+</span></span><span style="display:flex;"><span>            options[<span style="color:#e6db74">&#34;ssl_key&#34;</span>] <span style="color:#f92672">=</span> SSL_KEY
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    conn <span style="color:#f92672">=</span> pymysql<span style="color:#f92672">.</span>connect(<span style="color:#f92672">**</span>options)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">with</span> conn<span style="color:#f92672">.</span>cursor() <span style="color:#66d9ef">as</span> cursor:
+</span></span><span style="display:flex;"><span>        cursor<span style="color:#f92672">.</span>execute(<span style="color:#e6db74">&#34;SELECT VERSION()&#34;</span>)
+</span></span><span style="display:flex;"><span>        version <span style="color:#f92672">=</span> cursor<span style="color:#f92672">.</span>fetchone()[<span style="color:#ae81ff">0</span>]
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    print(<span style="color:#e6db74">&#34;</span><span style="color:#ae81ff">\n</span><span style="color:#e6db74">Connected successfully.&#34;</span>)
+</span></span><span style="display:flex;"><span>    print(<span style="color:#e6db74">f</span><span style="color:#e6db74">&#34;Server: </span><span style="color:#e6db74">{</span>host<span style="color:#e6db74">}</span><span style="color:#e6db74">:</span><span style="color:#e6db74">{</span>port<span style="color:#e6db74">}</span><span style="color:#e6db74">&#34;</span>)
+</span></span><span style="display:flex;"><span>    print(<span style="color:#e6db74">f</span><span style="color:#e6db74">&#34;Version: </span><span style="color:#e6db74">{</span>version<span style="color:#e6db74">}</span><span style="color:#e6db74">&#34;</span>)
+</span></span><span style="display:flex;"><span>    print(<span style="color:#e6db74">&#34;Type &#39;help&#39; for help, &#39;exit&#39; to quit.</span><span style="color:#ae81ff">\n</span><span style="color:#e6db74">&#34;</span>)
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">return</span> conn
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">def</span> <span style="color:#a6e22e">show_help</span>():
+</span></span><span style="display:flex;"><span>    print(<span style="color:#e6db74">&#34;&#34;&#34;
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">Available commands:
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">  help              Show help
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">  exit / quit       Exit client
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">  clear             Clear SQL buffer
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">  </span><span style="color:#ae81ff">\\</span><span style="color:#e6db74">c                Clear SQL buffer
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">SQL examples:
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">  SHOW DATABASES;
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">  USE demo;
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">  SHOW TABLES;
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">  DESC orders;
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">  SELECT * FROM orders LIMIT 10;
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">  SHOW FRONTENDS;
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">  SHOW BACKENDS;
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">End SQL statements with a semicolon.
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">Multi-line SQL is supported.
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">A trailing semicolon ends the current buffer; it is not a full SQL parser.
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">&#34;&#34;&#34;</span>)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">def</span> <span style="color:#a6e22e">execute_sql</span>(conn, sql):
+</span></span><span style="display:flex;"><span>    start <span style="color:#f92672">=</span> time<span style="color:#f92672">.</span>perf_counter()
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">try</span>:
+</span></span><span style="display:flex;"><span>        <span style="color:#66d9ef">with</span> conn<span style="color:#f92672">.</span>cursor() <span style="color:#66d9ef">as</span> cursor:
+</span></span><span style="display:flex;"><span>            cursor<span style="color:#f92672">.</span>execute(sql)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>            <span style="color:#66d9ef">if</span> cursor<span style="color:#f92672">.</span>description:
+</span></span><span style="display:flex;"><span>                columns <span style="color:#f92672">=</span> [column[<span style="color:#ae81ff">0</span>] <span style="color:#66d9ef">for</span> column <span style="color:#f92672">in</span> cursor<span style="color:#f92672">.</span>description]
+</span></span><span style="display:flex;"><span>                rows <span style="color:#f92672">=</span> cursor<span style="color:#f92672">.</span>fetchall()
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>                <span style="color:#66d9ef">if</span> rows:
+</span></span><span style="display:flex;"><span>                    print(tabulate(
+</span></span><span style="display:flex;"><span>                        rows,
+</span></span><span style="display:flex;"><span>                        headers<span style="color:#f92672">=</span>columns,
+</span></span><span style="display:flex;"><span>                        tablefmt<span style="color:#f92672">=</span><span style="color:#e6db74">&#34;psql&#34;</span>,
+</span></span><span style="display:flex;"><span>                        disable_numparse<span style="color:#f92672">=</span><span style="color:#66d9ef">True</span>,
+</span></span><span style="display:flex;"><span>                        missingval<span style="color:#f92672">=</span><span style="color:#e6db74">&#34;NULL&#34;</span>,
+</span></span><span style="display:flex;"><span>                    ))
+</span></span><span style="display:flex;"><span>                <span style="color:#66d9ef">else</span>:
+</span></span><span style="display:flex;"><span>                    print(<span style="color:#e6db74">&#34;Empty result set.&#34;</span>)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>                elapsed <span style="color:#f92672">=</span> time<span style="color:#f92672">.</span>perf_counter() <span style="color:#f92672">-</span> start
+</span></span><span style="display:flex;"><span>                print(<span style="color:#e6db74">f</span><span style="color:#e6db74">&#34;</span><span style="color:#e6db74">{</span>len(rows)<span style="color:#e6db74">}</span><span style="color:#e6db74"> row(s) in set (</span><span style="color:#e6db74">{</span>elapsed<span style="color:#e6db74">:</span><span style="color:#e6db74">.3f</span><span style="color:#e6db74">}</span><span style="color:#e6db74"> sec)&#34;</span>)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>            <span style="color:#66d9ef">else</span>:
+</span></span><span style="display:flex;"><span>                elapsed <span style="color:#f92672">=</span> time<span style="color:#f92672">.</span>perf_counter() <span style="color:#f92672">-</span> start
+</span></span><span style="display:flex;"><span>                print(
+</span></span><span style="display:flex;"><span>                    <span style="color:#e6db74">f</span><span style="color:#e6db74">&#34;Query OK, </span><span style="color:#e6db74">{</span>cursor<span style="color:#f92672">.</span>rowcount<span style="color:#e6db74">}</span><span style="color:#e6db74"> row(s) &#34;</span>
+</span></span><span style="display:flex;"><span>                    <span style="color:#e6db74">f</span><span style="color:#e6db74">&#34;affected (</span><span style="color:#e6db74">{</span>elapsed<span style="color:#e6db74">:</span><span style="color:#e6db74">.3f</span><span style="color:#e6db74">}</span><span style="color:#e6db74"> sec)&#34;</span>
+</span></span><span style="display:flex;"><span>                )
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">except</span> pymysql<span style="color:#f92672">.</span>MySQLError <span style="color:#66d9ef">as</span> exc:
+</span></span><span style="display:flex;"><span>        print(<span style="color:#e6db74">f</span><span style="color:#e6db74">&#34;ERROR: </span><span style="color:#e6db74">{</span>exc<span style="color:#e6db74">}</span><span style="color:#e6db74">&#34;</span>)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    print()
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">def</span> <span style="color:#a6e22e">main</span>():
+</span></span><span style="display:flex;"><span>    conn <span style="color:#f92672">=</span> <span style="color:#66d9ef">None</span>
+</span></span><span style="display:flex;"><span>    sql_buffer <span style="color:#f92672">=</span> []
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">try</span>:
+</span></span><span style="display:flex;"><span>        conn <span style="color:#f92672">=</span> connect()
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>        <span style="color:#66d9ef">while</span> <span style="color:#66d9ef">True</span>:
+</span></span><span style="display:flex;"><span>            <span style="color:#66d9ef">try</span>:
+</span></span><span style="display:flex;"><span>                prompt <span style="color:#f92672">=</span> <span style="color:#e6db74">&#34;doris&gt; &#34;</span> <span style="color:#66d9ef">if</span> <span style="color:#f92672">not</span> sql_buffer <span style="color:#66d9ef">else</span> <span style="color:#e6db74">&#34;    -&gt; &#34;</span>
+</span></span><span style="display:flex;"><span>                line <span style="color:#f92672">=</span> input(prompt)<span style="color:#f92672">.</span>strip()
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>                <span style="color:#66d9ef">if</span> <span style="color:#f92672">not</span> line:
+</span></span><span style="display:flex;"><span>                    <span style="color:#66d9ef">continue</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>                command <span style="color:#f92672">=</span> line<span style="color:#f92672">.</span>lower()<span style="color:#f92672">.</span>rstrip(<span style="color:#e6db74">&#34;;&#34;</span>)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>                <span style="color:#66d9ef">if</span> command <span style="color:#f92672">in</span> (<span style="color:#e6db74">&#34;exit&#34;</span>, <span style="color:#e6db74">&#34;quit&#34;</span>, <span style="color:#e6db74">&#34;</span><span style="color:#ae81ff">\\</span><span style="color:#e6db74">q&#34;</span>):
+</span></span><span style="display:flex;"><span>                    <span style="color:#66d9ef">break</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>                <span style="color:#66d9ef">if</span> command <span style="color:#f92672">in</span> (<span style="color:#e6db74">&#34;clear&#34;</span>, <span style="color:#e6db74">&#34;</span><span style="color:#ae81ff">\\</span><span style="color:#e6db74">c&#34;</span>):
+</span></span><span style="display:flex;"><span>                    sql_buffer<span style="color:#f92672">.</span>clear()
+</span></span><span style="display:flex;"><span>                    print(<span style="color:#e6db74">&#34;SQL buffer cleared.&#34;</span>)
+</span></span><span style="display:flex;"><span>                    <span style="color:#66d9ef">continue</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>                <span style="color:#66d9ef">if</span> <span style="color:#f92672">not</span> sql_buffer <span style="color:#f92672">and</span> command <span style="color:#f92672">in</span> (<span style="color:#e6db74">&#34;help&#34;</span>, <span style="color:#e6db74">&#34;</span><span style="color:#ae81ff">\\</span><span style="color:#e6db74">h&#34;</span>):
+</span></span><span style="display:flex;"><span>                    show_help()
+</span></span><span style="display:flex;"><span>                    <span style="color:#66d9ef">continue</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>                sql_buffer<span style="color:#f92672">.</span>append(line)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>                <span style="color:#66d9ef">if</span> line<span style="color:#f92672">.</span>endswith(<span style="color:#e6db74">&#34;;&#34;</span>):
+</span></span><span style="display:flex;"><span>                    sql <span style="color:#f92672">=</span> <span style="color:#e6db74">&#34;</span><span style="color:#ae81ff">\n</span><span style="color:#e6db74">&#34;</span><span style="color:#f92672">.</span>join(sql_buffer)
+</span></span><span style="display:flex;"><span>                    sql_buffer<span style="color:#f92672">.</span>clear()
+</span></span><span style="display:flex;"><span>                    execute_sql(conn, sql)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>            <span style="color:#66d9ef">except</span> <span style="color:#a6e22e">KeyboardInterrupt</span>:
+</span></span><span style="display:flex;"><span>                sql_buffer<span style="color:#f92672">.</span>clear()
+</span></span><span style="display:flex;"><span>                print(<span style="color:#e6db74">&#34;</span><span style="color:#ae81ff">\n</span><span style="color:#e6db74">Interrupted. SQL buffer cleared.&#34;</span>)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>            <span style="color:#66d9ef">except</span> <span style="color:#a6e22e">EOFError</span>:
+</span></span><span style="display:flex;"><span>                <span style="color:#66d9ef">break</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">except</span> pymysql<span style="color:#f92672">.</span>MySQLError <span style="color:#66d9ef">as</span> exc:
+</span></span><span style="display:flex;"><span>        print(<span style="color:#e6db74">f</span><span style="color:#e6db74">&#34;Connection failed: </span><span style="color:#e6db74">{</span>exc<span style="color:#e6db74">}</span><span style="color:#e6db74">&#34;</span>)
+</span></span><span style="display:flex;"><span>        sys<span style="color:#f92672">.</span>exit(<span style="color:#ae81ff">1</span>)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">except</span> (<span style="color:#a6e22e">ValueError</span>, <span style="color:#a6e22e">KeyboardInterrupt</span>, <span style="color:#a6e22e">EOFError</span>):
+</span></span><span style="display:flex;"><span>        print(<span style="color:#e6db74">&#34;</span><span style="color:#ae81ff">\n</span><span style="color:#e6db74">Connection cancelled or invalid input.&#34;</span>)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">finally</span>:
+</span></span><span style="display:flex;"><span>        <span style="color:#66d9ef">if</span> conn <span style="color:#f92672">is</span> <span style="color:#f92672">not</span> <span style="color:#66d9ef">None</span>:
+</span></span><span style="display:flex;"><span>            conn<span style="color:#f92672">.</span>close()
+</span></span><span style="display:flex;"><span>        print(<span style="color:#e6db74">&#34;Bye.&#34;</span>)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">if</span> __name__ <span style="color:#f92672">==</span> <span style="color:#e6db74">&#34;__main__&#34;</span>:
+</span></span><span style="display:flex;"><span>    main()
+</span></span></code></pre></div><p>啟動：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>python3 doris_cli.py
+</span></span></code></pre></div><h3 id="94-連線與查詢示例">9.4 連線與查詢示例</h3>
+<p>以下主機、帳號與資料庫都是佔位符，輸出是示意，不是實測紀錄。</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>============================================================
+</span></span><span style="display:flex;"><span>Doris Interactive SQL Client
+</span></span><span style="display:flex;"><span>============================================================
+</span></span><span style="display:flex;"><span>Host [127.0.0.1]: 192.0.2.10
+</span></span><span style="display:flex;"><span>Port [9030]: 9030
+</span></span><span style="display:flex;"><span>Username [readonly_user]: readonly_user
+</span></span><span style="display:flex;"><span>Password:
+</span></span><span style="display:flex;"><span>Database [optional]: demo
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>Connected successfully.
+</span></span><span style="display:flex;"><span>Server: 192.0.2.10:9030
+</span></span><span style="display:flex;"><span>Version: &lt;server-reported-version&gt;
+</span></span><span style="display:flex;"><span>Type &#39;help&#39; for help, &#39;exit&#39; to quit.
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>doris&gt; SHOW DATABASES;
+</span></span><span style="display:flex;"><span>+--------------------+
+</span></span><span style="display:flex;"><span>| Database           |
+</span></span><span style="display:flex;"><span>|--------------------|
+</span></span><span style="display:flex;"><span>| demo               |
+</span></span><span style="display:flex;"><span>| example_db         |
+</span></span><span style="display:flex;"><span>| information_schema |
+</span></span><span style="display:flex;"><span>| mysql              |
+</span></span><span style="display:flex;"><span>+--------------------+
+</span></span><span style="display:flex;"><span>4 row(s) in set (0.012 sec)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>doris&gt; SELECT
+</span></span><span style="display:flex;"><span>    -&gt;     order_id,
+</span></span><span style="display:flex;"><span>    -&gt;     order_status
+</span></span><span style="display:flex;"><span>    -&gt; FROM demo.orders
+</span></span><span style="display:flex;"><span>    -&gt; LIMIT 10;
+</span></span></code></pre></div><p><code>SELECT VERSION()</code> 回傳的字串以實際伺服器為準。官方的連線示例顯示，歡迎訊息會帶 MySQL 相容的版本字串，同時附上 Doris 版本；不要把相容字串當成發行版本號。[13]</p>
+<p>常用命令：</p>
+<table>
+	<thead>
+			<tr>
+					<th>命令</th>
+					<th>功能</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><code>SHOW DATABASES;</code></td>
+					<td>查看資料庫</td>
+			</tr>
+			<tr>
+					<td><code>USE demo;</code></td>
+					<td>切換目前資料庫</td>
+			</tr>
+			<tr>
+					<td><code>SHOW TABLES;</code></td>
+					<td>查看資料表</td>
+			</tr>
+			<tr>
+					<td><code>DESC orders;</code></td>
+					<td>查看表結構</td>
+			</tr>
+			<tr>
+					<td><code>SHOW CREATE TABLE orders;</code></td>
+					<td>查看建表語句</td>
+			</tr>
+			<tr>
+					<td><code>SHOW FRONTENDS;</code> / <code>SHOW BACKENDS;</code></td>
+					<td>查看 Doris 的 FE / BE 節點</td>
+			</tr>
+			<tr>
+					<td><code>\c</code> 或 <code>clear</code></td>
+					<td>清除尚未執行的 SQL</td>
+			</tr>
+			<tr>
+					<td><code>exit</code> 或 <code>quit</code></td>
+					<td>退出</td>
+			</tr>
+	</tbody>
+</table>
+<p><code>SHOW FRONTENDS</code> 與 <code>SHOW BACKENDS</code> 是 Doris 的管理語句，MySQL 上沒有相同行為。</p>
+<h3 id="95-可選設定成個人命令">9.5 可選：設定成個人命令</h3>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>mkdir -p ~/bin
+</span></span><span style="display:flex;"><span>cp doris_cli.py ~/bin/doris-cli
+</span></span><span style="display:flex;"><span>chmod +x ~/bin/doris-cli
+</span></span><span style="display:flex;"><span>echo <span style="color:#e6db74">&#39;export PATH=&#34;$HOME/bin:$PATH&#34;&#39;</span> &gt;&gt; ~/.bashrc
+</span></span><span style="display:flex;"><span>source ~/.bashrc
+</span></span></code></pre></div><p>之後執行 <code>doris-cli</code> 即可。追加 <code>PATH</code> 前先確認沒有重複設定。這一步只是少打路徑，不會讓連線更安全，密碼仍在啟動後互動輸入。</p>
+<h3 id="96-連線路徑">9.6 連線路徑</h3>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>Terminal -&gt; Python 3 (doris_cli.py) -&gt; PyMySQL -&gt; MySQL Wire Protocol
+</span></span><span style="display:flex;"><span>         -&gt; TCP 9030 (FE query_port) -&gt; Apache Doris FE
+</span></span></code></pre></div><p>不安裝 <code>mysql</code> 用戶端，不代表換成另一套協定。底層仍是 MySQL 協定，伺服器端的帳號、權限、TLS 與稽核對這支用戶端一樣有效。</p>
+<h2 id="十用戶端的工程邊界">十、用戶端的工程邊界</h2>
+<h3 id="101-預設不啟用-tls">10.1 預設不啟用 TLS</h3>
+<p><strong>現象</strong>：連線成功，但密碼與結果可能以明文傳輸。</p>
+<p><strong>原因</strong>：<code>PyMySQL</code> 只有在傳入 <code>ssl</code> 或 <code>ssl_*</code> 參數時才建立 TLS。[19] 指令碼頂端的 <code>SSL_CA</code> 預設為 <code>None</code>。</p>
+<p><strong>做法</strong>：需要加密時，確認伺服器已啟用 SSL，再設定 <code>SSL_CA</code>（必要時加上用戶端憑證與金鑰）。設定後指令碼會驗證憑證與主機名稱，並且不退回明文。</p>
+<h3 id="102-結果集一次進入記憶體">10.2 結果集一次進入記憶體</h3>
+<p><strong>現象</strong>：沒有限制的 <code>SELECT</code> 把用戶端記憶體吃滿。</p>
+<p><strong>原因</strong>：<code>fetchall()</code> 會一次取回全部列，表格也在記憶體中組裝。不用分頁器，代價就是不分段取回。</p>
+<p><strong>做法</strong>：一律加 <code>LIMIT</code>。大量資料走匯出流程。</p>
+<h3 id="103-不自動重連不自動重試寫入">10.3 不自動重連，不自動重試寫入</h3>
+<p><strong>現象</strong>：網路閃斷後，有人希望工具自動重送剛才的 <code>UPDATE</code>。</p>
+<p><strong>原因</strong>：若語句已在伺服器生效、只是回應沒收到，自動重試會造成重複寫入。</p>
+<p><strong>做法</strong>：連線失敗就退出；SQL 失敗只報錯。是否重送由人判斷。<code>autocommit=True</code> 代表成功的語句立刻生效，退出用戶端不會回滾。</p>
+<h3 id="104-ctrlc-不保證取消伺服器端查詢">10.4 Ctrl+C 不保證取消伺服器端查詢</h3>
+<p><strong>現象</strong>：按下 <code>Ctrl+C</code> 回到提示符，叢集上的查詢可能仍在執行。</p>
+<p><strong>原因</strong>：這裡的中斷主要用於清空本機緩衝區。執行中按下時，用戶端停止等待，但不保證向伺服器送出取消請求。</p>
+<p><strong>做法</strong>：另開會話確認，並在有權限時以伺服器提供的方式終止查詢。不要連續重送同一條耗時查詢。</p>
+<h3 id="105-分號規則很輕">10.5 分號規則很輕</h3>
+<p><strong>現象</strong>：語句提前送出，或多條語句的結果不符預期。</p>
+<p><strong>原因</strong>：該行以 <code>;</code> 結尾就送出緩衝區，不解析字串、註解或預存程式。指令碼沒有開啟多陳述選項。</p>
+<p><strong>做法</strong>：一次只執行一個陳述。註解或字面值裡的分號不要放在行尾。</p>
+<h3 id="106-會話歷史不落盤use-依賴目前連線">10.6 會話歷史不落盤，USE 依賴目前連線</h3>
+<p><code>readline</code> 讓 <code>input()</code> 支援行編輯與歷史翻查。[20] 指令碼沒有呼叫 <code>write_history_file()</code>，歷史不會寫入磁碟；<code>getpass</code> 也不經過這份歷史。[5] <strong>建議</strong>保持這個預設，不要為了方便加上歷史檔，否則就回到 <code>.mysql_history</code> 的風險。<code>USE demo;</code> 作用在目前這條連線上；連線斷了，工具不會自動重連並恢復 <code>USE</code> 狀態。</p>
+<h2 id="十一其他資料庫的對應做法">十一、其他資料庫的對應做法</h2>
+<table>
+	<thead>
+			<tr>
+					<th>主題</th>
+					<th>MySQL</th>
+					<th>PostgreSQL</th>
+					<th>Doris</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>密碼不進命令列</td>
+					<td>用 <code>-p</code> 互動輸入或受保護的選項檔 [1]</td>
+					<td>用 <code>.pgpass</code>，權限 <code>0600</code> [4]</td>
+					<td>經 MySQL 協定，同 MySQL 做法</td>
+			</tr>
+			<tr>
+					<td>避免環境變數</td>
+					<td>不用 <code>MYSQL_PWD</code> [2]</td>
+					<td>不建議 <code>PGPASSWORD</code> [3]</td>
+					<td>同 MySQL</td>
+			</tr>
+			<tr>
+					<td>強制加密</td>
+					<td><code>require_secure_transport</code>、<code>--ssl-mode</code> [12]</td>
+					<td><code>sslmode=verify-full</code> [9]</td>
+					<td><code>enable_ssl</code> + 用戶端 <code>REQUIRED</code> [10]</td>
+			</tr>
+			<tr>
+					<td>唯讀帳號</td>
+					<td>只授予 <code>SELECT</code></td>
+					<td>授予 <code>SELECT</code> 或預定義角色 <code>pg_read_all_data</code> [21]</td>
+					<td><code>SELECT_PRIV</code> [7]</td>
+			</tr>
+			<tr>
+					<td>稽核</td>
+					<td>依版本與外掛而定，本文未展開</td>
+					<td>本文未展開</td>
+					<td><code>audit_log</code> 表與 <code>fe.audit.log</code> [15]</td>
+			</tr>
+	</tbody>
+</table>
+<p>PostgreSQL 的 <code>pg_read_all_data</code> 會讀取所有資料，等同對所有物件擁有 <code>SELECT</code>，而且不繞過列層級安全（RLS）。[21] 它很方便，但範圍很大；只需要少數表時，逐表授權更符合最小權限。</p>
+<h2 id="十二上線前檢查清單">十二、上線前檢查清單</h2>
+<p>把一個資料庫交給團隊日常巡檢之前，可以逐項確認：</p>
+<ul>
+<li><input disabled="" type="checkbox"> 巡檢帳號只有讀取權限，寫入與 DDL 使用另一個帳號。</li>
+<li><input disabled="" type="checkbox"> 帳號的來源主機已收斂，不是預設的 <code>%</code>。</li>
+<li><input disabled="" type="checkbox"> 沒有人用 <code>root</code> 或 <code>admin</code> 做日常查詢。</li>
+<li><input disabled="" type="checkbox"> 密碼不在命令列、環境變數、指令碼或版本控制裡；必要的設定檔權限為 <code>600</code>。</li>
+<li><input disabled="" type="checkbox"> 經過不受控網路的連線已強制加密，並驗證伺服器憑證。</li>
+<li><input disabled="" type="checkbox"> 查詢埠沒有直接暴露在公網，人員經由堡壘機或通道存取。</li>
+<li><input disabled="" type="checkbox"> 稽核已開啟，保留期限符合需求，稽核資料本身有存取限制。</li>
+<li><input disabled="" type="checkbox"> 敏感欄位已有欄位權限、列政策或遮罩的安排。</li>
+<li><input disabled="" type="checkbox"> 密碼過期、登入失敗鎖定與離職撤權已有負責人。</li>
+</ul>
+<p>清單裡任何一項答不出來，就先補上，再談換什麼工具。</p>
+<h2 id="十三邊界與未驗證項">十三、邊界與未驗證項</h2>
+<ol>
+<li>本文沒有對任何特定 Doris、MySQL 或 PostgreSQL 叢集做連線實測。指令碼只做過語法編譯檢查。</li>
+<li>各項預設值（<code>enable_ssl</code>、<code>enable_audit_plugin</code>、密碼政策）依版本而異，以目標版本的文件與實際設定為準。</li>
+<li>稽核紀錄是否會包含帳號管理語句中的密碼，本文沒有驗證。</li>
+<li>網路邊界、機密管理、離職流程屬於工程建議，具體做法取決於組織既有的基礎設施。</li>
+<li>雙密碼輪換依文件從 Doris 4.2.1 起支援，較舊版本不可用。</li>
+</ol>
+<p>把憑證、權限、傳輸、網路、稽核與結果集這六條邊界做對，輕量用戶端才值得放進日常工具箱。少裝一個命令列工具，並不會自動換來更安全的存取。</p>
+<h2 id="參考資料">參考資料</h2>
+<p>以下為官方文件，查閱日期 2026-11-28（Asia/Singapore）。Apache Doris、PostgreSQL、PyMySQL 與 Python 文件當日可開啟。MySQL 參考手冊以官方頁面為準；部分自動化工具抓取會被網站拒絕，但不影響出處。功能與預設值會隨版本調整。</p>
+<ol>
+<li><a href="https://dev.mysql.com/doc/refman/8.4/en/password-security-user.html">MySQL 8.4：使用者密碼安全指引</a></li>
+<li><a href="https://dev.mysql.com/doc/refman/8.4/en/environment-variables.html">MySQL 8.4：環境變數（<code>MYSQL_PWD</code>）</a></li>
+<li><a href="https://www.postgresql.org/docs/current/libpq-envars.html">PostgreSQL：libpq 環境變數（<code>PGPASSWORD</code>）</a></li>
+<li><a href="https://www.postgresql.org/docs/current/libpq-pgpass.html">PostgreSQL：密碼檔 <code>.pgpass</code></a></li>
+<li><a href="https://docs.python.org/3/library/getpass.html">Python：<code>getpass</code></a></li>
+<li><a href="https://doris.apache.org/docs/4.x/admin-manual/auth/authorization/internal/">Apache Doris 4.x：內建授權</a></li>
+<li><a href="https://doris.apache.org/docs/4.x/sql-manual/sql-statements/account-management/GRANT-TO/">Apache Doris 4.x：<code>GRANT</code></a></li>
+<li><a href="https://doris.apache.org/docs/dev/admin-manual/auth/authorization/data/">Apache Doris：資料存取控制（欄位權限、列政策、資料遮罩）</a></li>
+<li><a href="https://www.postgresql.org/docs/current/libpq-ssl.html">PostgreSQL：libpq SSL 支援與 <code>sslmode</code></a></li>
+<li><a href="https://doris.apache.org/docs/4.x/admin-manual/auth/certificate/">Apache Doris 4.x：MySQL 協定的安全傳輸</a></li>
+<li><a href="https://doris.apache.org/docs/4.x/admin-manual/config/fe-config/">Apache Doris 4.x：FE 設定（<code>query_port</code>、<code>enable_ssl</code>）</a></li>
+<li><a href="https://dev.mysql.com/doc/refman/8.4/en/using-encrypted-connections.html">MySQL 8.4：設定加密連線</a></li>
+<li><a href="https://doris.apache.org/docs/4.x/connection-integration/mysql-proto/">Apache Doris 4.x：透過 MySQL 協定連線</a></li>
+<li><a href="https://doris.apache.org/docs/4.x/sql-manual/sql-statements/account-management/CREATE-USER/">Apache Doris 4.x：<code>CREATE USER</code></a></li>
+<li><a href="https://doris.apache.org/docs/4.x/admin-manual/audit-plugin/">Apache Doris 4.x：稽核日誌</a></li>
+<li><a href="https://doris.apache.org/docs/4.x/admin-manual/system-tables/internal_schema/audit_log/">Apache Doris 4.x：<code>audit_log</code> 系統表</a></li>
+<li><a href="https://doris.apache.org/docs/4.x/admin-manual/auth/authentication/internal/">Apache Doris 4.x：內建認證與密碼政策</a></li>
+<li><a href="https://doris.apache.org/docs/4.x/sql-manual/sql-statements/account-management/ALTER-USER/">Apache Doris 4.x：<code>ALTER USER</code></a></li>
+<li><a href="https://pymysql.readthedocs.io/en/latest/modules/connections.html">PyMySQL：Connection 參數</a></li>
+<li><a href="https://docs.python.org/3/library/readline.html">Python：<code>readline</code></a></li>
+<li><a href="https://www.postgresql.org/docs/current/predefined-roles.html">PostgreSQL：預定義角色</a></li>
+</ol>
+]]></content:encoded></item><item><title>從 crontab 到 AI 驅動的任務平臺：Python 定時任務的開源選型與工程實踐（Dagu / Windmill / Kestra）</title><link>https://d94807974-commits.github.io/posts/python-scheduler-dagu-windmill-kestra-selection/</link><pubDate>Thu, 12 Nov 2026 11:58:00 +0800</pubDate><guid>https://d94807974-commits.github.io/posts/python-scheduler-dagu-windmill-kestra-selection/</guid><description>把 Python 報表、監控和補數指令碼從 crontab 遷到任務平臺時，如何比較 Dagu、Windmill 和 Kestra：先分清 AI 建立任務與任務執行呼叫 AI，再定義執行契約、業務時間視窗、冪等重試、重疊策略，最後按現有資產選型。依據官方文件整理，不含部署實測或效能排名。</description><content:encoded><![CDATA[<blockquote>
+  <p>📊 <strong>圖解版</strong>：<a href="/visual/python-scheduler-dagu-windmill-kestra-selection.html">三個平臺的定位、執行契約與遷移步驟</a>（單頁 HTML，由 answer-me-with-html 產生）</p>
+
+</blockquote><div class="viewpoint" role="note">
+  <p class="viewpoint-title">核心觀點</p>
+  <p>讓 AI 幫你建立定時任務不難，Dagu、Windmill、Kestra 都有路徑；難的是讓每次執行都可重跑、可追蹤、可恢復。先定義執行契約、固定業務時間視窗、設計冪等和重疊策略，再按現有指令碼資產選平臺：指令碼多選 Dagu，要網頁開發和參數頁面選 Windmill，跨系統流程多選 Kestra。</p>
+</div><blockquote>
+  <p><strong>適用對象與邊界</strong>：面向已有 Python 報表、資料庫監控、ETL 和補數指令碼的資料工程團隊。平臺能力依據官方文件整理，查核日期 2026-11-12（Asia/Singapore）。選型結論屬於工程判斷，本文沒有平臺部署實測，也沒有效能或可靠性排名。</p>
+
+</blockquote><p>很多資料工程團隊的任務系統，最初只有幾行 crontab：每十分鐘檢查資料延遲，每小時生成業務報表，凌晨執行資料回溯。指令碼越來越多之後，真正耗時間的事變成了查日誌、補任務、處理環境差異，以及確認失敗重試會不會重複寫入。</p>
+<p>於是出現一個自然的需求：能不能對 AI 說一句「建立一個每十分鐘執行的 Python 監控任務」，讓它完成設定，再在網頁裡檢視執行狀態？</p>
+<p>可以。Dagu、Windmill 和 Kestra 都提供了相關路徑。但把自然語言轉成設定，只解決了任務管理的一部分。生產環境裡更難的是：每次執行都有明確的資料範圍，結果可追蹤，失敗後可恢復。</p>
+<h2 id="一先分清ai-建立任務與任務執行呼叫-ai">一、先分清：AI 建立任務，與任務執行呼叫 AI</h2>
+<p>「AI 任務平臺」常常混合了三種能力。</p>
+<table>
+	<thead>
+			<tr>
+					<th>能力</th>
+					<th>具體行為</th>
+					<th>每次執行都需要模型嗎</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>AI 輔助開發</td>
+					<td>生成 Python、SQL 或工作流設定，由人部署</td>
+					<td>不需要</td>
+			</tr>
+			<tr>
+					<td>AI 操作平臺</td>
+					<td>透過 API、CLI 或 MCP 建立排程、執行任務、讀取日誌</td>
+					<td>取決於是否繼續讓 AI 操作</td>
+			</tr>
+			<tr>
+					<td>工作流內呼叫 AI</td>
+					<td>每次執行時讓模型分類、總結或決定下一步</td>
+					<td>通常需要</td>
+			</tr>
+	</tbody>
+</table>
+<p>一般 Python 報表和監控，優先選前兩種。AI 生成設定，設定經驗證後交給排程器執行。這樣即使模型介面暫時不可用，已部署的一般任務也不必停止。</p>
+<p>MCP 可以理解為 AI 使用平臺工具的標準介面。它不會自動賦予平臺沒有實現的能力：有的 MCP 服務只能查詢文件，有的可以修改任務。接入之前，先確認它實際暴露了哪些工具。</p>
+<h2 id="二三個平臺三條不同路徑">二、三個平臺，三條不同路徑</h2>
+<table>
+	<thead>
+			<tr>
+					<th>維度</th>
+					<th>Dagu</th>
+					<th>Windmill</th>
+					<th>Kestra</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>核心定位</td>
+					<td>在現有命令和指令碼外增加工作流管理</td>
+					<td>將程式碼組織成指令碼、流程、API 和內部應用</td>
+					<td>用宣告式流程編排資料與系統任務</td>
+			</tr>
+			<tr>
+					<td>AI 建立入口</td>
+					<td>外部 AI 透過內建 MCP 操作服務</td>
+					<td>網頁 AI 會話、排程提示詞，也有 MCP</td>
+					<td>網頁 Copilot，或外部編碼助手配合 CLI</td>
+			</tr>
+			<tr>
+					<td>Python 遷移方式</td>
+					<td>保留原指令碼，透過命令執行</td>
+					<td>按平臺指令碼方式接入，或選擇其他執行方式</td>
+					<td>透過 Python 任務和執行器組織執行</td>
+			</tr>
+			<tr>
+					<td>主要優勢</td>
+					<td>既有指令碼改動少，基礎部署輕</td>
+					<td>開發和操作集中在網頁，易做參數頁面</td>
+					<td>多步驟依賴和跨系統流程表達清晰</td>
+			</tr>
+			<tr>
+					<td>重點核查</td>
+					<td>執行節點環境、狀態備份、所需管理功能版本</td>
+					<td>依賴解析、Worker 環境、AI 與企業功能邊界</td>
+					<td>外掛與執行器版本、模型提供商與版本限制</td>
+			</tr>
+	</tbody>
+</table>
+<p>這張表比較的是定位，不是吞吐量或可靠性測試結果。三者都有開源、自部署路徑，但不能據此推斷所有網頁功能都包含在免費版本中。[1][7][11]</p>
+<h3 id="dagu給已有指令碼增加一層管理">Dagu：給已有指令碼增加一層管理</h3>
+<p>Dagu 的官方定位，是用 YAML 描述現有命令和工具，再增加排程、重試、日誌與 Web 介面。基礎形態是單一二進位檔，狀態儲存在本地檔案，不要求外部資料庫。[1]</p>
+<p>這很適合已有大量指令碼的環境。原來的執行命令可能是：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>/opt/conda/envs/py312/bin/python /opt/jobs/report.py --once
+</span></span></code></pre></div><p>遷移時先保留業務程式碼，只把執行頻率、依賴和失敗處理交給平臺。不要在第一步就重寫全部報表。</p>
+<p>AI 方面，Dagu 官方提供兩條路徑：[2]</p>
+<ul>
+<li>工作流裡呼叫模型，或讓模型決定下一個步驟。</li>
+<li>外部 AI 透過 Dagu 服務自帶的 MCP 端點檢視和操作工作流。</li>
+</ul>
+<p>MCP 快速入門列出三個核心工具：<code>dagu_read</code>、<code>dagu_change</code>、<code>dagu_execute</code>。修改工作流時，先用預覽模式，再套用。API Key 的角色也分級：viewer 唯讀，operator 可以執行和停止工作流，developer 可以建立和編輯工作流。[3]</p>
+<p>所以給 AI 的權限要按需求設定：只想讓它查日誌，用 viewer 就夠了。</p>
+<p>Dagu 適合「我已經有指令碼，想讓 AI 幫我管理指令碼」。注意：本機直譯器路徑只在實際執行節點上存在才有效。Dagu 如果執行在容器裡，也不會自然擁有宿主機的 Conda 環境。</p>
+<h3 id="windmill讓-python-指令碼成為可操作的內部工具">Windmill：讓 Python 指令碼成為可操作的內部工具</h3>
+<p>Windmill 更強調圍繞程式碼組織完整的開發和使用流程。官方 AI 會話可以建立、編輯指令碼和流程，並把變更儲存為草稿，由人審閱差異後再部署。排程頁面支援 cron、簡化設定和 AI 提示詞。[4][5]</p>
+<p>它適合另一種需求：除了定時執行，還希望業務人員開啟網頁，選擇日期、渠道和業務線，手動生成報告。</p>
+<p>Python 依賴管理是 Windmill 的特點。它解析指令碼頂層的 import，生成依賴鎖定檔，並提供顯式依賴宣告和 Python 版本設定方式。[6]</p>
+<p>便利也有邊界：</p>
+<ul>
+<li>import 名稱不一定等於安裝包名稱。</li>
+<li>函式內部的動態匯入可能無法被自動發現。</li>
+<li>內部公共模組、系統動態庫和私有包源，仍要顯式處理。</li>
+</ul>
+<p>對生產任務來說，自動解析依賴提高開發效率，固定並驗證依賴版本才提高可重現性。</p>
+<p>如果你想在平臺裡完成「AI 寫指令碼、測試、設定參數、定時執行」，Windmill 值得優先驗證。它的社群版與企業版有功能劃分，上線前應對照自己的功能清單逐項確認。[7]</p>
+<h3 id="kestra把多個任務組織成可維護的流程">Kestra：把多個任務組織成可維護的流程</h3>
+<p>Kestra 的重點是宣告式工作流：把 Python、資料庫、HTTP 和其他操作組織為任務，再加上依賴、條件、重試和觸發器。官方提供 Python 指令碼和相關執行方式。[8]</p>
+<p>例如，一個小時報表流程可以拆成五步：</p>
+<ol>
+<li>檢查資料同步是否達到新鮮度要求。</li>
+<li>確定本次統計的時間視窗。</li>
+<li>執行 Python 查詢和計算。</li>
+<li>發布結果。</li>
+<li>傳送訊息並記錄狀態。</li>
+</ol>
+<p>拆分後，失敗節點更容易定位。但跨步驟的資料交接、執行器環境和發布冪等，也要一併設計。</p>
+<p>Kestra 的 AI 路徑要分清兩條：[9][10]</p>
+<ul>
+<li>內建 Copilot 可以生成和修改流程。</li>
+<li>外部編碼助手可以用文件 MCP 獲取即時模式資訊，再透過 kestractl 驗證和部署。文件 MCP 是公開的唯讀服務，由 Kestra 託管，不會連線你的實例。</li>
+</ul>
+<p>截至核查日期，官方文件寫明：開源版內建 Copilot 支援 Google Gemini；Amazon Bedrock、Anthropic、Azure OpenAI、DeepSeek、Mistral、OpenAI、OpenRouter 和 Ollama 等提供商列在企業版的支援範圍。[11] 這個限制針對內建 Copilot 的提供商設定，不能直接外推到工作流內的模型呼叫，也不能外推到外部助手的用法。</p>
+<h2 id="三python-任務遷移先定義執行契約">三、Python 任務遷移：先定義執行契約</h2>
+<p>選型之前，先回答一個問題：這個指令碼怎樣才算成功？</p>
+<p>以下狀態並不等價：行程正常結束、SQL 執行成功、結果透過驗證、最終表發布成功、訊息傳送成功。</p>
+<p>如果指令碼捕獲所有異常後只印出日誌，最後回傳結束碼 0，平臺看到的就是假成功。更合理的做法是定義執行契約：</p>
+<table>
+	<thead>
+			<tr>
+					<th>項目</th>
+					<th>建議約定</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>輸入</td>
+					<td>顯式接收時間視窗、業務線和執行模式</td>
+			</tr>
+			<tr>
+					<td>環境</td>
+					<td>固定直譯器或容器映像，明確工作目錄與時區</td>
+			</tr>
+			<tr>
+					<td>成功</td>
+					<td>必要的計算、驗證和發布步驟全部完成</td>
+			</tr>
+			<tr>
+					<td>失敗</td>
+					<td>輸出上下文，並以非零結束碼結束</td>
+			</tr>
+			<tr>
+					<td>結果</td>
+					<td>回傳行數、耗時、發布狀態等結構化資訊</td>
+			</tr>
+			<tr>
+					<td>重試</td>
+					<td>重新處理相同業務視窗，避免重複副作用</td>
+			</tr>
+	</tbody>
+</table>
+<p>執行命令使用完整路徑。如果環境依賴啟用指令碼設定的變數或動態庫路徑，要顯式保留這些初始化步驟。直接指定 Python 路徑，不能保證完全替代 Conda 啟用後的全部環境。</p>
+<h2 id="四時間視窗決定任務能否正確重跑">四、時間視窗決定任務能否正確重跑</h2>
+<p>對資料任務來說，「什麼時候執行」與「統計哪段資料」是兩個問題。</p>
+<p>假設任務應在 11:00 處理 10:00 到 11:00 的資料，卻因為排隊到 11:07 才啟動。如果指令碼直接計算「當前時刻減一小時」，處理的就是 10:07 到 11:07，業務視窗已經漂移。</p>
+<p>更容易重現的方式，是給任務傳入固定視窗：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>/opt/conda/envs/py312/bin/python /opt/jobs/report.py <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  --window-start <span style="color:#ae81ff">1767225600</span> <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  --window-end <span style="color:#ae81ff">1767229200</span> <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  --timezone UTC
+</span></span></code></pre></div><p>這兩個整數只用來演示參數形式，表示相差一小時的 Unix 秒級時間戳。實際值應來自排程邏輯或明確的補數請求。</p>
+<p>資料庫過濾統一使用左閉右開區間：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-sql" data-lang="sql"><span style="display:flex;"><span><span style="color:#66d9ef">WHERE</span> create_time <span style="color:#f92672">&gt;=</span> :window_start
+</span></span><span style="display:flex;"><span>  <span style="color:#66d9ef">AND</span> create_time <span style="color:#f92672">&lt;</span> :window_end
+</span></span></code></pre></div><p>這是參數契約示意，具名佔位符不是可直接提交給資料庫的完整 SQL，實際繫結方式由資料庫驅動決定。左閉右開可以避免相鄰視窗在邊界上重複計數，但不能單獨解決遲到資料、源端修正和任務重跑造成的重複處理。</p>
+<p>多時區業務要把四個設定分別寫清楚：排程時區、業務日期時區、資料庫會話時區，以及源欄位的時間單位（秒或毫秒）。Unix 時間戳表示絕對時刻，業務日邊界仍然依賴時區。</p>
+<p>Dagu 文件專門指出：排程表示式裡的 <code>CRON_TZ</code> 只作用於該排程，不會自動設定任務步驟裡的 <code>TZ</code>。[12] 這說明「定時設定正確」不等於指令碼裡的日期計算一定正確。</p>
+<h2 id="五失敗重試之前先設計冪等">五、失敗重試之前，先設計冪等</h2>
+<p>平臺支援重試，不等於業務可以安全重試。</p>
+<p>考慮一個報表任務：資料庫已經寫入成功，但行程在確認結果前斷開連線。排程器只知道任務失敗，再次執行可能重複插入。類似地，訊息傳送成功後，如果成功狀態沒有持久化，重試可能再發一次訊息。</p>
+<p>建議同時記錄兩類標識：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>business_key = job_name + scope + window_start + window_end
+</span></span><span style="display:flex;"><span>attempt_id   = unique_execution_identifier
+</span></span></code></pre></div><p><code>business_key</code> 標識同一個業務計算單元，<code>attempt_id</code> 標識某一次嘗試。需要讓不同口徑的版本並存時，再把版本加進業務鍵。需要覆蓋同一份對外結果時，要明確不同版本怎樣替換，不能只靠增加鍵欄位來避開衝突。</p>
+<p>不同副作用採用不同策略：</p>
+<table>
+	<thead>
+			<tr>
+					<th>操作</th>
+					<th>可考慮的冪等方式</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>發布統計結果</td>
+					<td>按穩定業務鍵覆蓋或更新，結合目標儲存的鍵模型</td>
+			</tr>
+			<tr>
+					<td>發布批次資料</td>
+					<td>中間結果驗證後，透過目標系統支援的發布機制切換</td>
+			</tr>
+			<tr>
+					<td>呼叫外部 API</td>
+					<td>對方支援時傳入冪等鍵</td>
+			</tr>
+			<tr>
+					<td>傳送訊息</td>
+					<td>獨立記錄傳送狀態；必要時採用交易式 outbox</td>
+			</tr>
+	</tbody>
+</table>
+<p>傳送狀態表也不能憑空保證訊息恰好一次：外部服務如果不支援冪等，傳送與本地確認之間始終有不確定的視窗。工程上要明確選擇「允許重複」還是「可能漏發」，並提供核對或補償機制。</p>
+<p>還要區分失敗類型：</p>
+<ul>
+<li>連線逾時：有限重試。</li>
+<li>SQL 語法錯誤：修復後再跑。</li>
+<li>資料尚未就緒：等待。</li>
+<li>結果嚴重偏離預期：停止發布。</li>
+</ul>
+<p>無限重試只會讓錯誤持續佔用資源。</p>
+<h2 id="六重疊執行補跑和常駐行程要分開考慮">六、重疊執行、補跑和常駐行程要分開考慮</h2>
+<p>一個每十分鐘觸發的任務，如果每次要跑十五分鐘，必須先決定下一次觸發怎麼處理。</p>
+<table>
+	<thead>
+			<tr>
+					<th>策略</th>
+					<th>合適的任務</th>
+					<th>代價</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>跳過</td>
+					<td>只關心最新狀態的監控</td>
+					<td>某些觸發不會執行</td>
+			</tr>
+			<tr>
+					<td>排隊</td>
+					<td>每個業務視窗都要處理的報表</td>
+					<td>可能持續積壓</td>
+			</tr>
+			<tr>
+					<td>並行</td>
+					<td>相互獨立、資源可承受的分片</td>
+					<td>需要控制資源與寫入衝突</td>
+			</tr>
+	</tbody>
+</table>
+<p>重疊策略要在選定的平臺和版本上實際驗證，分別測試正常觸發、補跑、人工執行和自動重試四種路徑。不要只看設定欄位的名稱，就推斷它覆蓋了所有啟動路徑。Dagu 的排程文件也單獨說明了補跑（catchup）視窗與重疊處理。[12]</p>
+<p>常駐 Kafka 消費者和週期性報表要區別對待。持續消費、維護位點的行程，通常繼續由 Supervisor、systemd 或容器平臺管理；排程器負責週期檢查、一次性計算和受控補數。已有指令碼如果使用 <code>while True</code>，可以先抽出一個 <code>--once</code> 模式，再讓排程器控制頻率。</p>
+<h2 id="七把-ai-請求寫成可驗收的任務說明">七、把 AI 請求寫成可驗收的任務說明</h2>
+<p>「幫我建個每小時任務」缺少太多資訊。更有效的請求要寫清楚執行環境、業務視窗和失敗語義。</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>為現有 Python 指令碼建立工作流，先生成並驗證設定草稿。
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>任務：hourly_report
+</span></span><span style="display:flex;"><span>執行節點：已安裝指定 Conda 環境的 Linux 主機
+</span></span><span style="display:flex;"><span>直譯器：/opt/conda/envs/py312/bin/python
+</span></span><span style="display:flex;"><span>指令碼：/opt/jobs/hourly_report.py
+</span></span><span style="display:flex;"><span>工作目錄：/opt/jobs
+</span></span><span style="display:flex;"><span>排程：UTC 每小時第 5 分鐘
+</span></span><span style="display:flex;"><span>資料視窗：本次排程觸發時刻所在整點之前的完整一小時
+</span></span><span style="display:flex;"><span>參數：window_start、window_end、timezone
+</span></span><span style="display:flex;"><span>逾時：10 分鐘
+</span></span><span style="display:flex;"><span>重疊：相同業務視窗不得併發發布
+</span></span><span style="display:flex;"><span>重試：網路暫時故障最多重試 2 次，參數保持不變
+</span></span><span style="display:flex;"><span>日誌：包含 business_key、attempt_id、行數、耗時和發布狀態
+</span></span><span style="display:flex;"><span>金鑰：從部署環境的憑據機制引用，不寫入設定正文
+</span></span><span style="display:flex;"><span>輸出：設定、驗證結果、需要人工確認的環境依賴
+</span></span></code></pre></div><p>「相同參數重試」和「相同視窗不得併發發布」是驗收要求，不能假定任何平臺會根據這段文字自動提供完整保證。AI 生成結果後，要逐條檢查它是否真的實現了這些要求。</p>
+<p>自部署平臺也不等於模型處理鏈路完全在本地。如果使用外部模型，提示詞、附加的程式碼或失敗日誌可能發往提供商，具體傳送範圍要檢查平臺實作和設定。內部指令碼可以先去掉金鑰、連線詳情和無關資料，再作為上下文提供。</p>
+<h2 id="八從現有指令碼遷移小步可回滾">八、從現有指令碼遷移：小步，可回滾</h2>
+<ol>
+<li><strong>選試點</strong>：選一個業務邏輯清晰、執行時間短的唯讀監控任務，固定環境和視窗參數。</li>
+<li><strong>對照執行</strong>：讓新平臺與原系統並行執行。寫入和訊息傳送只保留一個主路徑，另一路用 dry-run 或獨立目標，避免驗證本身造成重複結果。</li>
+<li><strong>演練失敗恢復</strong>：至少覆蓋行程異常結束、資料庫逾時、執行逾時、排程器重啟，以及「寫入成功但用戶端沒有收到確認」。</li>
+<li><strong>切換</strong>：確認環境可重建、結果可核對、失敗可追蹤後，停用舊排程，再逐步遷移同類型任務。</li>
+</ol>
+<p>單機展示跑通，不能證明已經具備生產可用性：</p>
+<ul>
+<li>Dagu 的本地狀態需要備份和恢復方案。</li>
+<li>Windmill 的平臺資料庫和 Worker 環境需要維護。</li>
+<li>Kestra 的持久化設定和執行器環境也要納入維運。</li>
+</ul>
+<p>輕量部署減少的是元件數量，不會消除恢復責任。</p>
+<p>試點驗收清單，而不是隻看網頁是否出現「成功」：</p>
+<ul>
+<li><input disabled="" type="checkbox"> 直譯器、依賴和工作目錄是否固定。</li>
+<li><input disabled="" type="checkbox"> 晚點啟動和補跑是否仍使用正確的業務視窗。</li>
+<li><input disabled="" type="checkbox"> 失敗能否透過結束碼與結構化日誌被識別。</li>
+<li><input disabled="" type="checkbox"> 重試是否保持參數，並避免重複發布。</li>
+<li><input disabled="" type="checkbox"> 排程器重啟後，能否識別遺漏和執行中的任務。</li>
+<li><input disabled="" type="checkbox"> 是否能定位到對應的程式碼版本、設定版本和執行記錄。</li>
+<li><input disabled="" type="checkbox"> 憑據是否透過引用注入，日誌中是否避免輸出敏感值。</li>
+</ul>
+<h2 id="九如何選擇看現有資產不只看-ai-演示">九、如何選擇：看現有資產，不只看 AI 演示</h2>
+<table>
+	<thead>
+			<tr>
+					<th>你的現狀</th>
+					<th>優先驗證</th>
+					<th>理由</th>
+					<th>先查什麼</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>伺服器上有大量 Python 指令碼、Conda 環境和 crontab</td>
+					<td>Dagu</td>
+					<td>少改程式碼，先把執行記錄、失敗處理和 AI 操作串起來</td>
+					<td>執行節點環境、狀態備份、MCP 權限角色</td>
+			</tr>
+			<tr>
+					<td>希望在網頁裡開發指令碼，業務人員用參數頁面執行工具</td>
+					<td>Windmill</td>
+					<td>開發與操作集中在網頁</td>
+					<td>依賴解析、Worker 環境、社群版與企業版功能清單</td>
+			</tr>
+			<tr>
+					<td>流程跨多個系統，有前置條件、分支、補數和發布步驟</td>
+					<td>Kestra</td>
+					<td>工作流表達能力比少寫幾行設定更重要</td>
+					<td>外掛與執行器版本、Copilot 的模型提供商限制</td>
+			</tr>
+	</tbody>
+</table>
+<p>開源許可證、免費功能和 AI 模型支援是三個獨立問題。確定版本後，分別核對許可證檔案、社群版功能清單和模型提供商設定，不能用「專案開源」替代這三項檢查。</p>
+<p>AI 的價值，在於降低定義、修改和排查任務的成本。任務執行是否可靠，仍取決於固定的輸入視窗、明確的失敗狀態、受控的併發和可恢復的業務副作用。把這些執行契約建立起來，AI 才能成為日常維運助手，平臺也才真正超越一份帶網頁的 crontab。</p>
+<h2 id="十本文邊界與未驗證項">十、本文邊界與未驗證項</h2>
+<ol>
+<li>平臺能力來自官方文件，沒有部署實測；文件會隨版本更新，落地時應固定版本再核對。</li>
+<li>沒有測試各平臺的吞吐量、資源佔用或穩定性，不做效能排名。</li>
+<li>重疊策略、補跑和重試在三個平臺上的具體行為，沒有逐項驗證，上線前需要在選定版本上演練。</li>
+<li>第三節到第八節的工程做法（執行契約、視窗、冪等、遷移步驟）是工程判斷，不是任何平臺的官方建議。</li>
+</ol>
+<h2 id="參考資料">參考資料</h2>
+<p>以下均為官方資料，查閱日期 2026-11-12，當日連結均可開啟（HTTP 200）。功能可能隨版本調整。</p>
+<ol>
+<li><a href="https://docs.dagu.sh/">Dagu：平臺定位與執行方式</a></li>
+<li><a href="https://docs.dagu.sh/ai/">Dagu：AI 與工作流建立</a></li>
+<li><a href="https://docs.dagu.sh/mcp/quickstart">Dagu：MCP 快速入門</a></li>
+<li><a href="https://www.windmill.dev/docs/core_concepts/ai_sessions">Windmill：AI Sessions</a></li>
+<li><a href="https://www.windmill.dev/docs/core_concepts/scheduling">Windmill：Schedules</a></li>
+<li><a href="https://www.windmill.dev/docs/advanced/dependencies_in_python">Windmill：Python 依賴管理</a></li>
+<li><a href="https://www.windmill.dev/product/self-host/">Windmill：自部署與版本差異</a></li>
+<li><a href="https://kestra.io/docs/how-to-guides/python">Kestra：執行 Python</a></li>
+<li><a href="https://kestra.io/docs/develop-with-ai">Kestra：AI 開發路徑</a></li>
+<li><a href="https://kestra.io/docs/develop-with-ai/kestra-mcp-resources">Kestra：文件 MCP 的能力邊界</a></li>
+<li><a href="https://kestra.io/docs/develop-with-ai/ai-copilot">Kestra：AI Copilot 與模型提供商</a></li>
+<li><a href="https://docs.dagu.sh/writing-workflows/scheduling">Dagu：排程、時區與補跑</a></li>
+</ol>
+]]></content:encoded></item></channel></rss>

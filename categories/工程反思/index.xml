@@ -1,0 +1,451 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>工程反思 on Donald's Blog</title><link>https://d94807974-commits.github.io/categories/%E5%B7%A5%E7%A8%8B%E5%8F%8D%E6%80%9D/</link><description>Recent content in 工程反思 on Donald's Blog</description><generator>Hugo</generator><language>zh-TW</language><lastBuildDate>Thu, 10 Dec 2026 15:46:00 +0800</lastBuildDate><atom:link href="https://d94807974-commits.github.io/categories/%E5%B7%A5%E7%A8%8B%E5%8F%8D%E6%80%9D/index.xml" rel="self" type="application/rss+xml"/><item><title>AI 時代，如何充分利用 AI 提升個人能力與自身價值：看優秀使用者怎麼做</title><link>https://d94807974-commits.github.io/posts/ai-leverage-personal-value/</link><pubDate>Thu, 10 Dec 2026 15:46:00 +0800</pubDate><guid>https://d94807974-commits.github.io/posts/ai-leverage-personal-value/</guid><description>AI 把寫程式碼、寫初稿、整理資料這類執行變便宜之後，個人價值轉向判斷、表達、驗證、理解與對結果負責。本文分析 Karpathy、Hashimoto、Willison、Boris Cherny、Ronacher、Litt、Mollick、Teresa Torres 八位公開分享用法的優秀 AI 使用者，歸納他們與隨手使用者的差異，並給出開發者可落地的做法與失敗模式。</description><content:encoded><![CDATA[<blockquote>
+  <p>📊 <strong>圖解版</strong>：<a href="/visual/ai-leverage-personal-value.html">優秀 AI 使用者的五條共同做法、能力構成與失敗模式</a>（單頁 HTML，由 answer-me-with-html 產生）</p>
+
+</blockquote><div class="viewpoint" role="note">
+  <p class="viewpoint-title">核心觀點</p>
+  <p>AI 把寫程式碼、寫初稿、整理資料這類執行變便宜之後，一個人的價值不再主要來自產出多少，而來自 AI 替不了的幾件事：判斷什麼值得做、把問題說清楚、驗證結果對不對、保住自己對系統的理解，以及對結果負責。公開分享用法的優秀 AI 使用者做法高度一致：把重複的上下文、規範和驗證交給可複用的檔案和工具，把判斷、品味和對理解的掌握留給自己。AI 是放大器，差別在用法，不在工具。</p>
+</div><blockquote>
+  <p><strong>適用對象與邊界</strong>：面向想把 AI 用得更好的程式設計師、開發者和知識工作者。文中標「來源」的句子對應公開文章、演講整理、長帖或研究；標「分析」或「建議」的內容是依這些來源整理後的推斷，不是來源的原話。文中數字均來自具體研究或個人說法，並註明是隨機對照試驗、問卷調查或個人經驗。優秀使用者以軟體開發者為主，多為知名開源作者或 AI 公司員工，存在倖存者偏差。資料查核：2026-12-10（Asia/Singapore）。本文沒有做任何實測。</p>
+
+</blockquote><p>下文標「來源」的內容是公開原文的說法；標「分析」或「建議」的內容是我據此做出的推斷，不是來源的原話。</p>
+<hr>
+<h2 id="一先分清兩個詞個人能力與自身價值">一、先分清兩個詞：個人能力與自身價值</h2>
+<p>「用 AI 提升個人能力」和「用 AI 提升自身價值」經常被混在一起說，但兩者不是一回事。</p>
+<ul>
+<li><strong>個人能力</strong>：你自己能理解什麼、能判斷什麼、能設計什麼。它存在你腦子裡，換掉工具也還在。</li>
+<li><strong>自身價值</strong>：別人願意為你的判斷、你交付的結果、你承擔的責任付出多少。它可以藉助工具放大，但前提是結果可信、責任有人承擔。</li>
+</ul>
+<p>AI 讓「執行」變便宜，所以兩者的關係變了。一個人可以用 AI 在一天裡產出過去一週的程式碼或文稿，產出量上升了，但如果不理解這些產出，個人能力沒有增長；如果這些產出有隱蔽錯誤，自身價值反而下降。</p>
+<p><strong>來源</strong>：Karpathy 在 2026 年 4 月 Sequoia Ascent 的對談裡，反覆引用一句話：「You can outsource your thinking, but you can&rsquo;t outsource your understanding.」（你可以外包思考，但不能外包理解。）他的解釋是：即使智能體做了更多的活，人仍然需要理解，才能指揮它們——知道什麼值得做、哪個問題重要、哪個結果可疑、哪種取捨可以接受。需要說明，這篇博文裡的總結是他讓 LLM 根據影片轉錄整理的，他自己讀過並認為「沒有明顯錯誤」，所以引用時以這層說明為準。<a href="https://karpathy.bearblog.dev/sequoia-ascent-2026/">Karpathy, Sequoia Ascent 2026 summary</a></p>
+<p><strong>分析</strong>：這句話正好對應上面兩個詞的區分。「思考」接近執行——推理、生成、嘗試；「理解」接近能力和價值的根基——你知道自己在做什麼、為什麼做、怎麼判斷好壞。用 AI 提升自己，關鍵不是把更多思考外包出去，而是讓外包出來的時間回到理解上。</p>
+<hr>
+<h2 id="二研究怎麼說ai-放大的是使用者不是平均所有人">二、研究怎麼說：AI 放大的是使用者，不是平均所有人</h2>
+<p>在看具體人物之前，先看幾項研究，它們給出了「同樣用 AI，結果為什麼不同」的背景。</p>
+<h3 id="21-有人變快有人變慢而且人會高估自己的提速">2.1 有人變快，有人變慢，而且人會高估自己的提速</h3>
+<p><strong>來源</strong>：METR 在 2025 年 7 月發布的隨機對照試驗裡，16 名經驗豐富的開源開發者完成了 246 個真實任務，任務隨機分配為「允許用 AI」或「不允許用 AI」。結果是：允許用 AI 時，任務完成時間平均增加 19%。開發者事前預計 AI 會讓他們快 24%，事後仍然估計快了 20%。<a href="https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/">METR 2025-07</a></p>
+<p>METR 在 2026 年 2 月發布的後續說明裡表示，早期 2025 年的結果已經過時。新一輪實驗的原始估計出現了加速跡象，但 METR 認為這些資料不可靠：越來越多開發者不願意在不用 AI 的條件下工作，也不願意把預期收益高的任務提交進實驗，這會把 AI 的加速效果往低估的方向偏。METR 的說法是，早期 2026 年開發者從 AI 獲得的加速「很可能」高於 2025 年初的估計，但資料對此只是很弱的證據。<a href="https://metr.org/blog/2026-02-24-uplift-update/">METR 2026-02</a></p>
+<p><strong>分析</strong>：對個人而言，重要的不是「AI 到底讓人快了多少」，而是兩件事。第一，人會系統性高估 AI 對自己的幫助，所以要靠可核對的結果來判斷，不能靠感覺。第二，AI 的收益因任務、因人而異，需要自己摸清邊界。</p>
+<h3 id="22-邊界是鋸齒形的ai-在一些任務上很強在另一些任務上失手">2.2 邊界是鋸齒形的：AI 在一些任務上很強，在另一些任務上失手</h3>
+<p><strong>來源</strong>：哈佛商學院與 BCG 合作的現場實驗，對象是 758 名 BCG 顧問。在 AI 能力邊界之內的任務上，使用 GPT-4 的顧問速度提升超過 25%，人工評分的表現提升超過 40%。研究提出「鋸齒形技術邊界」（jagged technological frontier）：AI 在一些任務上很強，在另一些任務上會失手。研究還觀察到兩種用法：「半人馬」（Centaur）把任務切分後分別交給自己和 AI；「賽博格」（Cyborg）把自己的工作流程和 AI 融在一起。<a href="https://aiinstitute.hbs.edu/navigating-the-jagged-technological-frontier/">HBS AI Institute</a></p>
+<p><strong>分析</strong>：這項研究是 2023 年的，模型早已換代，具體數字不宜外推到今天。但它提出的問題仍然成立：你需要知道自己的任務落在邊界的哪一側。</p>
+<h3 id="23-決定學到多少的是用法">2.3 決定學到多少的，是用法</h3>
+<p><strong>來源</strong>：Anthropic 在 2026 年 1 月發布了一項隨機對照試驗，52 名（多數是初級）開發者學習一個陌生的 Python 非同步庫 Trio，一組可以用 AI 助手，一組手寫。隨後的測驗裡，AI 組平均 50%，手寫組平均 67%，AI 組低 17%。AI 組完成任務平均快約兩分鐘，但這個差異不顯著。兩組差距最大的是除錯類題目。</p>
+<p>更關鍵的是研究對互動方式的定性分析。低分的模式是重度依賴 AI 生成或除錯程式碼，這些模式的平均分低於 40%。高分的模式是把 AI 同時用於生成程式碼和理解概念：生成之後追問解釋的「先生成後理解」、要求同時給出程式碼和解釋的「混合程式碼解釋」、只問概念問題並自己動手解決錯誤的「概念探究」。研究明確說，這項定性分析沒有建立因果關係，只指出與不同學習結果相關的行為。研究也說明，實驗用的是側邊欄聊天助手，不是 Claude Code 這類智能體產品，作者預計智能體對技能形成的影響可能更明顯。<a href="https://www.anthropic.com/research/AI-assistance-coding-skills">Anthropic 2026-01</a></p>
+<p><strong>分析</strong>：這是本文最重要的一條證據。它說明「用不用 AI」不是關鍵變數，「怎麼用 AI」才是。優秀使用者的共同點，恰恰是把自己放在「高分模式」那一側：用 AI 產出，同時用 AI 理解。</p>
+<h3 id="24-越信任-ai越少做批判性思考">2.4 越信任 AI，越少做批判性思考</h3>
+<p><strong>來源</strong>：Microsoft Research 與合作者在 CHI 2025 發表的問卷研究，調查了 319 名知識工作者。結果顯示：對生成式 AI 的信心越高，批判性思考越少；對自己能力的信心越高，批判性思考越多。定性上，生成式 AI 讓批判性思考的內容轉向資訊核驗、整合回答和任務監督。<a href="https://www.microsoft.com/en-us/research/publication/the-impact-of-generative-ai-on-critical-thinking-self-reported-reductions-in-cognitive-effort-and-confidence-effects-from-a-survey-of-knowledge-workers/">Microsoft Research, CHI 2025</a></p>
+<p>這是自評問卷，反映的是受訪者的主觀感受，不是直接測量的能力變化。</p>
+<p><strong>來源</strong>：Google DORA 2025 年報告調查了近 5000 名技術從業者。AI 採用率達到 90%；超過 80% 的受訪者表示 AI 提升了自己的生產力；但有 30% 的受訪者對 AI 生成的程式碼只是「有一點」或「完全不」信任。報告把 AI 形容為「鏡子和倍增器」：在協調良好的組織裡，AI 提升效率；在割裂的組織裡，AI 放大弱點。<a href="https://blog.google/innovation-and-ai/technology/developers-tools/dora-report-2025/">Google, DORA 2025</a></p>
+<p><strong>分析</strong>：把這幾項研究放在一起，可以得到一個判斷：AI 是放大器。它放大使用者原有的判斷力、驗證習慣和領域理解。下面幾位優秀使用者的做法，本質上都是在設計自己的「用法」，讓放大的方向朝向能力和價值。</p>
+<hr>
+<h2 id="三八位優秀使用者他們具體怎麼做">三、八位優秀使用者：他們具體怎麼做</h2>
+<p>選擇標準是：本人公開發布過具體的工作方法，而不是只發表觀點。下面每個人都分「來源」和「分析」兩部分。</p>
+<h3 id="31-karpathy從-vibe-coding-到-agentic-engineering人負責規格和品質">3.1 Karpathy：從 vibe coding 到 agentic engineering，人負責規格和品質</h3>
+<p><strong>他是誰</strong>：前 Tesla AI 負責人、OpenAI 聯合創始成員，2025 年提出「vibe coding」（憑感覺寫程式）一詞。</p>
+<p><strong>來源</strong>：在 Sequoia Ascent 2026 的對談裡，他區分了兩個概念。vibe coding 是「抬高下限」，讓幾乎任何人都能通過描述需求來做軟體。agentic engineering（智能體工程）是「抬高上限」，是在協調容易出錯、帶隨機性的智能體的同時，保持專業軟體的品質標準——不能因為 vibe coding 引入漏洞，你仍然要對自己的軟體負責。他認為，非常擅長這件事的人，獲得的提升遠不止過去說的「10 倍工程師」。</p>
+<p>他還舉了自己專案 MenuGen 的例子：使用者用 Google 帳號註冊，卻用 Stripe 購買點數，兩者都有電子郵件地址。他的智能體試圖用 Stripe 的電子郵件去匹配 Google 的電子郵件來分配點數，但兩個電子郵件可以不同，這樣資金就對不上。正確的做法是使用持久的使用者標識。他說，人要負責規格和計畫，要和智能體一起設計一份非常詳細的規格。他還說，自己已經記不住張量庫裡用的是 <code>dim</code> 還是 <code>axis</code>，但人仍然需要理解底層概念：儲存、視圖、記憶體複製、不變量、身分、安全邊界和系統的形狀。<a href="https://karpathy.bearblog.dev/sequoia-ascent-2026/">Karpathy, Sequoia Ascent 2026 summary</a></p>
+<p><strong>來源</strong>：Karpathy 在 2026 年 4 月發布了一個「LLM Wiki」模式。它不用每次提問時從原始文件裡檢索，而是讓智能體把原始資料逐步整理成一個持久的、互相連結的 Markdown 知識庫：摘要頁、實體頁、概念頁、矛盾標註、交叉連結。原始資料不可修改；知識庫由 LLM 維護；另有一個規範檔案（如 <code>CLAUDE.md</code> 或 <code>AGENTS.md</code>）告訴 LLM 知識庫怎麼組織。好的回答可以存回知識庫成為新頁面；定期讓 LLM 檢查矛盾、過時說法和孤立頁面。他說，自己負責選資料、探索和提出好問題，LLM 負責總結、交叉引用、歸檔這些雜事。<a href="https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f">Karpathy, llm-wiki gist</a></p>
+<p><strong>分析</strong>：Karpathy 的兩個實踐指向同一件事。做軟體時，人從「寫程式碼」上移到「寫規格、定品質標準」；做學習時，人從「每次問答案」上移到「維護一個會累積的理解」。兩者都把 AI 放在執行層，把人放在判斷層。MenuGen 的例子說明，智能體寫出的程式碼可以語法正確、邏輯自洽，卻在業務語義上錯了——這類錯誤只有理解業務的人能發現。</p>
+<h3 id="32-mitchell-hashimoto復現自己的工作下班前啟動智能體工程化-harness智能體的約束與驗證環境">3.2 Mitchell Hashimoto：復現自己的工作、下班前啟動智能體、工程化 harness（智能體的約束與驗證環境）</h3>
+<p><strong>他是誰</strong>：HashiCorp 聯合創始人，Ghostty 終端的作者。他在文章腳註裡寫明，自己不為任何 AI 公司工作、投資或提供顧問服務。</p>
+<p><strong>來源</strong>：他在 2026 年 2 月的《My AI Adoption Journey》裡，把自己使用 AI 的過程分成六步：</p>
+<ol>
+<li><strong>放棄聊天機器人做正經工作</strong>：聊天機器人要靠人反覆糾正，效率低；要找到價值，必須用能讀檔案、執行程式、發 HTTP 請求的智能體。</li>
+<li><strong>復現自己的工作</strong>：他強迫自己把每個手工提交都用智能體重做一遍，「字面上把工作做了兩次」。他由此總結出三條：把會話拆成清晰可執行的小任務；對模糊請求，把規劃和執行分成兩個會話；如果給智能體一種驗證自己工作的方法，它多數時候會自己修正錯誤並防止迴歸。他還特別指出，效率提升的一部分來自知道什麼時候不該用智能體。</li>
+<li><strong>下班前的智能體</strong>：每天最後 30 分鐘啟動一個或多個智能體，做深度調研、並行嘗試模糊想法、做 issue 和 PR 的分診報告。他不允許智能體回覆 issue，只要第二天早上的報告。</li>
+<li><strong>把「穩贏」的任務外包出去</strong>：把智能體幾乎一定能做好的任務放在背景跑，自己去做別的深度工作。他強調要關掉智能體的桌面通知，由人決定什麼時候去看智能體，而不是反過來。他還提到，這樣做可以部分抵消 Anthropic 技能形成研究的擔憂：交給智能體的任務上不再形成技能，但自己手工做的任務上仍然在形成技能。</li>
+<li><strong>工程化 harness（harness engineering）</strong>：每當發現智能體犯了一個錯，就花時間設計一個方案，讓它以後不再犯。形式有兩種：一是更新 <code>AGENTS.md</code> 這類提示檔案，他說 Ghostty 的這個檔案裡每一行都對應一次智能體的錯誤行為；二是寫真正的工具，比如截圖指令碼、過濾測試的指令碼。</li>
+<li><strong>始終讓一個智能體在跑</strong>：這仍是目標，他說目前大約只在一天 10% 到 20% 的時間裡做到。</li>
+</ol>
+<p><a href="https://mitchellh.com/writing/my-ai-adoption-journey">Mitchell Hashimoto, My AI Adoption Journey</a></p>
+<p><strong>分析</strong>：Hashimoto 最值得借鑑的是第二步和第五步。第二步是一種刻意的學習方法：用智能體重做自己已經會做的事，藉此摸清它的邊界，而不是在趕工時被動試錯。第五步把「這次智能體犯錯了」變成「以後它不會再犯」——這是把一次性的糾正沉澱成可複用的資產。第四步裡他對技能形成的處理也值得注意：他不是全面外包，而是有選擇地保留手工工作。</p>
+<h3 id="33-simon-willison讓智能體先寫測試再讓它自己動手驗證">3.3 Simon Willison：讓智能體先寫測試，再讓它自己動手驗證</h3>
+<p><strong>他是誰</strong>：Django 聯合創始人之一、Datasette 作者，長期記錄 LLM 使用經驗的博主。</p>
+<p><strong>來源</strong>：在 2026 年 3 月 Pragmatic Summit 的對談裡，他說自己每次和智能體開始一個編碼會話，都會先告訴它怎麼跑測試（他用 <code>uv run pytest</code>），然後說「use red-green TDD」（紅綠測試驅動開發），也就是先寫測試、看到測試失敗、再寫實現讓測試通過。他說自己職業生涯裡一直討厭測試先行，但讓智能體這麼做沒問題。他認為測試「現在實際上是免費的」，不再是可選項。</p>
+<p>他還讓智能體做手動測試：啟動伺服器，用 <code>curl</code> 呼叫剛寫好的 API，因為測試套件通過不代表伺服器能啟動。他為此做了 Showboat 工具，把智能體手動測試的過程和輸出整理成 Markdown 文件。</p>
+<p>關於程式碼品質，他說，智能體產出品質差的程式碼，是你自己做的選擇：如果你看到 2000 行糟糕程式碼卻選擇忽略，那是你的責任；如果你指出該重構哪裡，再反饋給智能體，最後的程式碼可能比你手寫的更好，因為你自己往往懶得做最後那一小時的重構。</p>
+<p>關於安全，他提出「致命三要素」（lethal trifecta）：模型能存取你的私有資料，暴露在惡意指令之下，又有把資訊發出去的途徑，三者同時具備就很危險。他認為最重要的防護是沙箱。他也坦言，自己經常在 Mac 上直接用跳過權限確認的模式執行 Claude，同時儘量不把不信任的倉庫裡的指令喂進去，並承認這仍然很冒險。關於測試資料，他說不會用敏感的使用者資料，而是投入做好的模擬資料。</p>
+<p>談到職業建議，他說工程師現在可以更有野心：如果一直只用兩種程式語言，現在就去用第三種，「不要去學它，直接用它寫程式碼」。他說自己過去兩週發布了三個用 Go 寫的專案，而他並不是熟練的 Go 程式設計師，但能讀懂到判斷「看起來做對了」的程度。</p>
+<p><a href="https://simonwillison.net/2026/Mar/14/pragmatic-summit/">Simon Willison, Pragmatic Summit 2026</a></p>
+<p><strong>來源</strong>：2026 年 2 月，Willison 轉述了 Margaret-Anne Storey 關於「認知債務」（cognitive debt）的文章。認知債務指的是：即使 AI 生成的程式碼本身不難理解，參與的人也可能已經失去了對程式該做什麼、意圖如何被實現、該怎麼改的把握。Willison 說自己在一些更有野心的、接近 vibe coding 的專案裡也有這種體驗：不再有清晰的心智模型，於是每個新功能都更難推理，最後失去對下一步方向做自信決定的能力。<a href="https://simonwillison.net/2026/feb/15/cognitive-debt/">Simon Willison, cognitive debt</a></p>
+<p><strong>分析</strong>：Willison 的做法可以概括為「把驗證變成智能體工作流的一部分」，而不是事後由人補上。測試先行、手動呼叫、生成測試證據文件，都是讓結果自帶證據。他對程式碼品質的說法則把責任明確放回人身上：AI 讓重構變便宜，所以放過爛程式碼不再有藉口。他的 Go 例子說明，AI 可以擴大一個人能涉足的技術領域，但前提是保留足夠的閱讀和判斷能力。</p>
+<h3 id="34-boris-cherny計畫先行共享規範檔案給智能體驗證迴路">3.4 Boris Cherny：計畫先行，共享規範檔案，給智能體驗證迴路</h3>
+<p><strong>他是誰</strong>：Anthropic 的 Claude Code 建立者。</p>
+<p><strong>來源</strong>：他在 2026 年 1 月的 X 長帖裡介紹了自己的用法。他同時在本地終端跑 5 個 Claude，在網頁上再跑 5 到 10 個。他的團隊在 git 裡共享一份 <code>CLAUDE.md</code>，全團隊每週多次貢獻；每當看到 Claude 做錯了什麼，就把它加進這個檔案，讓它下次不再犯。程式碼評審時，他經常在同事的 PR 裡讓 Claude 把某條規則加進去。</p>
+<p>大多數會話從計畫模式開始。如果目標是寫一個 PR，他會和 Claude 來回修改計畫，直到滿意，再切換到自動接受編輯的模式，Claude 通常能一次完成。他說「一個好計畫非常重要」。</p>
+<p>他用斜槓命令封裝每天重複很多次的內迴圈工作流，用子智能體處理程式碼簡化和端到端測試。他不用跳過權限確認的選項，而是預先允許已知安全的常用命令。最後他說，從 Claude Code 獲得好結果最重要的一點，大概是給 Claude 一種驗證自己工作的方法；如果有這個反饋迴路，最終結果的品質會提升 2 到 3 倍。Claude 會用瀏覽器擴充套件測試他提交到 claude.ai/code 的每一個改動。<a href="https://threadreaderapp.com/scrolly/2007179832300581177">Boris Cherny X 長帖（Thread Reader 整理）</a></p>
+<p><strong>分析</strong>：這裡要特別注意來源偏向：他是 Claude Code 的建立者，他的並行會話數量和「2 到 3 倍」都是個人經驗和說法，不是獨立測量。但他的三條做法和 Hashimoto、Willison 高度重合：計畫先行、把錯誤沉澱進規範檔案、給智能體驗證迴路。不同的人獨立說出同一組做法，可信度比任何一個人的說法更高。</p>
+<h3 id="35-armin-ronacher給智能體好用的工具對無人值守迴圈保持警惕">3.5 Armin Ronacher：給智能體好用的工具，對「無人值守迴圈」保持警惕</h3>
+<p><strong>他是誰</strong>：Flask 框架作者。</p>
+<p><strong>來源</strong>：在 2025 年 6 月的《Agentic Coding Recommendations》裡，他總結了幾條原則。工具方面：任何東西都可以是工具，指令碼、日誌檔案都算；工具要快，要能清楚告訴智能體用錯了；工具要能抵抗「LLM 混沌猴」式的誤用；工具要提供可除錯性和可觀測性。他舉例說，自己的 <code>make dev</code> 在服務已經執行時會報錯，避免智能體重複啟動；服務輸出同時寫入日誌檔案，智能體可以讀日誌診斷。程式碼風格方面：偏好簡單程式碼，偏好函式而不是類，避免繼承和過度聰明的技巧，用原生 SQL，把重要的權限檢查放在智能體看得到的地方。他總結的核心原則是簡單、穩定、可觀測和合理的並行。<a href="https://lucumr.pocoo.org/2025/6/12/agentic-coding/">Armin Ronacher, Agentic Coding Recommendations</a></p>
+<p><strong>來源</strong>：在 2026 年 6 月的《The Coming Loop》裡，他討論了「harness 層迴圈」（harness 指包裹在智能體外面、決定任務何時繼續或結束的那一層）：任務放進佇列，機器嘗試，外層的 harness 決定是否結束，如果不結束就繼續。他說自己對非常在意的程式碼，還沒有用這種方式取得多少成功，部分原因是品味，部分原因是控制——他希望在壓力下或和別人討論時，不需要先問機器就能解釋系統做什麼。他認為現在的模型傾向於寫出過於防禦、過於複雜、區域性推理的程式碼，加兜底邏輯而不是讓壞狀態不可能出現。他認為迴圈在程式碼移植、效能探索、安全掃描和研究這類場景裡已經效果很好，這些場景要麼不產生新的長期程式碼，要麼有清楚可驗證的機械轉換。他擔心的是責任被逐步移走，以及人和團隊對自己程式碼的認知依賴。<a href="https://lucumr.pocoo.org/2026/6/23/the-coming-loop/">Armin Ronacher, The Coming Loop</a></p>
+<p><strong>分析</strong>：Ronacher 代表了一種有價值的保留態度。優秀的 AI 使用者並不都追求最大化自動化。他區分了「適合放手的迴圈」和「需要人理解的程式碼」，標準是產出是否需要長期維護、是否有清楚的驗證訊號。這種區分對個人很實用：不是所有工作都值得交給無人值守的迴圈。</p>
+<h3 id="36-geoffrey-litt理解是新的瓶頸理解是為了參與">3.6 Geoffrey Litt：理解是新的瓶頸，理解是為了參與</h3>
+<p><strong>他是誰</strong>：人機互動研究者，在 Notion 工作。</p>
+<p><strong>來源</strong>：在 2026 年 7 月 AI Engineer 大會的演講文字版裡，他認為理解智能體寫的程式碼仍然重要。他區分了兩種理由。一種是「為了驗證而理解」：檢查智能體的工作對不對，這是一個通過或不通過的問題，而智能體越來越擅長自我驗證。另一種是「為了參與而理解」：一個專案是和智能體之間許多輪的迴圈，你對系統的理解，是你想出下一個改進想法的能力的一部分。如果缺少這種流暢度，你參與專案的能力就會受到實質限制。</p>
+<p>他給出三種方法。第一是解釋文件：他做了一個每天使用的 <code>/explain-diff</code> 技能，生成結構化的程式碼解釋，先講背景，再講直覺，最後按合理順序講解程式碼變更。第二是測驗：解釋文件末尾有五道關於這次變更的問題，他的規則是「在我能通過測驗之前，不會把程式碼發給別人」，評審別人的程式碼時也一樣。他說測驗是一個「速度調節器」：和 AI 合作時，迴圈很容易跑得比人的理解速度快，測驗迫使自己機械地問「我真的理解了嗎」。第三是微觀世界：讓智能體做幫助人理解系統的工具，比如可以逐步回放執行過程的偵錯程式，或者一步步完成遷移的「指揮中心」介面。他說，自己動手除錯和讓智能體除錯之間差別很大，前者才讓人在過程中形成理解。<a href="https://www.geoffreylitt.com/2026/07/02/understanding-is-the-new-bottleneck.html">Geoffrey Litt, Understanding is the new bottleneck</a></p>
+<p><strong>分析</strong>：Litt 的文章給出了一個容易被忽略的理由：理解不只是為了挑錯。即使 AI 驗證得很好，如果你不理解系統，你就提不出下一個好想法，也就失去了作為創造者的位置。他把 AI 反過來用於「幫助人理解」，而不是只用於「替人做事」，這是提升個人能力的一條直接路徑。</p>
+<h3 id="37-ethan-mollick委派是新的提示詞稀缺的是知道要什麼">3.7 Ethan Mollick：委派是新的提示詞，稀缺的是知道要什麼</h3>
+<p><strong>他是誰</strong>：沃頓商學院教授，長期寫作 AI 在工作中的應用。</p>
+<p><strong>來源</strong>：在 2026 年 1 月的《Management as AI superpower》裡，他描述了一門實驗課：讓多數沒有寫過程式碼的 EMBA 學生在四天內從零建立一個創業專案，用 Claude Code 等工具做原型。他說，按他十幾年教創業的經驗估計，這些學生幾天內達到的進度，比 AI 出現前一個學期的學生「高出一個數量級」。他認為關鍵是「告訴 AI 你要什麼」。</p>
+<p>他提出一個「智能體工作等式」：是否把任務交給 AI，取決於三個變數——人自己做要多久、AI 一次嘗試達到標準的機率、以及請求、等待和評估 AI 輸出要花的時間。他舉例說，一個你自己做一小時的任務，如果檢查 AI 的答案要三十分鐘，那只有在 AI 成功機率很高時才值得交給它。</p>
+<p>他認為有三件事能讓委派更劃算：給更好的指令、更擅長評估和反饋、更容易判斷 AI 在某類任務上的好壞。這三件事都受益於領域專長。他列出好的委派文件通常包含的內容：要完成什麼、為什麼；委派權限的邊界在哪裡；「完成」是什麼樣；需要哪些具體產出；需要哪些中間產出來跟進進度；在告訴你完成之前應該檢查什麼。他的結論是：「現在『人才』豐富而便宜。稀缺的是知道要什麼。」<a href="https://www.oneusefulthing.org/p/management-as-ai-superpower">Ethan Mollick, Management as AI superpower</a></p>
+<p><strong>分析</strong>：Mollick 把 AI 使用能力翻譯成了管理能力：定義目標、劃定邊界、說清完成標準、設計驗收方式。這對非程式設計師同樣適用。「智能體工作等式」也解釋了 METR 早期研究裡的變慢：如果評估成本高、成功機率低，交給 AI 就會更慢。</p>
+<h3 id="38-teresa-torres給-ai-分層的記憶自己做主筆">3.8 Teresa Torres：給 AI 分層的記憶，自己做主筆</h3>
+<p><strong>她是誰</strong>：《Continuous Discovery Habits》作者，產品發現領域的教練。她在文章裡聲明，沒有因為這個系列從 Anthropic 獲得報酬。</p>
+<p><strong>來源</strong>：在 2025 年 11 月的文章裡，她說自己以前花很多時間讓 ChatGPT 或 Claude 批評自己的作品，得到的卻是泛泛的反饋。後來她學會了「給 Claude Code 一個記憶」，用本地檔案儲存目標客戶、價值主張、產品、寫作指南和寫作樣本，讓 Claude 在不同會話之間都能讀到這些上下文。</p>
+<p>她把記憶分成三層。第一層是全域偏好，例如「開始任何工作前先給我一個計畫審閱」「給我直接的反饋」「一次只問一個澄清問題」。第二層是專案級指令，例如在寫作工作區裡寫明「我是主筆，Claude 是我的思考夥伴和編輯」，多輪審閱按內容、結構、準確性、錯別字的順序進行。第三層是按需載入的參考上下文：不要把所有東西都塞進全域或專案檔案，而是拆成小的參考檔案，只在需要時載入，因為上下文塞得太滿會降低輸出品質。<a href="https://www.producttalk.org/give-claude-code-a-memory/">Teresa Torres, Give Claude Code a Memory</a></p>
+<p><strong>分析</strong>：Torres 是本文中唯一的非程式設計師樣本，說明「把上下文沉澱成檔案」不只是程式設計師的做法。她明確寫下「我是主筆」，這是在角色層面劃清了人和 AI 的分工：AI 負責批評、研究和打磨，人負責觀點和最終文字。</p>
+<hr>
+<h2 id="四優秀使用者和隨手用-ai-的人差在哪裡">四、優秀使用者和隨手用 AI 的人，差在哪裡</h2>
+<p>把上面八個人的做法放在一起，可以看到五條反覆出現的差異。這一節是<strong>分析</strong>，是我對這些來源的歸納。</p>
+<table>
+	<thead>
+			<tr>
+					<th>維度</th>
+					<th>隨手使用</th>
+					<th>優秀使用者</th>
+					<th>對應來源</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>問題定義</td>
+					<td>一句話丟給 AI，看它給什麼</td>
+					<td>先寫規格或計畫，說清目標和完成標準</td>
+					<td>Karpathy、Cherny、Mollick、Torres</td>
+			</tr>
+			<tr>
+					<td>上下文</td>
+					<td>每次對話重新解釋</td>
+					<td>把偏好、規範、領域知識沉澱成檔案</td>
+					<td>Hashimoto、Cherny、Torres、Karpathy（LLM Wiki）</td>
+			</tr>
+			<tr>
+					<td>驗證</td>
+					<td>看一眼覺得對就接受</td>
+					<td>讓智能體先寫測試、自己跑起來驗證、留下證據</td>
+					<td>Willison、Hashimoto、Cherny</td>
+			</tr>
+			<tr>
+					<td>錯誤處理</td>
+					<td>糾正這一次</td>
+					<td>把錯誤寫進規範檔案或工具，讓它不再發生</td>
+					<td>Hashimoto、Cherny</td>
+			</tr>
+			<tr>
+					<td>理解</td>
+					<td>產出就結束</td>
+					<td>追問解釋、做測驗、保留手工工作</td>
+					<td>Litt、Hashimoto、Anthropic 研究</td>
+			</tr>
+	</tbody>
+</table>
+<p>這五條背後有一個共同結構：<strong>優秀使用者把「和 AI 協作」本身當成一個需要設計的系統。</strong> 他們投入時間建設的不是某一次提示詞，而是一套會複利的東西：規範檔案、驗證工具、上下文庫、知識庫。每一次錯誤都讓這套系統更好一點。</p>
+<p>另一個共同點是<strong>他們都保留了一塊不外包的區域</strong>。Hashimoto 讓智能體在背景執行時，自己做「我真正喜歡的深度工作」；Ronacher 堅持能不靠機器解釋自己在意的程式碼；Litt 給自己設了測驗門檻；Torres 寫明自己是主筆。外包的邊界不是由 AI 能做什麼決定的，而是由「這件事是否關係到我的理解和判斷」決定的。</p>
+<hr>
+<h2 id="五ai-時代個人能力與自身價值的構成分析">五、AI 時代，個人能力與自身價值的構成（分析）</h2>
+<p>結合研究和人物實踐，我把「用 AI 提升個人能力與自身價值」拆成五個組成部分。</p>
+<p><strong>1. 判斷：知道什麼值得做。</strong> Karpathy 說人要知道什麼值得構建、哪個問題重要。Mollick 說稀缺的是知道要什麼。AI 能執行幾乎任何被清楚描述的任務，但它不會替你決定哪個任務重要。</p>
+<p><strong>2. 表達：把問題說清楚。</strong> 規格、計畫、委派文件，本質上是把你腦子裡的標準變成 AI 能執行的文字。這項能力越強，AI 一次成功的機率越高，評估成本越低。</p>
+<p><strong>3. 驗證：知道結果對不對。</strong> 這包括給智能體可執行的檢查（測試、執行、截圖），也包括你自己的審查。Karpathy 的 MenuGen 例子說明，有些錯誤測試發現不了，因為程式碼按錯誤的業務假設寫對了。</p>
+<p><strong>4. 理解：掌握系統為什麼這樣。</strong> Litt 和 Karpathy 都強調理解。理解決定你能不能提出下一步、能不能在出問題時定位原因、能不能對別人解釋你交付的東西。</p>
+<p><strong>5. 系統化：讓經驗複利。</strong> 規範檔案、驗證工具、上下文庫、個人知識庫，都是把一次經驗變成長期資產的方式。這部分是 AI 時代新增的個人基礎設施。</p>
+<p><strong>與上一篇職業路徑文章的關聯</strong>：上一篇討論大資料、業務可觀測性和監控時，結論是 AI 最先接手重複執行，人留下四類判斷：語義與建模、信任與契約、可靠性與錯誤預算、業務影響。這四類判斷，是上面第 1、3、4 項在資料領域裡的具體形態。例如，一條 SQL 語法正確但口徑錯誤，就是「驗證」和「理解」的問題；一個智能體用電子郵件去匹配兩個帳號，就是「語義」的問題。</p>
+<hr>
+<h2 id="六開發者可以落地的做法建議">六、開發者可以落地的做法（建議）</h2>
+<p>以下是<strong>建議</strong>，根據上面的來源整理，按從易到難排列。</p>
+<h3 id="61-從一個能驗證的任務開始">6.1 從一個能驗證的任務開始</h3>
+<p>選一個你已經熟悉、結果容易檢查的任務，例如給現有模組加一個小功能。讓智能體先寫測試，看到測試失敗，再寫實現。完成後讓它啟動程式，用命令或瀏覽器實際呼叫一遍。這是 Willison 的紅綠測試驅動開發和手動驗證的組合，也是 Hashimoto 和 Cherny 說的「給智能體驗證自己工作的方法」。</p>
+<h3 id="62-復現你自己做過的工作">6.2 復現你自己做過的工作</h3>
+<p>參考 Hashimoto 的第二步：挑一個你最近手工完成的提交，讓智能體在看不到你的解法的情況下重做一遍，比較兩者的差異。差異會告訴你三件事：智能體在哪類任務上可靠，它常犯什麼錯，你需要給它什麼上下文。這種練習不追求產出，追求摸清邊界。</p>
+<h3 id="63-建一個錯誤日誌式的規範檔案">6.3 建一個「錯誤日誌」式的規範檔案</h3>
+<p>在專案裡維護 <code>AGENTS.md</code> 或 <code>CLAUDE.md</code>。每當智能體犯了一個會重複的錯，就加一條規則。Hashimoto 說 Ghostty 的這個檔案每一行都對應一次錯誤行為；Cherny 的團隊每週多次往共享檔案裡加內容。規則要短、具體，只寫和當前專案有關的內容。Torres 提醒，上下文塞得太滿會降低品質。</p>
+<h3 id="64-計畫先行執行在後">6.4 計畫先行，執行在後</h3>
+<p>對稍大的任務，先讓智能體出計畫，你來改計畫，滿意後再讓它執行。Cherny 說好計畫非常重要；Hashimoto 把規劃和執行拆成兩個會話；Karpathy 強調和智能體一起設計詳細規格。計畫階段是你行使判斷的地方，執行階段是 AI 發揮速度的地方。</p>
+<h3 id="65-用-ai-學習而不只用-ai-產出">6.5 用 AI 學習，而不只用 AI 產出</h3>
+<p>對應 Anthropic 研究裡的高分模式：生成程式碼之後，追問「為什麼這樣寫」「這裡有哪些替代方案」「這個庫的設計意圖是什麼」。也可以用 Litt 的方法，讓智能體為一次變更生成解釋文件，並附上幾道測驗題，自己答一遍。如果答不上來，就先不要合併。</p>
+<h3 id="66-保留一塊手工工作">6.6 保留一塊手工工作</h3>
+<p>有意識地選擇一些任務自己做，尤其是你想保持或建立理解的領域。Hashimoto 把背景執行的智能體和自己的深度工作分開；他提到，這可以部分抵消技能形成方面的擔憂。Anthropic 研究提示，初級開發者在學習新東西時，完全交給 AI 的模式和較低的掌握程度相關。</p>
+<h3 id="67-把用掉的時間換成理解">6.7 把用掉的時間換成理解</h3>
+<p>如果你用 AI 節省了時間，至少拿出一部分去理解 AI 做了什麼：讀關鍵改動、問解釋、畫系統結構、整理進個人知識庫。Karpathy 的 LLM Wiki 是一個例子：讓智能體維護知識庫，人負責選資料和提問題。</p>
+<h3 id="68-用下班前的時間做調研和分診">6.8 用下班前的時間做調研和分診</h3>
+<p>參考 Hashimoto 的第三步：在一天結束前啟動智能體做調研、整理 issue、嘗試模糊想法，第二天早上從它的報告開始。他把智能體定位為「熱啟動」，而不是替代自己的判斷。</p>
+<h3 id="一個可以參考的日常迴圈建議">一個可以參考的日常迴圈（建議）</h3>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>1. Plan:   write a short spec (goal, constraints, done criteria, checks)
+</span></span><span style="display:flex;"><span>2. Run:    let the agent implement with test-first development
+</span></span><span style="display:flex;"><span>3. Verify: run tests, start the service, exercise it manually, keep evidence
+</span></span><span style="display:flex;"><span>4. Learn:  ask the agent to explain the change; answer your own quiz
+</span></span><span style="display:flex;"><span>5. Record: add recurring mistakes to AGENTS.md / CLAUDE.md
+</span></span></code></pre></div><hr>
+<h2 id="七邊界與失敗模式">七、邊界與失敗模式</h2>
+<p><strong>1. 過度依賴與技能退化。</strong> Anthropic 的隨機對照試驗顯示，用 AI 學習新庫的一組測驗分數低 17%，差距最大的是除錯。研究樣本小，而且只測了任務後不久的理解，作者也說不能確定短期測驗表現能否預測長期技能發展。但它至少提示：在學習新東西時，完全交給 AI 有代價。</p>
+<p><strong>2. 未經驗證的輸出。</strong> DORA 2025 調查中，30% 的受訪者對 AI 程式碼只是「有一點」或「完全不」信任，同時超過 80% 表示 AI 提升了生產力。兩者並存說明，有用和可信是兩回事。看起來合理的輸出可能在業務語義上是錯的，MenuGen 的電子郵件匹配就是例子。</p>
+<p><strong>3. 認知債務。</strong> 程式碼可能沒問題，但你對系統的理解丟了。Willison 描述自己在一些專案裡失去了心智模型，導致無法自信決定下一步。Ronacher 擔心程式碼庫變成只有機器能診斷的「生物體」。</p>
+<p><strong>4. 高估自己的提速。</strong> METR 早期 2025 年的研究裡，開發人事前預計 AI 讓他們快 24%，實際慢了 19%。雖然 METR 說這個結果已經過時，但「主觀感受不等於實際效果」這一點仍然值得記住：用可核對的結果評估 AI 的幫助。</p>
+<p><strong>5. 敏感資料與提示注入。</strong> 智能體能讀檔案、執行命令、存取網路，就可能被外部內容裡的惡意指令操縱。Willison 的「致命三要素」給出了判斷框架：私有資料、不可信指令、外發通道三者同時存在時風險最高。他的建議包括沙箱、不把不信任的來源餵給智能體、用模擬資料代替敏感使用者資料。Ronacher 在 2025 年提到自己關閉權限檢查，但建議把開發環境放進容器來管理風險；Cherny 則不用跳過權限的選項，而是預先允許已知安全的命令。這些做法並不一致，個人需要根據自己環境和資料的敏感程度選擇。</p>
+<p><strong>6. 注意力被切碎。</strong> Hashimoto 建議關掉智能體的桌面通知，由人決定什麼時候檢視。Willison 說同時推進三四個專案、不斷切換，兩個小時就精疲力盡。並行不等於高效，切換本身有成本。</p>
+<p><strong>7. 來源偏向。</strong> 本文引用的優秀使用者多數是知名開源作者或 AI 公司員工，他們公開分享的是自己的成功經驗，帶有倖存者偏差。Boris Cherny 是 Claude Code 的建立者，Litt 在 Notion 工作並在文中聲明有偏向，Anthropic 的研究由 AI 公司發表。他們的做法值得參考，但不是對照實驗的結論。</p>
+<hr>
+<h2 id="八本文不宣稱什麼">八、本文不宣稱什麼</h2>
+<ol>
+<li><strong>不宣稱存在公認的「優秀 AI 使用者」排名。</strong> 本文選擇的八個人，標準是本人公開發布過具體的工作方法。</li>
+<li><strong>不提供 AI 提效的統一數字。</strong> 文中的數字都來自具體研究或個人說法，已註明是實驗、問卷還是個人經驗。</li>
+<li><strong>不把個人經驗當成因果結論。</strong> Anthropic 研究的互動模式分析本身也說明沒有建立因果關係。</li>
+<li><strong>不推薦具體的 AI 產品或訂閱方案。</strong> 工具變化很快，本文關注的是用法。</li>
+<li><strong>沒有覆蓋非技術崗位的系統樣本。</strong> 除 Teresa Torres 外，其餘人物都以軟體開發為主。</li>
+</ol>
+<p>如果只帶走一件事：AI 讓執行變便宜之後，提升個人能力和自身價值的辦法，不是把更多事情交給 AI，而是把 AI 用在執行上，把省下的力氣用在判斷、驗證、理解和把經驗沉澱成系統上。</p>
+<hr>
+<h2 id="參考">參考</h2>
+<ol>
+<li>Andrej Karpathy，Sequoia Ascent 2026 summary（2026-04-30；文中說明總結由 LLM 根據轉錄整理，作者已閱讀）：https://karpathy.bearblog.dev/sequoia-ascent-2026/</li>
+<li>Andrej Karpathy，Sequoia Ascent 2026 對談影片：https://www.youtube.com/watch?v=96jN2OCOfLs</li>
+<li>Andrej Karpathy，LLM Wiki（GitHub gist，2026-04）：https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f</li>
+<li>Mitchell Hashimoto，My AI Adoption Journey（2026-02-05）：https://mitchellh.com/writing/my-ai-adoption-journey</li>
+<li>Simon Willison，My fireside chat about agentic engineering at the Pragmatic Summit（2026-03-14）：https://simonwillison.net/2026/Mar/14/pragmatic-summit/</li>
+<li>Simon Willison，How Generative and Agentic AI Shift Concern from Technical Debt to Cognitive Debt（2026-02-15）：https://simonwillison.net/2026/feb/15/cognitive-debt/</li>
+<li>Simon Willison，Red/green TDD - Agentic Engineering Patterns：https://simonwillison.net/guides/agentic-engineering-patterns/red-green-tdd/</li>
+<li>Simon Willison，AI should help us produce better code - Agentic Engineering Patterns：https://simonwillison.net/guides/agentic-engineering-patterns/better-code/</li>
+<li>Boris Cherny，How I use Claude Code（X 長帖，2026-01-02，Thread Reader 整理）：https://threadreaderapp.com/scrolly/2007179832300581177</li>
+<li>Armin Ronacher，Agentic Coding Recommendations（2025-06-12）：https://lucumr.pocoo.org/2025/6/12/agentic-coding/</li>
+<li>Armin Ronacher，The Coming Loop（2026-06-23）：https://lucumr.pocoo.org/2026/6/23/the-coming-loop/</li>
+<li>Geoffrey Litt，Understanding is the new bottleneck（2026-07）：https://www.geoffreylitt.com/2026/07/02/understanding-is-the-new-bottleneck.html</li>
+<li>Ethan Mollick，Management as AI superpower（2026-01-27）：https://www.oneusefulthing.org/p/management-as-ai-superpower</li>
+<li>Teresa Torres，Stop Repeating Yourself: Give Claude Code a Memory（2025-11-05）：https://www.producttalk.org/give-claude-code-a-memory/</li>
+<li>Anthropic，How AI assistance impacts the formation of coding skills（2026-01-29）：https://www.anthropic.com/research/AI-assistance-coding-skills</li>
+<li>Shen &amp; Tamkin，How AI Impacts Skill Formation（arXiv 2601.20245）：https://arxiv.org/abs/2601.20245</li>
+<li>METR，Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity（2025-07-10）：https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/</li>
+<li>METR，We are Changing our Developer Productivity Experiment Design（2026-02-24）：https://metr.org/blog/2026-02-24-uplift-update/</li>
+<li>Harvard Business School AI Institute，Navigating the Jagged Technological Frontier（2023-09-21）：https://aiinstitute.hbs.edu/navigating-the-jagged-technological-frontier/</li>
+<li>Microsoft Research，The Impact of Generative AI on Critical Thinking（CHI 2025）：https://www.microsoft.com/en-us/research/publication/the-impact-of-generative-ai-on-critical-thinking-self-reported-reductions-in-cognitive-effort-and-confidence-effects-from-a-survey-of-knowledge-workers/</li>
+<li>Google，How are developers using AI? Inside our 2025 DORA report（2025-09-23）：https://blog.google/innovation-and-ai/technology/developers-tools/dora-report-2025/</li>
+</ol>
+<h2 id="資料不足">資料不足</h2>
+<ul>
+<li><strong>Karpathy 的博文總結是 AI 整理的。</strong> 他說明自己讀過，認為沒有明顯錯誤；關鍵表述另有影片可對照。</li>
+<li><strong>Boris Cherny 的長帖來自第三方整理頁面（Thread Reader）。</strong> 未直接核對 X 原文。</li>
+<li><strong>優秀使用者以軟體開發者為主。</strong> 非技術崗位只有 Teresa Torres 一個樣本。</li>
+<li><strong>研究的時間跨度大。</strong> 哈佛/BCG 研究是 2023 年，METR 早期研究是 2025 年初，模型能力變化快，數字不宜直接外推。</li>
+<li><strong>沒有關於「個人價值」的直接量化研究。</strong> 文中對個人價值的拆解是分析，不是來源結論。</li>
+</ul>
+]]></content:encoded></item><item><title>答案沒有錯，為什麼系統還是失敗？場景才是專家的考題</title><link>https://d94807974-commits.github.io/posts/context-expertise-data-software-engineering/</link><pubDate>Wed, 18 Nov 2026 10:39:00 +0800</pubDate><guid>https://d94807974-commits.github.io/posts/context-expertise-data-software-engineering/</guid><description>從 Spark 資料偏斜、串流遲到事件與 Shopify 模組化單體，討論專家如何辨認答案成立的條件，並讓經驗成為可檢驗、可更新的判斷，而不是權威。</description><content:encoded><![CDATA[<blockquote>
+  <p>📊 <strong>圖解版</strong>：<a href="/visual/context-expertise-data-software-engineering.html">答案沒有錯，為什麼系統還是失敗？場景才是專家的考題</a>（單頁 HTML，由 answer-me-with-html 產生）</p>
+
+</blockquote><div class="viewpoint" role="note">
+  <p class="viewpoint-title">核心觀點</p>
+  <p>專家的價值，不只是知道更多答案，而是辨認答案成立的條件，並找出哪項條件一變，原本的最佳解就會失效。場景不是拒絕通用原理的藉口，而是把原理轉成可驗證決策所需的證據。</p>
+</div><p><em>下文兩個資料情境為原創複合示例，非真實事故或親身經歷；Shopify 案例則依官方工程文章說明。</em></p>
+<p>晨間報表快到交付期限，Spark 作業卻卡在少數幾個任務。資料總量與平日相近，多數執行器已經閒下來，擴大叢集的提議仍很有吸引力：這是最容易解釋，也最像立即採取行動的方案。</p>
+<p>可是，若剩下的工作集中在一個尚未被有效拆分的分割區，增加執行器，究竟是在增加運算能力，還是在增加等待那個分割區的人？</p>
+<p>我們討論「場景對專家最重要」，不是要把每個問題都回答成「看情況」，而是要分辨：哪些資訊只讓討論更熱鬧，哪些資訊真的會讓我們改變方案。</p>
+<p><em>資料查核：2026-11-18，Asia/Singapore。技術依據採指定版本文件或具日期的官方文章；本文沒有執行效能測試。</em></p>
+<h2 id="一同樣多的資料可能是完全不同的工作">一、同樣多的資料，可能是完全不同的工作</h2>
+<p>先把開場補完整。這份報表要將交易明細，按商家識別碼與一份大型特徵表做關聯。特徵表在所選快照中，每個商家只有一筆；今天的交易卻大量集中到少數商家。</p>
+<p>這個限制很重要：若關聯表同一鍵也有多筆，我們可能面對的是配對筆數膨脹，不只是分配不均。還沒確認鍵的意義與唯一性，就直接套資料偏斜的解法，可能只是更快地算出不該出現的結果。</p>
+<p>假設查核後確認關聯語意沒有錯，才來看效能。總輸入量相近，只代表總量這個維度相近。相同關聯鍵的資料集中，可能形成特別大的 shuffle 分割區，讓作業尾端受少數慢任務限制。平均任務時間、平均 CPU 使用率，都可能掩蓋這個分布。</p>
+<p>Spark 4.0.1 文件說明，自適應查詢執行（AQE）會利用執行期間統計調整計畫；對支援的 sort-merge join 偏斜處理，則可拆分偏斜分割區，並在需要時複製另一側資料。這項處理須同時啟用 AQE 與偏斜關聯選項，也不是對所有運算、所有資料分布都能自動奏效的保證。<a href="https://spark.apache.org/docs/4.0.1/sql-performance-tuning.html">1</a></p>
+<p>因此，我們先需要的不是一個神奇的分割區數字，而是實際執行計畫、分割區大小與任務耗時的分布。最慢任務是否也讀了特別多資料？是否有磁碟溢寫？偏斜處理有沒有觸發？如果大多數任務同時在等輸入，瓶頸又可能不在熱鍵。</p>
+<p>接下來的選擇才有意義。若計畫符合條件，可以驗證 AQE 的拆分效果；若關聯一側經過正確篩選後足夠小，可以評估廣播關聯。但把一張表廣播到各工作節點之前，仍要確認實際大小與資源承受能力，不能只看它在磁碟上壓縮後有多小。官方文件也明說，關聯提示不保證一定採用指定策略。<a href="https://spark.apache.org/docs/4.0.1/sql-performance-tuning.html">1</a></p>
+<p>更危險的「優化」，是直接排除最難處理的商家，讓報表準時完成。若這些資料本來就屬於交付範圍，我們改變的不是效能，而是報表定義。這個決定不能藏在一段過濾條件裡。</p>
+<p>低成本的下一步，是用保留熱鍵分布的代表性資料，對照原計畫與候選計畫，核對結果，再看尾端任務與完整作業時間。均勻抽樣並不保證能保留熱鍵；若稀釋了熱鍵，測試就可能把真正的問題抽掉。</p>
+<p>同一項調整，也不一定適用另一條排程。晨間硬截止的報表，與可以慢些完成、但要節省總資源的歷史重算，對額外複製、網路傳輸與平行度的容忍度可能不同。專業不是選出永遠最快的引擎，而是先說清楚，我們在什麼限制下最佳化什麼。</p>
+<h2 id="二把遲到資料丟掉系統更快數字卻可能更不對">二、把遲到資料丟掉，系統更快，數字卻可能更不對</h2>
+<p>第二個原創情境來自同一批交易事件。營運希望儀表板盡早反映趨勢，容許後續修正；財務需求則設定為：到約定截止點形成可稽核版本，之後的更正要保留調整軌跡，而不是悄悄覆寫已確認的結果。</p>
+<p>這是示例中的兩種業務要求，不是所有儀表板與財務系統的通則。它們刻意揭示一個衝突：同一個「正確金額」，可能分別指「目前已知的最佳估計」與「依約定程序確認的結算版本」。</p>
+<p>事件發生時間，不等於資料進入處理系統的時間。裝置離線、傳輸延遲或上游補送，都可能讓較早發生的交易比較晚抵達。若我們只按收到時間歸類，計算也許一致，卻未必回答業務原先問的問題。</p>
+<p>Apache Beam 以事件時間視窗、watermark 與觸發機制處理這類問題。事件時間是資料元素上的時間戳記；processing time（處理時間）是管線各階段處理該元素時的系統時鐘，兩者不是同一回事。watermark 表達事件時間進度與完整性的判斷：對非啟發式來源，它可提供不會再見到更早事件時間資料的嚴格保證；對啟發式估計而言，越過視窗終點並不是「現實中不會再有舊事件」的證明。允許遲到的範圍、何時輸出，以及是否累積先前資料，是不同的選擇。<a href="https://beam.apache.org/documentation/basics/">2</a><a href="https://beam.apache.org/releases/javadoc/2.61.0/org/apache/beam/sdk/transforms/windowing/AfterWatermark.html">3</a></p>
+<p>允許遲到也不是「收到每筆資料後再等一段固定時間」，也不是一段 processing time 倒數。在這個模型裡，遲到由系統維護的 watermark 判定；只改一個看似以時間為單位的設定，並不代表就實現了業務要求的等待期限。<a href="https://beam.apache.org/releases/javadoc/2.61.0/org/apache/beam/sdk/transforms/windowing/Window.html">4</a></p>
+<p>若我們為了讓數字盡早固定，把遲到事件排除，儀表板可能變穩定，卻失去它宣稱涵蓋的交易。反過來，無限延長等待也不能保證終有一天收齊，更會增加狀態保存與維護負擔。</p>
+<p>還有一種更隱蔽的錯誤：上游每次輸出修正後的累積總額，下游卻把每次輸出都當成新增加的金額。兩邊單獨看都在正常處理資料，合起來卻重複計算。Beam 2.61.0 的視窗 API 明確區分累積與丟棄已觸發資料的模式；輸出代表什麼，仍須由寫入端與讀取端共同約定。<a href="https://beam.apache.org/releases/javadoc/2.61.0/org/apache/beam/sdk/transforms/windowing/Window.html">4</a></p>
+<p>所以，專家不能只替團隊填一個遲到容忍值。必須先問：事件時間由誰產生，錯誤的時間戳記如何辨識？晚到的交易要修正歷史視窗，還是進入調整流程？哪些使用者已依先前數字作決定？錯誤可以重算，還是已觸發不可輕易撤回的付款？</p>
+<p>這些答案需要資料產生者、營運、財務與工程共同確認。引擎能執行規則，不能替組織決定何時可以把一個估計值當成承諾。財務的截止點也不等於引擎的 watermark，兩者不能因為都與時間有關就混為一談。</p>
+<p>最小驗證不必先重建整條資料管線。我們可以準備一組已知應得結果的事件，刻意改變抵達順序，讓部分事件在允許範圍內或之外抵達，再核對儀表板修正與結算調整是否符合約定。超出視窗保留範圍的資料，也要有明確處置，不能誤以為串流引擎會永久替我們等候。<a href="https://beam.apache.org/releases/javadoc/2.61.0/org/apache/beam/sdk/transforms/windowing/Window.html">4</a></p>
+<p>在營運趨勢場景裡有用的「持續更新」，到了已確認的結算版本，可能變成破壞可追查性的覆寫；為結算設計的保守等待，放到即時觀察又可能失去決策價值。錯的不一定是技術，而是把一種正確性的定義搬到了另一種用途。</p>
+<h2 id="三shopify-的選擇需要邊界不一定需要更多部署單位">三、Shopify 的選擇：需要邊界，不一定需要更多部署單位</h2>
+<p>軟體架構也有同樣的誤搬。看到大型程式庫難以修改，我們很容易把問題命名為「單體太大」，接著把微服務當成答案。</p>
+<p>Shopify 的 Kirsten Westeinde 在 2019 年官方工程文章中，描述核心 Rails 系統的耦合、測試與新人理解負擔。團隊先調查開發者的痛點，選擇往模組化單體演進：保留單一應用的方向，同時建立業務領域邊界，而不是增加部署單位。<a href="https://shopify.engineering/deconstructing-monolith-designing-software-maximizes-developer-productivity">5</a></p>
+<p>文章記錄的工作包括按訂單、出貨與帳務等業務概念重組程式，為元件界定介面與資料歸屬，並使用文中所稱的 Wedge 等工具追蹤跨邊界依賴。當時並未完成整個程式庫的依賴隔離，進一步以程式強制邊界也仍在研究規劃，不是已經一次解決的成果。<a href="https://shopify.engineering/deconstructing-monolith-designing-software-maximizes-developer-productivity">5</a></p>
+<p>這個案例不證明單體勝過微服務。它更有價值的地方，是把兩個常被綁在一起的問題拆開：我們需要更清楚的模組邊界，是否也需要獨立部署與執行？</p>
+<p>若主要痛點是找不到依賴、改動影響難以理解，拆成網路服務可能只是把原有耦合搬到網路上，另外增加介面版本與部署協調。Shopify 當時也明確討論了這些代價。<a href="https://shopify.engineering/deconstructing-monolith-designing-software-maximizes-developer-productivity">5</a> 反過來，若某項工作確實需要獨立擴展、不同發布節奏或較強的執行隔離，僅整理目錄與介面也不會自動滿足要求。</p>
+<p>但「拆開就隔離」仍然太快。同用一個資料庫、共享容量，或必須同步發布的服務，未必真能形成我們期待的故障域。部署單位是設計工具，不是隔離效果的證書。</p>
+<p>這時更能改變決策的問題是：最近難以完成的變更，到底卡在理解程式、協調發布，還是資源互相干擾？誰有權修改共享資料，誰能拒絕破壞契約的變更？如果組織仍要求所有團隊一起核准，技術拆分是否真的換來自主性？</p>
+<p>我們可以先挑一條真實依賴，試著在原應用內建立介面並限制直接存取，觀察問題是否已明顯縮小，再判斷是否值得承擔跨程序成本。這是本文提出的可逆驗證，不是 Shopify 原文保證有效的遷移路線。</p>
+<p>專家的經驗應幫我們縮小要測試的假設，不是讓一家公司在某個成長階段的選擇，變成所有團隊必經的成熟階梯。</p>
+<h2 id="四把以前做過改成哪些前提仍然成立">四、把「以前做過」改成「哪些前提仍然成立」</h2>
+<p>前面三個故事，分別改變了資料分布、時間與正確性，以及程式和組織的邊界。它們不是三句「視情況而定」，而是三種可以查證的因果關係：工作是否集中、結果何時被視為定案、拆分究竟消除了什麼耦合。</p>
+<p>經驗有價值，是因為它讓我們較快提出這些問題。經驗變成偏見，則是在記憶裡只剩方案，當年那些讓方案成立的條件已經消失。</p>
+<p>因此，架構評審不應只有「誰做過最大規模」的競賽。新人可能沒有同等經驗，卻知道資料源最近更換了識別碼、財務不再允許覆寫，或部署權限根本沒有分出去。若只有資深者能定義哪些問題值得問，組織就可能把最接近場景變化的人排除在判斷之外。</p>
+<p>我們不必為此寫一份永遠更新不完的背景文件。每項重要決策，可以只留下幾行會改變答案的前提。例如：廣播策略依賴篩選後資料仍可被各節點承受；營運數字允許修正，但結算版本另有調整規則；保留單一部署，是因為目前沒有必須獨立發布的需求。</p>
+<p>前提的選擇本身也需要節制。我們不必先理解全部業務才准許修改一行程式。若某項未知不會改變方案、驗證或失敗後的處置，就不應成為評審的門檻。相反地，即使只是一個欄位的定義，只要它決定交易是否被計入，就值得讓有權確認的人明確回答。</p>
+<p>再為每項前提接上一個可觀察來源與重議條件：執行計畫或資料分布、資料契約與範例、依賴與發布紀錄。把它放在對應設定、測試或決策紀錄旁邊，比另寫一篇沒人知道何時過期的長文更容易維護。這是本文的工作建議，不是一套已驗證的通用流程。</p>
+<p>可維護的場景，不是把所有背景存起來，而是讓下一位修改者知道：什麼訊號出現時，不該照抄這個答案。</p>
+<h2 id="五專家也要知道什麼時候不能給答案">五、專家也要知道，什麼時候不能給答案</h2>
+<p>若我們只有資料總量，沒有分布與執行計畫，就不該保證加多少資源能準時；若沒有人願意定義遲到交易的歸屬，就不該宣稱某個參數保證業務正確。</p>
+<p>拒絕這類保證，不應變成高深莫測的拖延。我們仍可以給出候選解釋、需要的最少證據，以及最便宜的反例測試。專業的暫停，是把不確定性變成下一步，而不是要求別人先交出一個完美世界。</p>
+<p>這也不表示每次都要重新發明。資源有限、跨程序呼叫可能失敗、重複輸出必須有一致的解讀，這些原理仍能遷移。場景決定我們如何滿足它們，不會把它們取消。敏感資料的存取控制，更不能因為測試很急或團隊很小就被略過。</p>
+<p>AI 可以協助列出方案的反例、比對文件與設定、檢查哪些假設還沒有證據。但它不知道未提供的私有業務規則，也不能因為生成了一份完整建議，就視為已辨認所有限制。比較有用的問法不是只請它選技術，而是請它指出：哪項未知一旦答案不同，就會推翻目前建議；我們再用真實資料與負責人的確認去核對。</p>
+<h2 id="結語我們是在遷移知識還是在複製信心">結語：我們是在遷移知識，還是在複製信心？</h2>
+<p>把成功方案帶到新地方，是工程工作的重要能力。但真正值得遷移的，不只是設定、框架與架構圖，還包括判斷依據、失效條件，以及如何發現自己判斷錯了。</p>
+<p>專家不是只懂業務，也不是只懂原理；我們需要用原理辨認限制，再用場景決定哪些代價值得承擔。權威若能讓假設更容易被質疑，經驗才會成為團隊資產，而不是後來者不敢碰的答案。</p>
+<p>下一次有人說「以前就是這樣解決的」，我們可以先問：<strong>如果今天只能驗證一項前提，哪一項一旦不成立，就足以讓我們撤回這個最有把握的方案？</strong></p>
+<h2 id="參考與證據範圍">參考與證據範圍</h2>
+<ol>
+<li><a href="https://spark.apache.org/docs/4.0.1/sql-performance-tuning.html">Apache Spark 4.0.1：Performance Tuning</a>。統計資訊、關聯策略、AQE 與偏斜關聯處理。本文刻意固定文件版本，不把能力套用至所有舊版本，也沒有實跑候選方案。</li>
+<li><a href="https://beam.apache.org/documentation/basics/">Apache Beam：Basics of the Beam model</a>。事件時間、watermark、視窗與觸發的模型說明；屬查核日可讀的持續更新文件，不代表所有來源的 watermark 都只有相同保證。</li>
+<li><a href="https://beam.apache.org/releases/javadoc/2.61.0/org/apache/beam/sdk/transforms/windowing/AfterWatermark.html">Apache Beam Java SDK 2.61.0：AfterWatermark</a>。區分非啟發式來源的嚴格保證與啟發式來源的估計；本文沒有把所有 watermark 都說成不可靠。</li>
+<li><a href="https://beam.apache.org/releases/javadoc/2.61.0/org/apache/beam/sdk/transforms/windowing/Window.html">Apache Beam Java SDK 2.61.0：Window</a>。固定版本核對允許遲到、狀態保留與累積／丟棄已觸發資料的語意；不把 API 直接等同任何寫入端的更新或財務調整能力。</li>
+<li><a href="https://shopify.engineering/deconstructing-monolith-designing-software-maximizes-developer-productivity">Kirsten Westeinde，Shopify，2019：Deconstructing the Monolith</a>。真實工程案例，包含痛點調查、模組化單體取捨及邊界演進。文章是當時團隊的公開敘述，不代表其目前全部架構，也不能推出普遍效能優勢。</li>
+</ol>
+]]></content:encoded></item><item><title>誰替沒有發生的事故買單？從《上游思維》反思工程文化</title><link>https://d94807974-commits.github.io/posts/upstream-thinking-engineering-culture/</link><pubDate>Tue, 17 Nov 2026 19:13:00 +0800</pubDate><guid>https://d94807974-commits.github.io/posts/upstream-thinking-engineering-culture/</guid><description>救火有時間線，預防卻常只留下一片平靜。從《上游思維》與 GitLab 公開復盤，討論我們如何讓預防取得預算、權限與可檢驗的成果，又不把它變成無限治理。</description><content:encoded><![CDATA[<blockquote>
+  <p>📊 <strong>圖解版</strong>：<a href="/visual/upstream-thinking-engineering-culture.html">誰替沒有發生的事故買單：上游思維與工程文化</a>（單頁 HTML，由 answer-me-with-html 產生）</p>
+
+</blockquote><div class="viewpoint" role="note">
+  <p class="viewpoint-title">核心觀點</p>
+  <p>上游思維不是要求工程師更有遠見，而是讓團隊願意為尚未發生的損失，提前付出可見的成本。真正的工程文化，既要讓預防取得時間、權限與驗證，也要能說清楚哪些風險值得接受，不把「零事故」變成無限治理的理由。</p>
+</div><p>設想一次績效討論：我們能清楚描述，某位同事如何在深夜把服務救回來；卻很難同樣有把握地說，另一位同事改好還原流程，因此避免了哪一場事故。前者有告警、時間線與恢復畫面，後者最好留下的結果，可能只是那個晚上大家都正常睡覺。</p>
+<p>這是本文用來思考的團隊示例，不是一段真實會議紀錄。它帶來的問題卻很具體：如果我們只獎勵看得見的挽救，會不會一面要求大家減少事故，一面讓救火比預防更容易成為好成績？</p>
+<p>丹・希思（Dan Heath）的《上游思維》正好把這個矛盾攤開。中信版封面寫著「變被動為主動的高手思考法」，由尚書翻譯，2021 年出版。原書為 <em>Upstream: The Quest to Solve Problems Before They Happen</em>。<a href="https://www.sanmin.com.tw/product/index/009663683">1</a><a href="https://danheath.com/books/upstream/">2</a></p>
+<p>以下依已核對的作者公開書介、訪談與書目討論，不作全書評述。最值得帶回工程現場的，也不是一套「高手」技巧，而是一個組織問題：<strong>我們是否有能力，讓眼前沒有人催的工作，仍然得到認真處理？</strong></p>
+<p><em>資料查核：2026-11-17，Asia/Singapore。工程案例依公開復盤；其餘團隊情境與投資方法為本文示例及分析，沒有實測成果。</em></p>
+<h2 id="一備份存在不等於恢復能力存在">一、備份存在，不等於恢復能力存在</h2>
+<p>GitLab 在 2017 年初發生過一次嚴重資料庫事故。官方復盤記錄，工程師處理資料庫複寫問題時，誤將主要資料庫當成次要資料庫，刪除了資料；準備恢復時，又發現標準備份程序沒有留下可用的近期備份。<a href="https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/">3</a></p>
+<p>往下看，這並不是一句「忘記備份」能概括的失敗。備份程序使用的 <code>pg_dump</code> 是 9.2，資料庫卻是 PostgreSQL 9.6，版本差異使備份終止。失敗通知雖然寄出，卻因郵件認證相關設定而遭接收端拒絕。最後，團隊採用先前為測試環境建立的 LVM 快照作為恢復來源，仍有部分資料無法挽回。<a href="https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/">3</a></p>
+<p>對我們更重要的，是復盤對「為什麼沒有定期測試備份程序」的回答：沒有明確的責任歸屬，也就沒有人負責測試。後續列出的改善工作，包括自動化還原測試，以及指定資料持久性的負責人。<a href="https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/">3</a></p>
+<p>這些是官方當時記錄的原因與改善方向，不是本文對其後續執行成效的獨立驗證。</p>
+<p>若我們只記住誤刪指令，就可能把上游工作理解成「再加一道操作限制」。但即使避免那一次誤刪，磁碟故障或其他資料損毀仍可能發生。GitLab 在同一篇復盤裡，也把重點放在恢復能力與操作環境辨識，而非只禁止某些指令。<a href="https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/">3</a></p>
+<p>這提醒我們，上游不一定是消滅最早的觸發事件。相對於資料永久遺失，事前建立並驗證恢復能力，也是上游工作。它不保證人永不犯錯，而是避免一次失誤穿透所有防線。</p>
+<p>補回一份備份，只處理了眼前的缺口。原因跨越工具、通知與責任，改善也得跨過這些邊界：平時由誰持續驗證，我們真的恢復得回來？</p>
+<h2 id="二救火不是錯讓預防只能靠熱心才是問題">二、救火不是錯，讓預防只能靠熱心才是問題</h2>
+<p>希思在公開訪談中談到三種障礙：看不見問題、沒有明確歸屬，以及被眼前急務佔滿注意力。最後一種，他稱為 tunneling；我們忙著把眼前障礙繞過去，沒有餘裕改變它反覆出現的條件。<a href="https://insightshub.rotman.utoronto.ca/leadership-career-development/solving-problems-before-they-s">4</a></p>
+<p>這不必解讀成人不夠主動。如果本週所有承諾已排滿，預防又總被定義為「有空再做」，那麼最負責任、最願意接住急件的人，也可能最難離開救火現場。</p>
+<p>低估預防不只是主管看不見。它的成本記在本季、本隊的排程，收益卻可能出現在下個季度、其他團隊，甚至只表現為沒有投訴。要求救火者證明「修好了」，卻要求預防者證明「不做一定會出事」，等於用不同的舉證難度分配同一筆預算。</p>
+<p>我們不需要因此少肯定救火的人。應急能力本來就必要，事故中也不能為了談長期改善而延誤止損。需要改的是：不要讓組織只記得恢復服務的人，卻忘記追問，為什麼這種恢復能力仍依賴他半夜在場。</p>
+<p>以前面的團隊示例來說，我們可以讓一次資料還原演練成為正式交付，而不是值班同事的額外善意。它要有從功能排程中真正騰出的時間、有能調用的隔離環境，也有會在失敗後安排修正的人。</p>
+<p>這裡最重要的不是填上一個負責人，而是同步移交三件事：處理問題的時間、改動相關流程的權限，以及向其他團隊要求配合的途徑。只有責任、沒有資源，通常只是把組織欠下的工作轉成個人的內疚。</p>
+<p>不必為此成立新委員會。以下是本文的決策建議：在既有排程上記清楚，這次演練替代哪項功能工作，由服務、資料平臺與產品的哪些決策者共同承諾；若延期，就同步寫下暫時接受哪種損失、如何應急、何時重議。使用者承擔的資料損失與等待，也必須進入討論，不能只由省下工時的人決定。</p>
+<h2 id="三無責復盤不是沒有人需要負責">三、無責復盤，不是沒有人需要負責</h2>
+<p>Google SRE 對無責復盤的說明，是理解事件中的促成條件，避免羞辱個人或團隊，讓人願意揭露問題。它同時把有效的預防行動列為復盤的重要目的，而不只是把事故記錄下來。<a href="https://sre.google/sre-book/postmortem-culture/">5</a></p>
+<p>因此，無責復盤不是把操作與決策從時間線抹掉，也不是預先宣告所有決定正確。它要求我們先理解：當時看見什麼資訊、依賴什麼判斷，為什麼那個動作在當下看似合理。</p>
+<p>在這個學習過程裡，承擔責任應表現在如實還原決策、參與補救，以及完成已承諾的改善，而不是公開承受羞辱。若涉及故意隱瞞或明知違反明確規範，也不該把學習會議硬當成處理所有人事問題的場所；需要另依適當程序判斷，不能用「文化無責」取消責任。</p>
+<p>另一個極端同樣值得警惕：我們寫了很完整的系統原因，列出很多改善項目，卻沒有刪減任何原定工作。下一個季度，所有項目都還在，於是又得出「執行力不足」的結論。</p>
+<p>若改善項目從未獲得排程，問題不只在執行者。核准功能進度、分配人力的人，也必須說明為何接受延期，以及在此期間由誰承擔殘餘風險。</p>
+<p>復盤的產出不該只是一份文件，而應改變下一次工作的條件。例如，把只有少數人知道的恢復步驟，做成有權限控管、可重複執行的程序；讓沒有參與事故的人也能依程序完成演練。這樣，個人的經驗才逐步變成團隊的能力。</p>
+<h2 id="四沒有出事究竟證明了什麼">四、沒有出事，究竟證明了什麼？</h2>
+<p>預防最難的部分，是反事實。這個月平安，可能是措施有效，也可能只是沒有遇到足夠大的擾動。希思在訪談裡也明說，上游愈走愈遠，工作會更模糊；衡量、資金與指標操弄都會成為難題，上游並非永遠划算。<a href="https://insightshub.rotman.utoronto.ca/leadership-career-development/solving-problems-before-they-s">4</a></p>
+<p>我們因此不該用「避免了幾次事故」作為每個預防專案必填的成績。當沒有可靠估計方式，硬要一個數字，只會鼓勵大家替每個潛在問題配上一場想像中的災難。</p>
+<p>但這也不表示預防只能靠信仰。可以把宏大的承諾，縮成可以反駁的能力主張。</p>
+<p>例如，在原創團隊示例裡，我們不宣稱「消滅資料遺失」，而是先問：指定範圍的資料能否從備份在隔離環境還原？還原後能否通過必要的一致性檢查？若主要操作者缺席，另一位具備權限的人能否依文件完成？</p>
+<p>這是能力證據，不是預防成效的因果證明：演練能支持「在這些條件下恢復成功」，不能直接推出「因此少了多少事故」。還要記下資料規模、權限與環境差異，避免把小型演練通過，說成正式環境一定能同樣迅速恢復。</p>
+<p>指標異化則可能以另一種方式回來：為了提高演練成功率，只選最容易恢復的資料；為了縮短恢復時間，排除真正需要的核對；為了讓事故數下降，把同類事件改名為使用問題。這些是要防範的誘因，不是對某家公司的指控。</p>
+<p>比較好的評價，是同時看防線是否增強、適用範圍有沒有擴大，以及維護負擔是否可承受。發現演練失敗，未必是預防專案的壞成績；若失敗暴露了真實缺口，並使我們改變設計，它恰好是在事故前產生了價值。</p>
+<p>若要進一步判斷成效，還得考慮業務量、變更與事件暴露是否改變；單看改善前後的事故數，不能排除其他解釋。承認不知道，比補寫勝利更有助於下一筆投資。</p>
+<h2 id="五主動不是多做一套系統而是少依賴一次奇蹟">五、主動不是多做一套系統，而是少依賴一次奇蹟</h2>
+<p>上游工作如果成功，不應永遠依靠一位熱心同事追著大家跑。它需要逐步進入日常流程與產品能力：資料結構改變時，要有人評估恢復程序是否仍適用；新服務接入時，要知道自己繼承了哪些保護，又有哪些責任沒有被平臺接走。</p>
+<p>然而，把所有差異都封裝成一個巨大平臺，也可能走得太遠。為尚未存在的十種服務先做完整框架，可能增加故障面與維護成本，反而擠掉已知且反覆出現的問題。</p>
+<p>AI 輔助開發讓這個取捨更值得注意。如果產出變更變快，而團隊理解事故、更新操作知識與驗證恢復能力的速度沒有跟上，組織學習可能成為瓶頸。這是條件式的容量推理，不是對所有 AI 團隊的成效判定。</p>
+<p>我們可以讓 AI 協助整理復盤、搜尋重複出現的操作條件、找出文件與設定的差異。但文字上的相似不等於共同根因；事故摘要變完整，也不代表預防生效。候選模式仍要回到時間線、設定紀錄與實際演練核對，敏感資料也不能為求方便就任意交給工具。</p>
+<p>與其再產生一大包治理程式，我們更可以請 AI 協助準備演練、找出未驗證的假設，把省下的時間留給判斷：下一道值得處理的缺口在哪裡？</p>
+<p>這與單純要求個人「多想一步」不同。組織若只增加產出期待，沒有留下學習的容量，上游思維很容易變成對工程師更高一層的道德要求。</p>
+<h2 id="六何時接受風險反而比較負責任">六、何時接受風險，反而比較負責任？</h2>
+<p>Google SRE 的風險章節強調，可靠性有資源與機會成本，目標不是不惜代價追求極端穩定，而是依服務與使用者需求作取捨。<a href="https://sre.google/sre-book/embracing-risk/">6</a> 這不是拿來拒絕所有可靠性工作的理由，也不代表資料永久遺失與短暫不可用可以混在一起計算。</p>
+<p>一個可從原始資料重建、暫時沒有使用者依賴的報表，與保存不可重建紀錄的核心服務，不應自動接受同樣昂貴的保護。前者也許適合保留簡單重建程序；後者則需要更強的隔離、恢復與驗證。</p>
+<p>接受風險，不該是一句「發生機率很低」，而是一項可以回來檢查的決定：我們暫時不做什麼，預計可能損失什麼，如何限制影響，在哪些條件改變後重新評估。若成本與後果由不同團隊承擔，還需要讓承擔者參與，而不是由省下預算的人獨自宣布划算。</p>
+<p>預防也應有停止條件：若一套通用框架持續增加維護負擔，卻連要驗證哪種風險都說不清，就先退回能演練的恢復程序，不必為了前瞻而完成它。但「最近沒出事」不等於保護多餘；法律、安全與不可逆損害的底線，也不能靠方便的成本估計跳過。</p>
+<p>上游思維不是走得愈遠愈高明，而是找到值得提前介入、也有能力驗證的位置。</p>
+<h2 id="結語下一次排程我們願意少承諾哪一件事">結語：下一次排程，我們願意少承諾哪一件事？</h2>
+<p>救火能力與預防能力不必互相貶低。前者讓我們在已經出事時接住使用者，後者讓接住人的工作不必總靠少數人燃燒自己。</p>
+<p>真正的文化改變，可能不是多一次上游思維分享會，而是在下一次排程時，願意少承諾一項功能，換來一次能揭露缺口的演練；也願意在成效主張站不住腳、治理負擔過重時，縮小一個看似前瞻的專案。</p>
+<p>我們不必為每個沒有發生的事故寫英雄傳。但應該問得更具體：<strong>如果這項預防值得做，我們願意從哪裡移出時間，由誰取得改變流程的權限，又用什麼證據決定繼續、調整或停止？</strong></p>
+<p>若三個答案都沒有，所謂重視上游，可能只是希望下游有人再努力一點。</p>
+<h2 id="參考與閱讀範圍">參考與閱讀範圍</h2>
+<ol>
+<li><a href="https://www.sanmin.com.tw/product/index/009663683">中信版書目：三民書店</a>、<a href="https://cdnec.sanmin.com.tw/product_images/752/752173155.jpg">該版封面</a>、<a href="https://www.dedao.cn/ebook/detail?id=AnKgjNlArlXVNGKD1yL2Ek6YaogQv0YKEl3bZ4RBn7j589zJpMxmdPeqOYDxqL4y">得到電子書頁</a>。確認丹・希思、尚書譯、中信出版社、2021 年版，ISBN 9787521731552；「高手思考法」見封面及推薦文案。本文將簡體版書名轉為繁體，不冒稱另有同名繁體版本。</li>
+<li><a href="https://danheath.com/books/upstream/">作者網站：Upstream</a>、<a href="https://heathbrothers.com/books/upstream/">Heath Brothers 原書介紹</a>。核對原名、作者與公開介紹；本文未讀全書，不引用未核對的書中原話或頁碼。</li>
+<li><a href="https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/">GitLab：Postmortem of database outage of January 31</a>。2017 年官方復盤，參照備份失敗、恢復、根因分析及改善程序各節。歷史事件不代表其目前架構；改善清單不等於本文已驗證後續完成。</li>
+<li><a href="https://insightshub.rotman.utoronto.ca/leadership-career-development/solving-problems-before-they-s">Rotman Management，2020 年秋季：Solving problems before they start</a>。作者訪談，支持三種障礙、專業分工、預防的衡量困難與上游並非永遠最佳的討論；未照搬訪談裡其他產業案例的成效數字。</li>
+<li><a href="https://sre.google/sre-book/postmortem-culture/">Google SRE：Postmortem Culture—Learning from Failure</a>。無責復盤的學習目的及預防行動；本文對人事責任與資源分配的延伸為工程文化分析，不宣稱出自該章逐字規範。</li>
+<li><a href="https://sre.google/sre-book/embracing-risk/">Google SRE：Embracing Risk</a>。可靠性的資源、機會成本與風險取捨；不將可用性目標直接套用成資料遺失或安全風險額度。</li>
+</ol>
+]]></content:encoded></item><item><title>AI 把測試寫綠之後：間接解題的藝術，與不能外包的責任</title><link>https://d94807974-commits.github.io/posts/indirect-problem-solving-ai-responsibility/</link><pubDate>Tue, 17 Nov 2026 17:30:00 +0800</pubDate><guid>https://d94807974-commits.github.io/posts/indirect-problem-solving-ai-responsibility/</guid><description>從兩則食安新聞反觀 AI 輔助開發：實作與測試如何共享錯誤前提，局部修補如何放大副作用，以及生成加速後誰有能力驗證、停止發布並接住使用者。</description><content:encoded><![CDATA[<blockquote>
+  <p>📊 <strong>圖解版</strong>：<a href="/visual/indirect-problem-solving-ai-responsibility.html">間接解題、測試全綠與不能外包的責任</a>（單頁 HTML，由 answer-me-with-html 產生）</p>
+
+</blockquote><div class="viewpoint" role="note">
+  <p class="viewpoint-title">核心觀點</p>
+  <p>好的間接解題，是改變讓問題反覆發生的條件；壞的間接解題，是讓問題離開我們的指標與責任範圍。AI 輔助開發的關鍵，不是讓實作與測試更快互相同意，而是用獨立的需求與證據約束它們，並由我們承擔放行與補救的責任。</p>
+</div><p>AI 寫完程式、補齊測試，再由另一個 AI 審查，結果全部通過。我們能安心交付嗎？這些工作可能有價值，但如果大家讀的是同一份錯誤規格，一致也可能只是把同一個誤解確認了幾遍。</p>
+<p>約翰・凱（John Kay）的《間接思考的藝術：複雜問題解決法》，原書是 <em>Obliquity: Why Our Goals Are Best Achieved Indirectly</em>。中信出版集團中文版由符李桃翻譯，此處將該簡體版書名轉為繁體。凱提醒我們，不少複雜目標，反而經由間接途徑比較容易達成；出版社以工程、技術與產品如何創造利潤，對照只追逐利潤的侷限。<a href="https://www.sanmin.com.tw/product/index/012025866">1</a></p>
+<p>放回工程現場，問題不是要不要追求可靠性，而是：我們能否直接命令「可靠性提高」？還是得先改變交付、觀測與問責的方式，讓可靠性有機會長出來？間接思考不只是更巧妙的提示詞，而是設計一套會讓錯誤提案遭到反證的工作方式。</p>
+<p>兩則食品安全新聞，可以先替這個問題劃出不能跨越的界線。</p>
+<p><em>資料查核：2026-11-17，Asia/Singapore。下文軟體情境為原創示例，並非真實事故；工程機制另附一手技術資料。</em></p>
+<h2 id="一新聞裡的兩道縫合格的數字切開的責任">一、新聞裡的兩道縫：合格的數字，切開的責任</h2>
+<p>2008 年三聚氰胺奶粉事件中，造假利用的不是高深技術，而是檢驗與目的之間的落差。澳洲紐西蘭食品標準局說明，原奶摻水會降低蛋白質濃度；當檢驗以含氮量推估蛋白質，加入富含氮的三聚氰胺，就能製造蛋白質含量較高的假象。WHO 當年通報確認，嬰兒腎結石病例與受污染配方奶粉有關。<a href="https://www.foodstandards.gov.au/sites/default/files/science-data/surveillance/Documents/Report%20on%20the%20national%20melamine%20survey%20post%20board.pdf">2</a><a href="https://www.who.int/emergencies/disease-outbreak-news/item/2008_09_19-en">3</a></p>
+<p>數字可以過關，營養與安全卻被破壞了。9 月 16 日，路透社記錄家長帶著奶粉到三鹿公司外要求解釋，有人坐在準備退貨的奶粉箱上。一名父親表達的意思是：錢退回來，也換不回孩子的健康。<a href="https://www.independent.co.uk/news/world/asia/panic-grows-in-china-milk-scandal-932607.html">4</a> 交易可以退款，傷害卻不會因此撤銷。</p>
+<p>2024 年 7 月 2 日，《新京報》調查揭露，罐車卸下煤制油、未洗罐便接著裝載食用油。報導記錄，有查驗只看罐口，有的依賴照片；中儲糧油脂（天津）一名銷售經理則向記者表示，買家自提、買家找車，裝車之後的品質不由他們負責。<a href="https://www.bjnews.com.cn/detail/1719878490168127.html">5</a></p>
+<p>8 月 25 日的官方調查進一步揭露虛假清洗票據，並認定運輸企業、車主、司機、購買企業與生產企業各負相應責任。生產企業不能只靠合約，就把運輸交付責任全部推給買方。<a href="https://www.samr.gov.cn/xw/zj/art/2024/art_ed0367937f844ff09d3e1dc98755eaff.html">6</a></p>
+<p>這不是說責任一經外包，就真的在法律上消失了。恰恰相反，官方追責拆開了合約上的說法與應負的義務。讓我們不安的，是若只讀每段交接文件，可能看不出有人應該在哪裡攔住整個過程。</p>
+<p>這兩件事不是同一種違規，卻把兩道縫照得清楚：一是把代理數字當成真正目的，二是把分工邊界當成責任終點。</p>
+<p>還有一條科學邊界必須守住。三聚氰胺事件在此有依據的健康後果是腎臟與泌尿系統問題，不是白血病。NCI 指出苯暴露增加白血病風險，也說明主要暴露途徑是吸入，相關產業勞工可能接觸較高濃度；這不能跳接成某批混運食用油已造成白血病。<a href="https://www.who.int/emergencies/disease-outbreak-news/item/2008_09_19-en">3</a><a href="https://www.cancer.gov/about-cancer/causes-prevention/risk/substances/benzene">7</a> 我們不能一面批評指標失真，一面用疾病名稱補上證據的空白。</p>
+<p>食品安全不等於軟體品質，人的身體更不能像版本一樣回復。以下不是把社會問題縮成程式缺陷，而是把新聞帶來的問題轉向自己：我們的工作裡，有沒有相似的自我安慰？</p>
+<h2 id="二第一個反省ai-寫的程式與測試可能共享同一個盲點">二、第一個反省：AI 寫的程式與測試，可能共享同一個盲點</h2>
+<p>假設我們維護一個購物系統。規格寫著：「收到下單資料，寫入佇列後回傳成功。」我們請 AI 實作，再請它補測試。產物檢查狀態碼、欄位與訊息格式，全部通過；另一個 agent 依同一份規格審查，也沒有提出異議。</p>
+<p>可是背景處理失敗時，訂單沒有成立，畫面仍已顯示「下單成功」。程式未必違反規格，測試也忠實確認了規格；問題是規格把「已接收」誤當成使用者理解的「已完成」。</p>
+<p>這不是 AI 專屬的錯誤。人工開發也會如此，只是當我們能很快產出相互吻合的程式、測試與說明，可能更容易把一致性看成正確性。換模型、換 agent 可以帶來不同觀點，卻不會自動產生獨立證據：若驗收仍沿用同一個前提，幾份答案都可能漏掉同一件事。</p>
+<p>GitHub 官方也提醒，Copilot 審查可能漏掉問題、提出不存在的問題，建議程式碼亦可能有誤；其回饋需要人工審查與測試補強。<a href="https://docs.github.com/en/copilot/responsible-use/agents">13</a> 這是工具的公開限制，不是 AI 程式碼整體品質較差的統計證明。</p>
+<p>所以我們首先要拿回的，不是打字工作，而是定義完成的責任。訂單成立究竟意味著什麼，應由實際業務承諾、使用者需求與資料狀態共同決定，不能從生成的實作倒推答案。</p>
+<p>在這個示例裡，我們可以與產品、付款與營運負責人確認幾條不能破壞的約束：收到請求不等於交易完成；同一筆購買意圖不能因重送而重複扣款；已扣款卻無法成立訂單的情況，必須能被找出並進入退款或人工處理。這些不是一句提示詞能替我們批准的需求，也不是宣稱分散式系統能保證所有工作只執行一次。</p>
+<p>接著才請 AI 幫忙反駁設計：「列出一條狀態碼成功、但上述承諾不成立的事件序列。」它可以提出訊息遺失、處理中斷、付款回應逾時的候選情境；我們仍須核對這些情境是否符合實際架構，再把可成立的假設變成測試。</p>
+<p>直接修補，是停止誤導性的成功提示、找回遺漏交易。結構改善，則是明確區分接收、處理中與完成，讓交易身分跨越各階段，並核對扣款與訂單結果。Google SRE 同樣提醒，HTTP 200 可能帶著錯誤內容，服務水準目標應圍繞使用者行動，而不只是內部回應。<a href="https://sre.google/sre-book/monitoring-distributed-systems/">8</a><a href="https://sre.google/workbook/implementing-slos/">9</a></p>
+<p>驗證時，我們刻意中斷背景程序，檢查畫面是否仍提前報喜；再比對付款紀錄與訂單狀態，而不只相信由同一組模擬資料產生的斷言。AI 能協助產生故障注入與核對程式，但預期結果必須能回到獨立確認的需求與紀錄。核對可在有權限的環境執行，不代表要把真實付款明細交給模型。</p>
+<p>代價是狀態更多、核對更麻煩，某些交易也可能需要人工介入。但不處理時，這些麻煩並未消失，只是由我們的測試環境移到使用者與客服身上。</p>
+<h2 id="三第二個反省ai-的局部修補是否把成本推向下游">三、第二個反省：AI 的局部修補，是否把成本推向下游？</h2>
+<p>沿用同一個系統。結帳偶爾等待過久，我們把一段呼叫程式交給 AI，要求「降低等待、改善成功率」。它建議縮短逾時，再加入自動重試。在隔離測試裡，下游第二次就成功，修補看起來合理。</p>
+<p>但呼叫端停止等待，不等於下游停止工作。若取消訊號沒有傳遞或處理，原請求可能仍在執行，重試又送來一份工作。閘道、訂單服務與資料存取層若各自重試，單一使用者操作就可能衍生多次下游嘗試。</p>
+<p>Google SRE 的級聯故障章節說明，重試會增加後端工作量，多層重試還可能造成乘法式放大；它建議限制次數、設定重試預算，並採用帶隨機抖動的指數退避。<a href="https://sre.google/sre-book/addressing-cascading-failures/">10</a> 這不是「重試不好」，而是局部容錯必須服從整體容量。</p>
+<p>如果給 AI 的上下文只有單一函式，它沒有收到其他層的重試規則與負載資訊，我們就不該把輸出當成已完成的系統設計。補更多上下文有幫助，但也不能保證它已正確理解所有互動。真正需要驗證的是修補背後的假設：失敗是否短暫？再次送出是否安全？下游還有沒有餘裕？</p>
+<p>我們可以讓 AI 提出對立方案：不重試、只由指定一層重試、減少非必要工作，分別在哪種故障下較好。重點不是投票選最有說服力的一段話，而是為每個方案寫出會讓它失敗的條件。</p>
+<p>受控測試要讓下游變慢、部分拒絕，再觀察完整交易的等待、完成量、重試嘗試與佇列能否恢復。對扣款操作，還要重複送出相同交易身分，確認結果可核對、不會產生重複的業務效果；一把冪等鍵是否有效，取決於伺服器如何保存與處理它，不是請求裡多一個欄位就完成。</p>
+<p>這些驗證不一定便宜，也無法窮盡正式環境。可是在 AI 給出更多修補選項時，我們更需要知道該淘汰什麼，而不是把審查退化成看程式是否順眼。</p>
+<p>若故障正在擴大，直接止血可以是減少重試、限制進入流量、暫停非必要功能。不能為了等待漂亮的架構方案，放任負載互相放大。Google 的過載處理也強調，系統應接受可處理的負載，妥善拒絕超出的部分。<a href="https://sre.google/sre-book/handling-overload/">11</a></p>
+<p>長期則要共同約定重試層級、整筆交易的等待期限、可重試錯誤與未定交易的接手方式。停止等待後若還有扣款結果在路上，就不能只回覆「失敗，請再試一次」，把查明真相的責任丟給使用者。</p>
+<p>縮短單次呼叫，可能拉長一個人完成購買的時間；保住總體完成率，也可能讓弱網路使用者承受更多拒絕。我們降低的延遲與成本，究竟是被消除了，還是離開自己的報表？這是我們要回答的問題，不是生成工具能替我們承擔的取捨。</p>
+<h2 id="四第三個反省生成速度增加後誰還有能力說先別上線">四、第三個反省：生成速度增加後，誰還有能力說「先別上線」？</h2>
+<p>假設 AI 讓這個專案短時間多出許多可提交的變更，但熟悉付款狀態、相容性與資料修復的人並沒有變多。此時瓶頸可能不再是寫程式，而是理解、驗證與決定是否放行。這是此情境的容量推理，不是所有團隊採用 AI 後必然發生的結果。</p>
+<p>如果我們仍以提交量或關單數衡量進展，最容易得到的也許是更快堆積的待審工作。審查者只剩時間確認測試有跑、AI 審查有通過，於是原本應挑戰前提的關卡，又變成收齊文件。</p>
+<p>DORA 的 2025 年研究將 AI 描述為放大既有組織優勢與弱點的工具，並把小批次工作列為重要能力。這套研究來自全球近五千名技術從業者的問卷與超過一百小時的質性資料，討論的是組織中的 AI 輔助開發，不是針對我們這個購物系統的受控實驗。它能提示假設，不能替每個團隊預告收益。<a href="https://dora.dev/research/2025/dora-report/">14</a></p>
+<p>我們可以做的，不是要求所有變更都慢下來，而是讓生成的批次服從驗證能力。不要把畫面、付款、重試與資料遷移一次交成大包；先交一個能說清楚行為差異、能獨立驗證的變更。AI 可以協助拆解、標出受影響契約與尋找反例，但審查者必須能回到原始需求與實際差異，不只閱讀它替自己寫的摘要。</p>
+<p>接著，權限也要跟責任對齊：誰能核准交易語意改變，誰能因資料矛盾暫停發布，誰接手跨團隊的不完整交易？若停止交付的人獨自承受進度壓力，維持交付的人只需出示綠燈，我們就在獎勵自己忽略壞消息。</p>
+<p>在這個示例裡，小範圍發布不是先找一小群人替我們冒險，而是先完成必要驗證，再限制變更暴露範圍，觀察訂單完成、付款核對與使用者失敗。放量前要訂出停止條件，確認能關閉新路徑，也要說明已發生的副作用如何補救。</p>
+<p>回復程式碼不會自動撤銷扣款或資料寫入。若沒有核對與補償流程，「可以回滾」可能只是把部署風險說小了。新版本停止製造問題，也不表示先前受影響的人已經得到結果。</p>
+<p>上線後，客服持續反映已付款卻查不到訂單，即使各服務都達標，也應被當成可能推翻現有判斷的證據。可觀測性只能呈現選定訊號；Google SRE 因此區分使用者可見症狀與內部原因，結合外部行為觀測、內部診斷與預警。<a href="https://sre.google/sre-book/monitoring-distributed-systems/">8</a> 告警少了，可能是改善，也可能只是門檻調高。</p>
+<p>AI 可以整理異常、協助查核交易與提出修補候選，但不該因為產出了完整復盤，就自動替事件結案。我們要確認使用者拿到訂單或退款，核對同類問題是否再現，再把學到的東西改進到下一次驗收。</p>
+<p>系統觀點不能抹掉個人責任。忙碌、錯誤指標與自動化可以解釋誘因，不能讓明知風險而隱瞞與確實無從預見變成同一回事。採納 AI 建議、核准變更、決定不停機的，仍是有職責的人與組織；責任不能外包給一句「模型建議如此」。</p>
+<h2 id="五間接傷害提醒我們未被列入目標的人不是配角">五、《間接傷害》提醒我們：未被列入目標的人，不是配角</h2>
+<p>2002 年電影《間接傷害》（<em>Collateral Damage</em>）裡，消防員 Brewer 的妻兒死於爆炸。依美國電影學會簡介，襲擊原本鎖定的是哥倫比亞領事館與美國情報人員；他的家人成為無辜死者，官方追查停滯後，他前往哥倫比亞追尋涉案者。<a href="https://watch.afi.com/movie/collateral-damage">12</a></p>
+<p>電影不能替私人報復提供正當性，更不是間接解題的成功範本。它值得帶回工程討論的，是視角：我們可能稱某些結果為非核心、少數例外或可接受損失，對承受的人而言，那卻是唯一正在發生的交易。</p>
+<p>軟體故障不因此等同暴力傷害，營運上也不可能沒有任何取捨。但只要取捨存在，我們就應說清楚：誰得到了好處，誰承擔失敗，誰有能力拒絕這個安排。</p>
+<p>凱的書讓我們看見，改善結果有時要先改變生成結果的條件；電影則追問，當我們只盯著目標，誰被留在計算之外。兩者不是同一個「間接」，卻共同要求我們別只看自己的終點。</p>
+<h2 id="結語下一次我們願意在哪裡停下來">結語：下一次，我們願意在哪裡停下來？</h2>
+<p>AI、測試、分工與告警都可以幫助我們。問題在於，它們是否仍服務於原本的承諾，還是已經變成證明「我這裡沒問題」的工具。間接解題的價值，不在讓 AI 更快完成一串任務，而在改變我們發現錯誤、停止放行與接住後果的能力。</p>
+<p>我們不需要因為看不見全部風險就停止交付，也不必等到所有責任查清才開始補救。可以先止血，再調整結構；可以承認不確定，仍採取有根據、能驗證的預防措施。技術能縮小某些風險，卻不能替法律、資源分配與公共救助作完全部決定。</p>
+<p>下一次評審，與其先問「這個最佳化能省多少」，我們可以先問三句：<strong>這個答案有什麼來自生成流程之外的證據？我們省下的等待與成本，轉到了誰身上？如果明天出現可信的反證，我們是否真的有權、有準備停下來，並把已受影響的人接回來？</strong></p>
+<p>答案若不清楚，那條捷徑可能還沒有走完，只是剩下的路不由我們走。</p>
+<h2 id="參考與資料範圍">參考與資料範圍</h2>
+<p>新聞、機構資料與工程文件用來支持相應事實和機制；軟體情境與決策反省為本文示例，不是事故調查或實測報告。</p>
+<ol>
+<li><a href="https://www.sanmin.com.tw/product/index/012025866">三民書目</a>、<a href="https://book.qq.com/book-detail/47724632">QQ 閱讀書目</a>、<a href="https://profilebooks.com/work/obliquity/">Profile Books：Obliquity</a>。核對作者、譯者、出版社與公開書介；ISBN 9787521755718。本文對書的討論限於已核對的公開書介與書目，不作逐章評述。</li>
+<li><a href="https://www.foodstandards.gov.au/sites/default/files/science-data/surveillance/Documents/Report%20on%20the%20national%20melamine%20survey%20post%20board.pdf">FSANZ：食品與飲料三聚氰胺調查，PDF，第 1 頁</a>。含氮量檢驗與摻假機制。</li>
+<li><a href="https://www.who.int/emergencies/disease-outbreak-news/item/2008_09_19-en">WHO，2008-09-18：中國受三聚氰胺污染配方奶粉通報</a>。腎結石與污染奶粉；不支持白血病因果。</li>
+<li><a href="https://www.independent.co.uk/news/world/asia/panic-grows-in-china-milk-scandal-932607.html">Reuters，2008-09-16：Panic grows in China milk scandal（《獨立報》刊載）</a>。家長現場與受訪意見，正文採轉述。</li>
+<li><a href="https://www.bjnews.com.cn/detail/1719878490168127.html">《新京報》，2024-07-02：罐車運輸亂象調查</a>。追蹤觀察及受訪者說法，不推為所有企業行為。</li>
+<li><a href="https://www.samr.gov.cn/xw/zj/art/2024/art_ed0367937f844ff09d3e1dc98755eaff.html">國務院食安辦，2024-08-25：罐車運輸食用植物油調查處置通報</a>。虛假票據與責任認定按官方通報歸屬，不冒稱獨立實測或後續健康研究。</li>
+<li><a href="https://www.cancer.gov/about-cancer/causes-prevention/risk/substances/benzene">NCI：Benzene</a>。苯暴露與白血病風險；不能據此判定特定食品或個別患者的病因。</li>
+<li><a href="https://sre.google/sre-book/monitoring-distributed-systems/">Google SRE：Monitoring Distributed Systems</a>。成功回應中的錯誤、症狀與原因、內外部觀測及告警原則。</li>
+<li><a href="https://sre.google/workbook/implementing-slos/">Google SRE Workbook：Implementing SLOs</a>。關鍵使用者旅程、觀測位置與 SLI 實作限制。SLI 是服務水準指標，SLO 是其目標；都只是使用者體驗的近似。</li>
+<li><a href="https://sre.google/sre-book/addressing-cascading-failures/">Google SRE：Addressing Cascading Failures</a>。重試放大、次數限制、重試預算與隨機指數退避。</li>
+<li><a href="https://sre.google/sre-book/handling-overload/">Google SRE：Handling Overload</a>。過載時的容量保護與妥善拒絕；具體策略仍須按工作負載驗證。</li>
+<li><a href="https://watch.afi.com/movie/collateral-damage">AFI：Collateral Damage</a>、<a href="https://www.warnerbros.com/movies/collateral-damage">Warner Bros. 電影頁</a>、<a href="https://www.ccr.com.tw/goods/62191">臺灣 DVD 發行資料</a>。核對年份、劇情起點與《間接傷害》片名；電影不作科學證據。</li>
+<li><a href="https://docs.github.com/en/copilot/responsible-use/agents">GitHub：Copilot Agents application card</a>。官方記載審查漏判、誤判與不準確建議，要求審查及測試；不是不同 AI 工具的比較研究。</li>
+<li><a href="https://dora.dev/research/2025/dora-report/">DORA：2025 年研究摘要</a>、<a href="https://services.google.com/fh/files/misc/2025_dora_ai_capabilities_model.pdf">AI Capabilities Model 報告，PDF</a>。摘要與方法介紹支持組織脈絡、小批次及本地驗證的討論；問卷與質性研究不作單一工具或個案的因果保證。</li>
+</ol>
+]]></content:encoded></item></channel></rss>
