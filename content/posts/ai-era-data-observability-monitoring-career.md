@@ -1,0 +1,290 @@
+---
+title: "AI 時代的大資料、業務可觀測性與監控：先釐清四類判斷，再談發展路徑"
+date: 2026-12-10T14:39:32+08:00
+lastmod: 2026-12-10T14:39:32+08:00
+draft: false
+tags: ["AI", "資料工程", "業務可觀測性", "監控", "SRE", "SLO", "OpenTelemetry", "職業發展", "資料可靠性"]
+categories: ["工程實踐"]
+description: "AI 最先接手寫 SQL、配管道與告警分診這類重複執行。留給人且更值錢的，是語義與建模、信任與契約、可靠性與錯誤預算、業務影響四類判斷。本文按大資料、業務可觀測性與監控三條線，用日常場景說明 AI 接手什麼、人留下什麼，並標明階段階梯是歸納建議而非權威標準。"
+summary: "以即時資料與資料可靠性為根，向業務可觀測性擴展，再用 SRE 治理管住 AI。階段分級是研究者歸納，不是權威來源；廠商與培訓機構來源偏多；業務可觀測性的職業文獻偏薄。資料查核：2026-12-10（Asia/Singapore）。"
+ShowToc: true
+TocOpen: true
+---
+
+> 📊 **圖解版**：[四類判斷、三條路徑與交叉優先序](/visual/ai-era-data-observability-monitoring-career.html)（單頁 HTML，由 answer-me-with-html 產生）
+
+> [!VIEWPOINT] 核心觀點
+> AI 最先接手的是寫 SQL、配管道、告警分診這類重複執行。留給人、而且更值錢的，是四類判斷：語義與建模、信任與契約、可靠性與錯誤預算、業務影響。大資料、業務可觀測性與監控因此往同一個位置靠：能把技術訊號、資料口徑與業務結果連起來，並能管住 AI 怎麼用這些東西的工程師。若三條線都關心，優先以即時資料與資料可靠性為根，再接業務觀測，最後用 SRE 的治理方法約束 AI。
+
+> **適用對象與邊界**：面向正在做資料平臺、即時同步、可觀測性或值班的工程師，以及想評估下一階段該補哪類能力的開發者。文中的表名、訂單場景與數字都是範例。文中標「來源」的句子對應公開報告、文件或招聘頁；標「建議」或「歸納」的內容是依這些來源整理後的工程判斷，**不是**權威職業標準。入門／中級／專家三檔沒有權威來源直接給出，是研究者依能力描述歸納。CareerGuard、Draup、dbt Labs、Datadog、Grafana、Struct、Komodor 等來源帶有產品或課程立場；業務可觀測性的職業成長文獻偏薄；未找到可靠薪資結論，也未覆蓋中國或新加坡的分方向路徑。Doris 5.0 增量計算在官方說明中仍屬實驗性，不宜當成已普及的生產實踐。查核日期：2026-12-10（Asia/Singapore）。本文沒有做薪資或招聘量統計，也沒有在真實叢集上實測任何工具。
+
+## 一、先分清：AI 接手什麼，人留下什麼
+
+日常對話裡，「AI 會不會取代資料工程師／SRE」常被問成一個是非題。更有用的切法是：哪些工作的產出可以自動生成並用測試驗證，哪些工作的對錯取決於業務定義與組織取捨。
+
+**來源側的共識方向**大致如下：
+
+| 較容易被 AI 接手（來源描述） | 較難被 AI 替代（來源描述） |
+|---|---|
+| 例行 ETL／ELT、樣板 SQL、標準 dbt 模型骨架 | 資料建模、架構、治理、品質、血緣、串流基礎（Draup） |
+| 轉換邏輯、編排設定、單測草稿（CareerGuard） | 審查生成程式、定標準、控成本與可靠性（CareerGuard） |
+| 看板、告警規則、查詢草稿與異常提示（Grafana） | 定義業務指標、判斷是否真傷到業務、補充上下文（Grafana／推論） |
+| 初級排查與執行手冊中的常規步驟（Struct） | SLO、錯誤預算、護欄、評估資料、智能體治理（Google SRE） |
+
+dbt Labs 有一句很清楚的邊界：**AI 能寫 dbt 模型骨架，但無法決定「收入」該按訂單列還是按訂單定義。** DataExpert 的 Zach Wilson 把最先被衝擊的工作概括為語法、膠水程式、重複勞動與救火式值班，最後被衝擊的是戰略、語義、治理與信任。
+
+把這些說法收斂成工程語言，人要留下的判斷可以分成四類：
+
+1. **語義與建模**：一行資料代表什麼實體？粒度是訂單還是訂單列？業務時間與入庫時間哪個才是口徑？
+2. **信任與契約**：什麼叫「這批資料可信」？新鮮度、重複、遲到、對帳差異如何量化？誰對口徑負責？
+3. **可靠性與錯誤預算**：什麼叫「夠可靠」？允許多少失敗？告警何時該叫人，何時該留給智能體只讀建議？
+4. **業務影響**：技術訊號對應哪段業務結果？支付成功率下降，是渠道問題、版本問題，還是某批訂單的資料口徑問題？
+
+這四類判斷不是三個職位的分工表。它們是同一套能力在不同場景裡的投影。後面三節用日常工作把投影展開。
+
+## 二、大資料：從「寫管道」到「設計能正確回答問題的系統」
+
+### 2.1 場景：一條 MySQL → Kafka → 分析庫的同步
+
+假設你維護 `shop.orders` 的變更同步。業務方每天問三件事：過去 15 分鐘各渠道支付成功率、目前待支付積壓、某筆退款回沖後營收是否被重複計算。
+
+你實際在做的事通常是：
+
+- 接 CDC，處理亂序、重複、軟刪除與主鍵更新。
+- 把事件寫進分析表，並決定狀態表與事件明細各自回答什麼問題。
+- 給消費方約定新鮮度、成功率、品質通過率。
+- 審查 AI 生成的 SQL 與管道設定，確認口徑沒有被 JOIN 放大。
+
+### 2.2 AI 接手什麼，人留下什麼
+
+**來源**：CareerGuard（2026-10 修訂）說，程式助手已能依自然語言起草轉換邏輯、SQL、編排設定與單測；託管連接器承擔大量接入。日常工作從寫程式、除錯，轉向設計模型、定標準、審查生成程式、控成本與可靠性。它建議「審查多於編寫」，把資料建模當核心手藝，把成本當正式技能，並牽頭資料契約。
+
+**來源**：Draup 分析 2025-06 到 2026-06 的職缺描述，把建模、架構、治理、品質、血緣、分散式系統與串流基礎列為「AI 較難替代」；把例行 ETL／ELT、樣板 SQL、標準 dbt 模型、手工 schema 對映列為「暴露在 AI 之下」。它預計近 1–3 年重心轉向可靠性與治理，3–5 年資料工程師會更多負責 AI 系統依賴的資料基礎。
+
+**來源**：Datadog 對 109 位資料從業者的調查稱，資料品質是 AI 落地的頭號阻礙；多數人擔心 AI 對共享基礎設施的成本與效能影響。
+
+**建議（非原文）**：AI 適合生成「怎麼搬」。人必須決定「搬過去的東西叫什麼、何時算對、錯了誰負責」。
+
+一個常見失敗模式：
+
+| 現象 | 原因 | 做法 |
+|---|---|---|
+| AI 寫出的 SQL 能跑，營收卻翻倍 | 一對多 JOIN 放大金額，或漏掉軟刪除過濾 | 發布前用人工可核對的樣本驗證；把口徑寫進語義層，而不是只給表名 |
+| 任務顯示成功，看板卻落後 | 「任務綠」≠「資料可信」；缺少新鮮度與對帳 SLI | 給管道定新鮮度、成功率、品質通過率、與源端差異（見第五節交叉路徑） |
+| Text-to-SQL 答錯「收入」 | 模型只看到表名欄名，只能猜 JOIN 與排除條件 | 用受治理的指標、維度與實體定義替代猜測（Data Workers） |
+
+### 2.3 階段差異（歸納建議，非權威分級）
+
+下列三檔是依各來源提到的能力整理的**建議**，不是職業標準。
+
+| 階段 | 日常能獨立完成什麼 | 審查 AI 時看什麼 |
+|---|---|---|
+| 入門 | SQL、一種批／串流框架、CDC 與訊息佇列、建模基礎；養成 AI 寫、自己驗證 | 這一行代表什麼；重複執行會不會重複計數 |
+| 中級 | 獨立設計即時鏈路；處理亂序、重複、遲到與回灌；與消費方約定新鮮度與品質指標；做成本與效能優化 | 口徑粒度、時間欄位、回沖與去重是否正確 |
+| 專家／負責人 | 平臺級建模規範、資料契約、語義層、治理與權限；決定計算放在查詢時、匯入時、物化視圖還是串流；把資料平臺當有可靠性目標的產品運營；為 AI 智能體提供可追溯的資料與指標介面 | 誰有權改口徑；AI 取到的答案能否追溯到來源與新鮮度檢查 |
+
+Doris Summit 2026 的主題方向是「從即時分析到即時智能」：智能體需要最新資料、正確業務定義，以及能追溯到來源的答案。會上有銀行案例透過 MCP 工具查詢 Doris；也有用 MetricFlow 把受治理指標編譯成 Doris SQL，只有新鮮度與來源檢查通過才返回答案。**來源**說明 Doris 5.0 的 Changelog／Table Stream 增量計算仍屬實驗性，可當技術方向參考，不宜當已普及的生產實踐。
+
+### 2.4 建議補的能力（建議）
+
+- 工程：維度建模、CDC、冪等與去重、遲到與回灌、增量計算、查詢效能與成本。
+- 業務：指標粒度、業務時間與入庫時間、狀態表與事件明細、退款回沖。
+- AI 邊界：語法正確 ≠ 口徑正確。發布前必須有人工可核對樣本。
+
+## 三、業務可觀測性：技術訊號對上業務結果
+
+### 3.1 這個領域指什麼（來源）
+
+IBM（2025-12）的定義：業務可觀測性把技術訊號與收入、轉換、流失、客戶體驗等即時業務指標結合，用來判斷 IT 健康如何影響核心業務結果。
+
+AWS Well-Architected 舉例：服務每次都回成功碼，客戶仍可能在有問題的結帳流程裡流失。業務 KPI 衡量的是完成訂單、註冊這類組織真正關心的結果。
+
+Splunk 的說法：多數可觀測性工具用可用性、延遲、CPU 衡量成敗，能告訴你服務變慢，卻說不出哪個業務流程受影響、損失多少、哪些客戶受影響。
+
+Dynatrace 介紹業務流程可觀測性：用交易資料算各步驟耗時與結果，用訂單元資料豐富分析，用關聯 ID（交易號、訂單號）把分散交易拼成端到端流程。
+
+落地手段方面，OpenTelemetry 屬性可給鏈路加上客戶等級、購物車金額、計費方案等業務上下文。CNCF（2025-11）建議平臺團隊在 OpenTelemetry 語義約定之上定義內部遙測規範，把業務專用命名標準化並封進共享庫。
+
+Grafana 2026 可觀測性調查新聞稿稱，已有一半組織用可觀測性工具追蹤業務相關指標。**注意**：這是廠商調查的自陳資料，不是獨立審計。
+
+### 3.2 場景：支付成功率下降十五分鐘
+
+現象：大促開始後，整體 API 成功率仍高，但「支付成功／支付發起」下降。
+
+若只看機器指標，值班會看到「服務健康」。若有業務可觀測性，排查路徑通常是：
+
+1. 確認 KPI 定義：分母是支付發起還是進入結帳？是否排除測試單？
+2. 按渠道、用戶端版本、地區下鑽。
+3. 用訂單號把 trace、日誌與 `shop.orders` 事件對上。
+4. 判斷是技術故障、渠道側問題，還是資料口徑／延遲造成的假警報。
+
+### 3.3 AI 帶來的變化
+
+**來源**：Grafana 2026 調查中，多數受訪者認為 AI 用於生成看板、告警、查詢與發現異常有價值；「AI 自主執行動作」爭議最大；最大落地障礙是「需要大量人工補充上下文」；多數人認為 AI 展示推理過程很重要。
+
+**來源**：Data Workers（2026-11）指出 Text-to-SQL 失敗往往不是語法問題，而是缺少語義層。
+
+**建議**：AI 會讓「拉一張圖、寫一條查詢」變便宜。稀缺的是能定義業務指標、決定異常是否真傷到業務、把排查結論講給業務方聽的人。
+
+| 現象 | 原因 | 做法 |
+|---|---|---|
+| AI 生成的看板很好看，值班仍吵 | 看板沒有對齊真正的業務 KPI，或基線未與業務方約定 | 先定兩到三個 KPI、基線與目標，再生成視覺化 |
+| 下鑽到「某版本」，無法驗證 | 遙測缺少安全的業務屬性或關聯 ID | 在鏈路與日誌加入渠道、版本、訂單狀態；用訂單號串事件 |
+| AI 說根因是某服務，業務說沒影響 | 技術錯誤率上升未必等於業務結果惡化 | 同時看業務轉換與技術 SLI；分開「系統報錯」與「業務受損」 |
+
+### 3.4 階段差異（歸納建議）
+
+| 階段 | 日常能獨立完成什麼 |
+|---|---|
+| 入門 | 會用 OpenTelemetry；理解指標、日誌、鏈路各自適合回答什麼；能挑一條關鍵業務鏈路列出服務與業務事件 |
+| 中級 | 與業務方一起定義兩到三個 KPI、基線與目標；在遙測中加入安全的業務屬性；能從「支付成功率下降」下鑽到渠道、版本與具體訂單 |
+| 專家／負責人 | 負責全公司業務指標口徑與遙測命名規範；決定哪些屬性可進遙測、哪些只能進受控分析庫；把業務觀測與事故分級、對外溝通流程接上 |
+
+### 3.5 建議補的能力（建議）
+
+- 工程：OpenTelemetry、結構化日誌、上下文傳播、高基數問題、在分析庫關聯日誌與業務表。
+- 業務：漏斗、轉換、留存、對帳；區分系統報錯與業務受損。
+- AI 邊界：PagerDuty 工程部落格提到，在受控故障注入測試裡，表現最好的智能體根因診斷平均也只對了約三分之二；引用證據不等於判斷正確。可讀排查建議，不可直接當成結案依據。
+
+**資料不足說明**：業務可觀測性多數文獻講概念與工具，很少講職業成長。花旗 2026-10 的「SRE 可觀測性專家」職缺要求為支付業務建端到端監控看板、推動業務線落地 SLI／SLO，並了解 AI／ML 異常偵測。這只是單一職缺樣本，不能代表整體趨勢。
+
+## 四、監控與 SRE：從操作者上移到 AI 安全的架構者
+
+### 4.1 基礎概念仍以 Google SRE 為準（來源）
+
+- SLI 是衡量服務品質的量化指標。
+- SLO 是目標值。
+- 錯誤預算是允許不達標的空間。
+- 監控關注延遲、流量、錯誤、飽和度四個黃金訊號。
+
+Grafana 2025 與 2026 調查都把告警疲勞列為加快事故回應的最大障礙；複雜性與維護成本是可觀測性的首要顧慮；SLO 採用在上升。這些是調查結論，帶有樣本偏差。
+
+### 4.2 AI 帶來的變化（來源）
+
+Google SRE 白皮書說：AI 編碼加速了程式產出，人工程式審查與傳統維運回應跟不上。SRE 核心理念（SLO、錯誤預算、減少重複勞動）仍是行業標準，但人的專長要從「直接處理事故的操作者」上移到「AI 安全的架構者」：定義嚴格系統護欄、整理用於評估的「黃金資料」、治理自主智能體行為。
+
+Google Cloud 部落格（2026-05）介紹 Google SRE 在可靠性設計、異常偵測與告警、事故管理、事故調查、風險洞察上部署智能體的做法。原則包括：傳統自動化已做得好的流程不必換成 AI；智能體要有獨立身分與權限；要能解釋為什麼這麼做；業務連續性計畫要考慮 AI 失效。
+
+Struct（2026）把智能體在值班中的自主程度分成四級：副駕駛（只調查與建議）、逐次審批、有邊界的自主（只做可逆、低風險動作）、護欄內的自主運行。每一級都要有證據才能升級。它還提出新人培養問題：歷史上訓練初級 SRE 的常規排查，恰恰是智能體最先接手的，因此新人入口要改成「有人帶的例外處理、評估審查、策略編寫」。
+
+Komodor（2026）認為未來 SRE 的關鍵能力在分散式系統功底、智能體監督與兼顧成本的可靠性三者交叉處。
+
+### 4.3 場景：消耗速率告警與智能體權限
+
+現象：靜態閾值告警太多，值班疲勞；有人提議讓智能體自動重啟、自動擴容、自動回滾。
+
+| 現象 | 原因 | 做法 |
+|---|---|---|
+| 半夜被「錯誤率微升」吵醒，早上看業務無感 | 告警對齊的是機器指標，不是錯誤預算消耗 | 用消耗速率（burn rate）告警：短窗快速燒、長窗慢燒分級 |
+| 智能體自動重啟後問題復現且更難查 | 動作可逆性與影響範圍未定義；缺少審計身分 | 先只讀建議；可逆低風險動作才進入有邊界自主；智能體使用獨立身分 |
+| 新人不知道從何練起 | 常規工單被智能體吃掉 | 把訓練改成例外處理、評估集審查、執行手冊與策略編寫（Struct 的建議方向） |
+
+### 4.4 階段差異（歸納建議）
+
+| 階段 | 日常能獨立完成什麼 |
+|---|---|
+| 入門 | Linux、網路、容器基礎；Prometheus／Grafana 與 OpenTelemetry；四個黃金訊號、告警規則、值班與事故流程 |
+| 中級 | 為服務定義 SLI／SLO 與錯誤預算；用消耗速率告警降噪；事故指揮與無責複盤；把執行手冊寫成結構化、可執行、帶前置條件與回滾條件的步驟 |
+| 專家／負責人 | 設計可靠性架構與發布策略（漸進發布、開關、快速前滾）；為智能體設計權限、影響範圍、評估集與撤銷機制；同時考慮可靠性與成本；向管理層講清風險取捨 |
+
+### 4.5 建議補的能力（建議）
+
+- 工程：分散式系統（重試、背壓、部分失敗）、容量規劃、故障注入、評估框架。
+- 業務：把 SLO 對齊使用者體驗與業務結果，而不是只看機器指標。
+- AI 邊界：先只讀、只建議，再按證據逐步放開可逆動作；每個動作可審計；智能體身分與人區分。
+
+## 五、三條線的交叉：真正的職涯槓桿在接縫上
+
+### 5.1 大資料 → 可觀測性：資料本身的可靠性
+
+**來源**：一篇 2025 年實踐筆記主張給資料管道定 SLO，例如新鮮度、運行成功率、品質通過率、與源端對帳差異；任務顯示「綠色」不等於資料可靠。
+
+**來源**：Draup 把「資料可靠性、品質與可觀測性」列為資料工程師較難被 AI 替代的能力。
+
+**建議**：做過即時同步的人，天然適合往「資料可靠性工程」走。把鏈路延遲、積壓、重複、遲到做成可量化的 SLI，再接上告警與事故流程。
+
+對 `shop.orders` 同步，一組可操作的 SLI 例子（範例，非行業標準）：
+
+| SLI | 在問什麼 |
+|---|---|
+| 新鮮度 | 源端最新變更到分析庫可見，延遲是否在約定內 |
+| 重複率 | 同一業務鍵在視窗內被重複計數的比例 |
+| 遲到比例 | 事件時間遠晚於處理時間的比例 |
+| 對帳差異 | 源端與目標在訂單數或金額上的差異是否超過閾值 |
+
+### 5.2 監控／可觀測性 → 大資料：用分析引擎承載遙測
+
+**來源**：Apache Doris 官方的 DOG Stack（Doris、OpenTelemetry、Grafana）用列存與倒排索引儲存、檢索日誌與鏈路，支援日誌、鏈路、指標多表關聯。Doris Summit 2026 還提到，智能體可觀測性本質上是即時分析問題：長文本檢索、巢狀 JSON 過濾、成本聚合都依賴這類分析能力。
+
+**建議**：熟悉即時分析庫的工程師，可以把日誌、鏈路、業務事件放進同一套分析系統，在一條 SQL 裡把系統異常對應到訂單。這是大資料背景進入可觀測性較順的一條路。
+
+### 5.3 監控 → 業務可觀測性
+
+**來源**：AWS 的可觀測性策略文章主張從業務結果倒推：先定 KPI，再找對應工作負載與遙測來源，然後定基線與閾值越過時的動作。
+
+**建議**：做監控的人往業務觀測走，關鍵是補業務口徑：知道一個告警對應哪段業務、影響多少訂單或收入。
+
+### 5.4 新交叉點：觀測 AI 本身
+
+**來源**：OpenTelemetry 已有針對生成式 AI 與智能體的語義約定（智能體會話、工具呼叫、評估結果）。Doris Summit 2026 介紹了基於 OpenTelemetry、建構在 Doris 之上的智能體可觀測與評估平臺。
+
+**建議**：三條線的人都值得關注「AI 系統的可觀測性」：記錄智能體呼叫了什麼、依據什麼、花了多少成本、答案對不對。這同時需要資料工程、遙測與評估能力。
+
+## 六、若三條線都關心：一條可執行的優先序（建議）
+
+以下整節都是**建議**，不是來源原文。
+
+1. **先打共同底座：SLO 思維 + 資料口徑 + 分散式系統基礎。** 三條線的資料都把「判斷什麼算可靠、什麼算正確、什麼算重要」列為人的核心價值。
+2. **以既有大資料與即時計算經驗為主線。** 若你已在做 MySQL 到分析庫的同步與即時計算，最直接的升級是把這條鏈路做成「可信的資料產品」：新鮮度、重複、遲到、對帳都有指標與告警，口徑有定義與負責人。
+3. **第二步接入業務可觀測性。** 在即時資料之上，把業務事件（支付發起、成功、失敗、退款）與技術遙測關聯，做「異常 → 維度定位 → 明細驗證」的排查路徑。
+4. **第三步補監控與 SRE 的治理能力。** 包括告警品質、錯誤預算、事故流程，以及智能體的權限、評估與撤銷。這部分適合在前兩步有真實場景後再深入。
+5. **持續練習 AI 工具的邊界。** 用 AI 寫程式、寫查詢、做初步排查；把精力放在規格、審查、驗證與沉澱口徑。給 AI 的上下文（指標定義、執行手冊、歷史事故）越清楚，AI 越有用；整理這些上下文本身就是高價值工作。
+
+一句話：**以即時資料與資料可靠性為根，向業務觀測擴展，再用 SRE 的治理方法管住 AI。**
+
+### 取捨與邊界
+
+- 這條優先序適合「已經有即時資料或同步經驗」的人。若你目前只做純基礎設施監控，更自然的入口可能是先把 SLI／SLO 與業務 KPI 對齊，再回頭補資料口徑。
+- 「專家」不是頭銜清單。它意味著你能在口徑衝突、錯誤預算耗盡、智能體誤操作之間做取捨，並向非技術方講清楚代價。
+- 不要為了「看起來懂 AI」先上自主執行動作。Grafana 調查裡爭議最大的正是這一項；Google SRE 也強調傳統自動化夠用就不必換成 AI。
+
+## 七、本文不宣稱什麼
+
+1. **不宣稱入門／中級／專家是業界標準。** 它們是歸納建議。
+2. **不宣稱廠商報告中立。** 方向一致不代表程度精確。
+3. **不提供薪資或地區路徑。** 未找到可靠薪資結論；資料以全球與歐美為主。
+4. **不把 Doris 5.0 實驗能力當成生產標配。**
+5. **不做工具評分榜。** 工具會變；四類判斷與優先序較穩定。
+
+若你只帶走一件事：在 AI 把執行變便宜之後，職涯護城河不是寫得更快，而是能說清楚「這筆資料是什麼意思、何時可信、系統允許多不可靠、以及它傷到了哪段業務」。
+
+## 參考
+
+1. CareerGuard，Data Engineers: AI impact report（2026-10 修訂）：https://www.careerguard.ai/reports/data-engineers/pdf
+2. Draup，AI Skills Durability: Engineering & Data/ML 2026：https://resources.draup.com/hubfs/Research%20Reports/2026/AI_Skills_Durability_Engineering_Data_ML_2026.pdf
+3. dbt Labs，The analytics engineer in 2026（2026-06）：https://www.getdbt.com/blog/the-analytics-engineer-in-2026-system-designer-governance-owner-ai-context-provider
+4. DataExpert（Zach Wilson），The 2026 AI Data Engineer Roadmap（2026-02）：https://blog.dataexpert.io/p/the-2026-ai-data-engineer-roadmap
+5. Datadog，Data Engineering in the Age of AI：https://www.datadoghq.com/resources/ai-age-data-engineering-market-survey/
+6. WEF，Future of Jobs Report 2025：https://www.weforum.org/publications/the-future-of-jobs-report-2025/in-full/2-jobs-outlook/
+7. Apache Doris，Doris Summit 2026 Recap（2026-11）：https://doris.apache.org/blog/doris-summit-2026-recap/
+8. Apache Doris，Incremental Computing in Apache Doris 5.0（2026-10）：https://doris.apache.org/blog/apache-doris-5-incremental-computing/
+9. Apache Doris，DOG Stack：https://doris.apache.org/docs/4.x/observability/dogstack/overview/
+10. IBM，What Is Business Observability?（2025-12）：https://www.ibm.com/think/insights/business-observability
+11. AWS Well-Architected，Develop application telemetry：https://docs.aws.amazon.com/wellarchitected/latest/framework/ops01-bp01.html
+12. AWS，How to develop an Observability strategy – Part 2（2022）：https://aws.amazon.com/blogs/mt/how-to-develop-an-observability-strategy/
+13. Splunk，Business Context Is the Key to Customer-Centric Visibility（2025-12）：https://www.splunk.com/en_us/blog/leadership/business-context-is-the-key-to-customer-centric-visibility.html
+14. Dynatrace，Business process observability（2025-02）：https://www.dynatrace.com/news/blog/business-process-observability-an-it-solution-to-a-business-challenge/
+15. CNCF，Code-level telemetry instrumentation（2025-11）：https://www.cncf.io/blog/2025/11/07/code-level-telemetry-instrumentation-from-oh-hell-no-to-worth-it/
+16. VMblog，Bringing Business and Engineering Data Together Under OpenTelemetry（2025-10）：https://vmblog.com/bylines/bringing-business-and-engineering-data-together-under-one-big-opentelemetry-roof/
+17. Grafana Labs，Observability Survey 2026 新聞稿與 AI 分析：https://grafana.com/press/2026/03/18/grafana-labs-4th-annual-observability-survey-reveals-a-field-at-a-crossroads-ai-economics-complexity-and-the-enduring-power-of-open-source/ 、https://grafana.com/blog/observability-survey-AI-2026/
+18. Grafana Labs，Observability Survey 2025 takeaways：https://grafana.com/blog/observability-survey-takeaways/
+19. Data Workers，Why Text-to-SQL Fails Without a Semantic Layer（2026-11）：https://dataworkers.io/resources/text-to-sql-semantic-layer-tools/
+20. Google SRE，AI engineering for reliable operations：https://sre.google/resources/practices-and-processes/ai-engineering-reliable-operations/
+21. Google Cloud Blog，How Google SRE is using agentic AI to improve operations（2026-05）：https://cloud.google.com/blog/products/devops-sre/how-google-sre-is-using-agentic-ai-to-improve-operations/
+22. Struct，How AI Agents Will Change the SRE On-Call Role（2026）：https://struct.ai/articles/ai-agents-transform-sre-oncall/
+23. Komodor，How The SRE Role Is Changing In The Age Of Agentic AI（2026-05）：https://komodor.com/learn/how-the-sre-role-is-changing-in-the-age-of-agentic-ai/
+24. PagerDuty Engineering，The SRE Agent Playbook：https://www.pagerduty.com/eng/the-sre-agent-playbook/
+25. Google SRE Book，Service Level Objectives / Monitoring Distributed Systems：https://sre.google/sre-book/service-level-objectives/ 、https://sre.google/sre-book/monitoring-distributed-systems/
+26. 資料管道 SLO 實踐筆記（2025-04）：https://atabak.net/cloud/2025/04/28/data-pipelines-need-slos.html
+27. Citi，SRE Observability Specialist 招聘（2026-10）：https://jobs.citi.com/job/pune/sre-observability-specialist-vice-president/287/102161064384
+28. OpenTelemetry GenAI 語義約定：https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-agent-spans.md
