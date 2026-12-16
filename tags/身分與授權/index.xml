@@ -1,0 +1,1798 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>身分與授權 on Donald's Blog</title><link>https://d94807974-commits.github.io/tags/%E8%BA%AB%E5%88%86%E8%88%87%E6%8E%88%E6%AC%8A/</link><description>Recent content in 身分與授權 on Donald's Blog</description><generator>Hugo</generator><language>zh-TW</language><lastBuildDate>Wed, 16 Dec 2026 15:22:00 +0800</lastBuildDate><atom:link href="https://d94807974-commits.github.io/tags/%E8%BA%AB%E5%88%86%E8%88%87%E6%8E%88%E6%AC%8A/index.xml" rel="self" type="application/rss+xml"/><item><title>從個人智能助手到企業級 AI Agent：基於 Hermes Agent 的企業智能體底座建設思考</title><link>https://d94807974-commits.github.io/posts/hermes-agent-enterprise-foundation/</link><pubDate>Wed, 16 Dec 2026 15:00:00 +0800</pubDate><guid>https://d94807974-commits.github.io/posts/hermes-agent-enterprise-foundation/</guid><description>Hermes Agent 官方把自己定位為單租戶的個人代理，並明說只有作業系統層的隔離才是對抗被誘導模型的安全邊界。本文以一份企業智能體底座設計文件為底稿，沿著「個人助手與企業級智能體的差距」逐項展開：五層架構、身分與授權、整棵行程樹的隔離、公網搜尋、資料查詢閘道、模型閘道、憑證、MCP 與 Skills 供應鏈、記憶隔離、R0 至 R4 審批、稽核、成本、排程冪等與評估，最後給出分階段路線與上線檢查清單。</description><content:encoded><![CDATA[<blockquote>
+  <p>📊 <strong>圖解版</strong>：<a href="/visual/hermes-agent-enterprise-foundation.html">企業智能體底座：邊界、架構與控制點</a>（單頁 HTML，由 answer-me-with-html 產生）</p>
+
+</blockquote><div class="viewpoint" role="note">
+  <p class="viewpoint-title">核心觀點</p>
+  <p>把 Hermes Agent 引進企業，關鍵不在它能呼叫多少工具，而在承認它是單租戶的個人代理：它的命令審批、輸出遮蔽與掃描都只是縱深防禦，真正能限制被誘導模型的，是作業系統層對整棵行程樹的隔離。因此企業應把 Hermes Agent 當成只負責理解、推理與規劃的執行引擎，在外圍用確定性的系統負責身分、授權、資料存取、審批、憑證與稽核，並讓每次工具呼叫都重新驗證發起者的權限。</p>
+</div><blockquote>
+  <p><strong>適用對象與邊界</strong>：寫給正在評估把開源 AI Agent 放進企業環境的後端、平臺、資料與安全工程師。本文以一份簡體中文設計文件〈從個人智能助手到企業級 AI Agent：基於 Hermes Agent 的企業智能體底座建設思考〉為底稿，保留它的架構與分節，補上官方文件的查核、取捨與失效模式。標「文件依據」的句子對應文末列出的官方來源；標「建議」的是底稿或本文的工程建議，不是任何產品的既有功能；標「分析」的是本文整理的判斷。本文沒有部署 Hermes Agent，沒有做任何效能、成本或攻擊測試。架構、技術選型、風險分級與資源限制都是建議，部分能力需要企業自行建設或整合第三方元件。查核日期：2026-12-16（Asia/Singapore）。</p>
+
+</blockquote><h2 id="一起點個人助手與企業級智能體之間的工程差距">一、起點：個人助手與企業級智能體之間的工程差距</h2>
+<p>企業對 AI 的期待正在改變。過去的問題是「能不能回答問題、產生程式碼、摘要文件」。現在的問題是「能不能直接參與業務流程」：分析指標異常、查資料庫並產生報告、檢查伺服器狀態、分析日誌、整理研究資料、執行日常維運，並透過企業即時通訊工具與員工互動。</p>
+<p>Hermes Agent 具備工具呼叫、終端操作、持久記憶、Skills、MCP、排程任務與訊息閘道，適合作為智能體執行引擎的起點。但底稿指出的差距很清楚：個人助手預設只有一個使用者，風險由本人承擔；企業環境有多使用者、多部門、多角色，任何一項能力都要回答「誰能用、能碰哪些資料、出事誰負責」。</p>
+<table>
+	<thead>
+			<tr>
+					<th>能力維度</th>
+					<th>個人智能助手</th>
+					<th>企業級智能體</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>使用者管理</td>
+					<td>以單一使用者為主</td>
+					<td>多使用者、多部門、多角色</td>
+			</tr>
+			<tr>
+					<td>權限管理</td>
+					<td>個人授權</td>
+					<td>集中認證、細粒度授權</td>
+			</tr>
+			<tr>
+					<td>資料存取</td>
+					<td>個人可存取的資料</td>
+					<td>依組織與業務權限隔離</td>
+			</tr>
+			<tr>
+					<td>命令執行</td>
+					<td>使用者自行承擔風險</td>
+					<td>沙盒隔離與審批</td>
+			</tr>
+			<tr>
+					<td>長期記憶</td>
+					<td>個人記憶</td>
+					<td>分級、隔離、可刪除</td>
+			</tr>
+			<tr>
+					<td>公網存取</td>
+					<td>相對自由</td>
+					<td>統一出口與資料防洩漏</td>
+			</tr>
+			<tr>
+					<td>工具管理</td>
+					<td>自由安裝</td>
+					<td>審核、版本管理、統一發布</td>
+			</tr>
+			<tr>
+					<td>成本管理</td>
+					<td>個人控制</td>
+					<td>部門預算與呼叫配額</td>
+			</tr>
+			<tr>
+					<td>操作稽核</td>
+					<td>本機日誌</td>
+					<td>集中稽核與責任追蹤</td>
+			</tr>
+			<tr>
+					<td>服務保障</td>
+					<td>盡力執行</td>
+					<td>高可用、監控、故障恢復</td>
+			</tr>
+	</tbody>
+</table>
+<p>這張表的每一列，後面都有一節對應。先看最根本的一列：安全邊界。</p>
+<h2 id="二先理解-hermes-agent-的安全邊界">二、先理解 Hermes Agent 的安全邊界</h2>
+<p>這是整個架構中最重要的一點。我先對照官方文件，再說明它對企業架構的含義。</p>
+<h3 id="21-官方文件怎麼說">2.1 官方文件怎麼說</h3>
+<table>
+	<thead>
+			<tr>
+					<th>底稿的說法</th>
+					<th>查核結果</th>
+					<th>依據</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>真正能強制隔離的是作業系統層的機制</td>
+					<td>成立</td>
+					<td>SECURITY.md 第 2.2 節寫明：對抗被誘導的模型，唯一的安全邊界是作業系統（文件依據）。</td>
+			</tr>
+			<tr>
+					<td>命令審批、輸出遮蔽、工具白名單、內容掃描屬於縱深防禦</td>
+					<td>成立</td>
+					<td>同一節把行程內的篩選元件稱為對「受攻擊者影響的字串」運作的啟發式規則，不是邊界（文件依據）。</td>
+			</tr>
+			<tr>
+					<td>預設終端後端直接在宿主機執行命令</td>
+					<td>成立</td>
+					<td>SECURITY.md 第 2.1 節：預設終端後端直接在宿主機執行；官方安全文件的後端比較表把 local 的隔離標為「無」（文件依據）。</td>
+			</tr>
+			<tr>
+					<td>切換到 Docker 終端後端不等於整個 Agent 完成隔離</td>
+					<td>成立</td>
+					<td>SECURITY.md 說明終端後端隔離只限制 shell 與檔案工具；程式碼執行工具、MCP 子行程、外掛載入、hook 派送與 skill 載入仍在 Agent 自己的行程或環境中（文件依據）。</td>
+			</tr>
+			<tr>
+					<td>Agent 能碰到哪些資源，取決於執行帳號與所在環境的權限</td>
+					<td>成立</td>
+					<td>SECURITY.md 把「信任範圍」定義為操作者執行 Agent 時隱含授予的資源，通常是該使用者帳號在宿主機上能碰到的一切（文件依據）。</td>
+			</tr>
+	</tbody>
+</table>
+<p>官方文件還補了底稿沒寫、但對企業很關鍵的三點（皆為文件依據）：</p>
+<ol>
+<li><strong>定位是單租戶。</strong> SECURITY.md 開頭直接寫 Hermes Agent 是「單租戶的個人代理」。</li>
+<li><strong>Profile 不是租戶。</strong> 同一個作業系統使用者下的所有 Profile 處在同一個信任範圍；<code>--isolated</code> 是路由與維運上的便利，不是授權邊界。要把使用者彼此隔離，需要不同的作業系統使用者或容器。</li>
+<li><strong>同一個介面內的呼叫者被同等信任。</strong> 官方寫明 Hermes Agent 不在單一介面卡內建模「每個呼叫者的能力」；需要能力區分的操作者，應執行各自獨立、各自設定允許清單的 Agent 實例。訊息介面的授權是操作者設定的呼叫者允許清單，預設拒絕。</li>
+</ol>
+<p>另外，官方安全文件把生產閘道的建議寫成「使用容器後端隔離 Agent 命令」，並提到這可以不再需要危險命令審批。這句話要和 SECURITY.md 一起讀：容器終端後端隔離的是命令，不是整棵行程樹。</p>
+<h3 id="22-對企業架構的含義">2.2 對企業架構的含義</h3>
+<p><strong>現象</strong>：如果企業用一個擁有大量生產權限的 Linux 使用者啟動 Hermes Agent，這些權限就間接交給了模型。</p>
+<p><strong>原因</strong>：Agent 行程內的任何元件，包括 skills、外掛與 hook 處理器，都能讀取 Agent 本身能讀的東西，包括記憶體中的憑證。官方對此的說法是環境變數過濾「減少隨手外洩，但不是圍堵」（文件依據）。提示注入本身也不被官方視為漏洞，除非它跨越了作業系統層邊界（文件依據）。</p>
+<p><strong>做法</strong>：遵守一條原則，即使 AI 完全誤解使用者意圖，或受到惡意內容影響，底層系統仍能限制它的行為與影響範圍。具體來說：</p>
+<ul>
+<li>多使用者情境優先採用整棵行程樹的隔離（whole-process wrapping），而不是只隔離終端後端。</li>
+<li>不同信任等級的使用者或部門，用不同的作業系統使用者、容器或實例分開，不依賴 Profile 分隔。</li>
+<li>把審批、遮蔽與掃描當成降低誤操作的措施，不當成授權或隔離的依據。</li>
+</ul>
+<h2 id="三整體架構五層加上放在模型之外的治理">三、整體架構：五層，加上放在模型之外的治理</h2>
+<p>建議把 Hermes Agent 定位為智能體執行與任務編排引擎，在外圍建設統一的企業管理平臺（建議）。</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>企業員工
+</span></span><span style="display:flex;"><span>  -&gt; 企業即時通訊 / Web / API
+</span></span><span style="display:flex;"><span>  -&gt; 企業統一接入閘道
+</span></span><span style="display:flex;"><span>  -&gt; 身分認證與權限中心
+</span></span><span style="display:flex;"><span>  -&gt; 任務排程與策略控制
+</span></span><span style="display:flex;"><span>  -&gt; Hermes Agent 執行叢集
+</span></span><span style="display:flex;"><span>       -&gt; 模型閘道            -&gt; 私有模型 / 公有模型
+</span></span><span style="display:flex;"><span>       -&gt; 企業工具閘道        -&gt; 資料庫 / 內部業務 API
+</span></span><span style="display:flex;"><span>                              -&gt; 監控 / 維運 / 工單系統
+</span></span><span style="display:flex;"><span>                              -&gt; 受控公網搜尋服務
+</span></span><span style="display:flex;"><span>       -&gt; 獨立執行沙盒
+</span></span><span style="display:flex;"><span>       -&gt; 知識庫與記憶服務
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>稽核與監控中心 ..&gt; 接入閘道、任務排程、Hermes Agent 叢集、企業工具閘道
+</span></span></code></pre></div><table>
+	<thead>
+			<tr>
+					<th>層級</th>
+					<th>主要職責</th>
+					<th>誰做決定</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>接入層</td>
+					<td>訊息接入、使用者識別、限流</td>
+					<td>接入閘道</td>
+			</tr>
+			<tr>
+					<td>管理層</td>
+					<td>身分認證、權限控制、任務審批、資源排程</td>
+					<td>身分與策略服務</td>
+			</tr>
+			<tr>
+					<td>智能體層</td>
+					<td>意圖識別、任務規劃、工具選擇、結果總結</td>
+					<td>Hermes Agent（提出請求，不做授權決定）</td>
+			</tr>
+			<tr>
+					<td>執行層</td>
+					<td>資料查詢、程式碼執行、業務操作、公網檢索</td>
+					<td>工具閘道、資料閘道、沙盒</td>
+			</tr>
+			<tr>
+					<td>治理層</td>
+					<td>日誌稽核、安全控制、成本分析、品質評估</td>
+					<td>稽核與監控中心</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>分析</strong>：這張圖的重點不是方塊數量，而是箭頭方向。Agent 只能「請求」工具，不能「決定」權限。權限判斷、資料存取控制與生產操作審批應由獨立服務負責，因為模型的輸出可能被它讀到的內容影響。</p>
+<p><strong>失效模式</strong>：如果工具閘道信任 Agent 傳來的身分欄位，整個分層就失效。身分必須由可信的認證服務產生，並由執行服務驗證，見下一節。</p>
+<h2 id="四身分認證與權限管理">四、身分認證與權限管理</h2>
+<h3 id="41-統一企業身分">4.1 統一企業身分</h3>
+<p>研發、營運、財務、風控、人力資源與管理層可能共用同一個 AI 機器人，但不應擁有相同權限。建議接入企業既有的身分體系，例如 LDAP 或 Active Directory、OAuth 2.0 或 OpenID Connect、企業 SSO、企業通訊錄，或 Keycloak（建議）。</p>
+<p>每次任務都應綁定真實的企業使用者身分。任務上下文可以包含（示意，欄位名稱與值皆為虛構）：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-json" data-lang="json"><span style="display:flex;"><span>{
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;employee_id&#34;</span>: <span style="color:#e6db74">&#34;&lt;employee-id&gt;&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;department&#34;</span>: <span style="color:#e6db74">&#34;&lt;department&gt;&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;roles&#34;</span>: [<span style="color:#e6db74">&#34;data_analyst&#34;</span>],
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;environment&#34;</span>: <span style="color:#e6db74">&#34;production&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;allowed_regions&#34;</span>: [<span style="color:#e6db74">&#34;&lt;region-a&gt;&#34;</span>, <span style="color:#e6db74">&#34;&lt;region-b&gt;&#34;</span>],
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;trace_id&#34;</span>: <span style="color:#e6db74">&#34;agent-task-202612160001&#34;</span>
+</span></span><span style="display:flex;"><span>}
+</span></span></code></pre></div><p><strong>做法</strong>：這份上下文由認證服務簽發，工具閘道驗證簽章與有效期。模型只能看到它需要的部分，不能產生或修改身分與權限欄位。工具參數裡如果出現身分欄位，閘道應忽略它，改用已驗證的上下文。</p>
+<h3 id="42-分級授權rbac-加-abac">4.2 分級授權：RBAC 加 ABAC</h3>
+<p>RBAC 依角色分配權限，ABAC 依部門、業務線、環境、資料等級限制範圍。以下是底稿的範例矩陣，企業可依職責細分（建議）：</p>
+<table>
+	<thead>
+			<tr>
+					<th>操作</th>
+					<th>一般員工</th>
+					<th>資料分析師</th>
+					<th>開發人員</th>
+					<th>維運人員</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>公共知識庫檢索</td>
+					<td>允許</td>
+					<td>允許</td>
+					<td>允許</td>
+					<td>允許</td>
+			</tr>
+			<tr>
+					<td>公網搜尋</td>
+					<td>受控</td>
+					<td>受控</td>
+					<td>受控</td>
+					<td>受控</td>
+			</tr>
+			<tr>
+					<td>查詢業務彙總資料</td>
+					<td>依授權</td>
+					<td>允許</td>
+					<td>依授權</td>
+					<td>依授權</td>
+			</tr>
+			<tr>
+					<td>查詢生產明細</td>
+					<td>禁止</td>
+					<td>去識別化後授權</td>
+					<td>依授權</td>
+					<td>依授權</td>
+			</tr>
+			<tr>
+					<td>執行 Python</td>
+					<td>禁止</td>
+					<td>沙盒</td>
+					<td>沙盒</td>
+					<td>沙盒</td>
+			</tr>
+			<tr>
+					<td>查看生產日誌</td>
+					<td>禁止</td>
+					<td>依授權</td>
+					<td>依授權</td>
+					<td>允許</td>
+			</tr>
+			<tr>
+					<td>重啟生產服務</td>
+					<td>禁止</td>
+					<td>禁止</td>
+					<td>審批</td>
+					<td>審批</td>
+			</tr>
+			<tr>
+					<td>修改生產資料庫</td>
+					<td>禁止</td>
+					<td>禁止</td>
+					<td>審批</td>
+					<td>審批</td>
+			</tr>
+	</tbody>
+</table>
+<p>策略可以用 Open Policy Agent 或 Casbin 這類元件實作（建議）。重點是策略判斷在 Agent 行程之外。</p>
+<h3 id="43-防止權限繼承失控">4.3 防止權限繼承失控</h3>
+<p>需要注意的情境：</p>
+<ul>
+<li>一般使用者呼叫擁有管理員權限的 Agent。</li>
+<li>子 Agent 繼承父 Agent 的全部權限。</li>
+<li>排程任務長期保留已離職員工的權限。</li>
+<li>群聊中的一般成員觸發只有管理員能執行的操作。</li>
+<li>Agent 在任務執行中自行提高權限。</li>
+</ul>
+<p><strong>原因</strong>：Agent 代表使用者行動，容易變成「混淆代理人」：它自己的權限大於發起者的權限。官方文件也說明，同一個介面內的呼叫者被同等信任（文件依據），所以細粒度的區分要靠外圍服務。</p>
+<p><strong>做法</strong>（建議）：</p>
+<ul>
+<li>每次工具呼叫都重新驗證「目前發起者」對「目標資源」的權限，不沿用任務開始時的判斷。</li>
+<li>子 Agent 的權限是父任務權限的子集合，只能縮小，不能放大。</li>
+<li>排程任務綁定服務身分或明確的負責人，並設定有效期限；負責人離職或權限變更時，任務一併重新審核。</li>
+<li>群聊中的操作以「發出這則訊息的人」為發起者，不以機器人擁有者為發起者。</li>
+</ul>
+<h2 id="五執行環境與沙盒隔離">五、執行環境與沙盒隔離</h2>
+<h3 id="51-不要直接部署在生產業務伺服器">5.1 不要直接部署在生產業務伺服器</h3>
+<p>資料庫伺服器、訊息佇列叢集、資料管線伺服器、應用伺服器與維運管理伺服器上，不建議部署具備自由命令執行能力的 Hermes Agent。較合理的方式是另建 Agent 執行環境，透過受控介面存取業務資源（建議）。</p>
+<h3 id="52-隔離整棵-agent-行程樹">5.2 隔離整棵 Agent 行程樹</h3>
+<p>官方區分了「終端後端隔離」與「整棵行程樹隔離」，並寫明整棵行程樹隔離適用於 Agent 會讀取操作者無法控制的內容時，包括開放網路、外部郵件、多使用者頻道與不可信的 MCP 伺服器，以及生產或共用部署（文件依據）。官方列出的整棵行程樹隔離方式有兩種：官方 Docker 映像與 Compose 設定，以及 NVIDIA OpenShell 的逐工作階段沙盒（文件依據）。</p>
+<table>
+	<thead>
+			<tr>
+					<th>隔離方案</th>
+					<th>隔離能力</th>
+					<th>資源成本</th>
+					<th>適用場景</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>獨立 Linux 使用者</td>
+					<td>較低</td>
+					<td>低</td>
+					<td>內部開發驗證</td>
+			</tr>
+			<tr>
+					<td>Docker</td>
+					<td>中等</td>
+					<td>低</td>
+					<td>一般內部任務</td>
+			</tr>
+			<tr>
+					<td>Kubernetes Pod</td>
+					<td>取決於執行環境與安全策略</td>
+					<td>中等</td>
+					<td>大規模任務排程</td>
+			</tr>
+			<tr>
+					<td>gVisor</td>
+					<td>較高</td>
+					<td>中等</td>
+					<td>不可信程式碼執行</td>
+			</tr>
+			<tr>
+					<td>Kata Containers</td>
+					<td>高</td>
+					<td>較高</td>
+					<td>多租戶任務</td>
+			</tr>
+			<tr>
+					<td>Firecracker MicroVM</td>
+					<td>高</td>
+					<td>較高</td>
+					<td>高風險動態程式碼執行</td>
+			</tr>
+			<tr>
+					<td>獨立虛擬機</td>
+					<td>高</td>
+					<td>高</td>
+					<td>核心敏感業務</td>
+			</tr>
+	</tbody>
+</table>
+<p>這張表是底稿的定性比較，不是實測結果。隔離強弱也取決於設定：一個掛載了宿主機 Docker Socket 的容器，隔離能力接近沒有隔離。</p>
+<p><strong>執行環境的最低要求</strong>（建議）：</p>
+<ul>
+<li>不以 root 身分執行。官方部署加固建議同樣要求以非 root 使用者執行，並說明官方容器映像預設如此（文件依據）。</li>
+<li>禁止特權容器，禁止掛載宿主機 Docker Socket 與敏感目錄。</li>
+<li>預設使用唯讀根檔案系統，每個任務有獨立工作目錄。</li>
+<li>限制 CPU、記憶體、磁碟與行程數量，限制任務最長執行時間。官方 Docker 終端後端會套用 <code>--cap-drop ALL</code>、<code>no-new-privileges</code> 與 <code>--pids-limit</code>，並可設定 CPU、記憶體與磁碟上限（文件依據）。這些設定針對的是終端容器，整棵行程樹的容器仍需另外設定。</li>
+<li>預設限制網路存取。</li>
+<li>任務結束後清理暫存檔與憑證。</li>
+<li>高風險任務使用一次性沙盒，用完即銷毀。官方 Docker 終端後端提供非持久模式，工作區放在 tmpfs，清理時全部丟棄（文件依據）。</li>
+</ul>
+<h2 id="六公網搜尋與網際網路存取">六、公網搜尋與網際網路存取</h2>
+<p>公網存取是容易被低估的風險。企業希望 AI 搜尋網路、閱讀文件、分析開源專案，這很合理。問題在於同一個 Agent 同時擁有公網存取與內部資料存取時，就可能形成資料外洩通道。</p>
+<h3 id="61-三類風險">6.1 三類風險</h3>
+<p><strong>敏感資訊外洩。</strong> 員工可能把資料庫連線位址、內部伺服器位址、生產錯誤日誌、客戶個人資訊、未公開產品資訊、內部原始碼或經營資料交給 AI。Agent 自動產生搜尋關鍵字時，可能把這些內容送給外部搜尋服務。即使最後回答已經去識別化，搜尋請求本身也可能已經送出資料。</p>
+<p><strong>間接提示注入。</strong> 網頁、PDF、程式碼託管平臺上的 README、郵件與第三方文件，都可能包含試圖影響 AI 的指令，例如要求忽略原本任務、讀取本機設定或把資訊送到其他服務。對能呼叫工具的 Agent 來說，這會影響後續操作。官方把這類掃描定位為啟發式規則（文件依據），所以不能只靠掃描。</p>
+<p><strong>非預期網路存取。</strong> Agent 可能依任務動態產生網址。缺少網路控制時，它可能存取內部管理系統、雲端中繼資料服務或未經核准的第三方服務。</p>
+<p>官方文件提供了兩項相關機制（文件依據）：</p>
+<ul>
+<li>所有能存取網址的工具會先檢查目標位址，封鎖私有網段、本機回送、連結本機位址（含雲端中繼資料位址）、電信級 NAT 位址段與雲端中繼資料主機名稱；DNS 解析失敗視為封鎖；重新導向的每一跳都會重新檢查。</li>
+<li>網站封鎖清單可限制網頁與瀏覽器工具能存取的網域。但官方也寫明：<code>web_search</code> 接受的是查詢字串而不是網址，因此不受封鎖清單管制，搜尋結果清單也不會被過濾；某些轉址情境下，封鎖發生在對方已經收到請求之後。</li>
+</ul>
+<p><strong>分析</strong>：這兩項機制降低了存取內網與中繼資料的風險，但沒有處理「關鍵字把內部資料帶出去」的問題。這要靠外圍的搜尋服務。</p>
+<h3 id="62-獨立的公網搜尋服務">6.2 獨立的公網搜尋服務</h3>
+<p>建議把公網搜尋封裝成獨立服務（建議）：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>Hermes Agent -&gt; 搜尋請求 -&gt; 敏感資訊偵測與去識別化 -&gt; 是否允許外送？
+</span></span><span style="display:flex;"><span>  否 -&gt; 拒絕並記錄
+</span></span><span style="display:flex;"><span>  是 -&gt; 統一搜尋閘道 -&gt; 外部搜尋服務 -&gt; 隔離網頁抓取
+</span></span><span style="display:flex;"><span>        -&gt; 正文擷取與內容檢查 -&gt; 回傳附來源的非可信資料 -&gt; Hermes Agent
+</span></span></code></pre></div><table>
+	<thead>
+			<tr>
+					<th>控制項</th>
+					<th>建議措施</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>搜尋關鍵字</td>
+					<td>敏感資訊偵測，必要時拒絕外送</td>
+			</tr>
+			<tr>
+					<td>網域存取</td>
+					<td>允許清單、分類管理</td>
+			</tr>
+			<tr>
+					<td>內網位址</td>
+					<td>預設禁止存取</td>
+			</tr>
+			<tr>
+					<td>雲端中繼資料服務</td>
+					<td>禁止存取</td>
+			</tr>
+			<tr>
+					<td>HTTP 重新導向</td>
+					<td>每次重新檢查目標</td>
+			</tr>
+			<tr>
+					<td>DNS 解析</td>
+					<td>檢查實際連線位址</td>
+			</tr>
+			<tr>
+					<td>檔案下載</td>
+					<td>限制類型與大小，並做安全檢查</td>
+			</tr>
+			<tr>
+					<td>JavaScript</td>
+					<td>預設停用，必要時使用隔離瀏覽器</td>
+			</tr>
+			<tr>
+					<td>Cookie</td>
+					<td>不攜帶企業內部登入憑證</td>
+			</tr>
+			<tr>
+					<td>搜尋結果</td>
+					<td>當作非可信資料處理</td>
+			</tr>
+			<tr>
+					<td>外部請求</td>
+					<td>記錄去識別化後的稽核資訊</td>
+			</tr>
+	</tbody>
+</table>
+<p>搜尋服務只對 Agent 暴露必要介面，例如 <code>web_search(query)</code>、<code>web_fetch(url)</code>、<code>search_official_documentation(query)</code>，避免開放任意 HTTP 請求與自由網路存取。</p>
+<h3 id="63-把公網研究與內部業務操作分開">6.3 把公網研究與內部業務操作分開</h3>
+<table>
+	<thead>
+			<tr>
+					<th>Agent 類型</th>
+					<th>公網存取</th>
+					<th>內網存取</th>
+					<th>生產操作</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>公網研究 Agent</td>
+					<td>允許受控存取</td>
+					<td>禁止</td>
+					<td>禁止</td>
+			</tr>
+			<tr>
+					<td>企業知識庫 Agent</td>
+					<td>預設禁止</td>
+					<td>指定知識庫</td>
+					<td>禁止</td>
+			</tr>
+			<tr>
+					<td>資料分析 Agent</td>
+					<td>預設禁止</td>
+					<td>指定資料服務</td>
+					<td>禁止</td>
+			</tr>
+			<tr>
+					<td>維運診斷 Agent</td>
+					<td>預設禁止</td>
+					<td>指定監控服務</td>
+					<td>唯讀</td>
+			</tr>
+			<tr>
+					<td>維運執行 Agent</td>
+					<td>禁止</td>
+					<td>指定執行介面</td>
+					<td>審批後執行</td>
+			</tr>
+	</tbody>
+</table>
+<p>公網研究 Agent 可以把經過檢查的研究資料交給其他 Agent，但不能直接觸發生產操作。<strong>分析</strong>：這是「致命三要素」思路的應用：不要讓同一個執行環境同時具備讀取私有資料、接觸不可信內容與對外傳送的能力。拆開之後，即使研究 Agent 被網頁內容誘導，它也沒有內部資料可以送出。</p>
+<h2 id="七資料庫存取與資料安全">七、資料庫存取與資料安全</h2>
+<h3 id="71-統一的資料查詢閘道">7.1 統一的資料查詢閘道</h3>
+<p>不建議把生產資料庫的管理員帳號與密碼直接設定到 Agent 中。建議架構如下（建議）：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>使用者自然語言問題 -&gt; Hermes Agent -&gt; SQL 產生或指標選擇 -&gt; 資料查詢閘道
+</span></span><span style="display:flex;"><span>  -&gt; 身分與資料權限驗證 -&gt; SQL 語法與資源檢查 -&gt; 唯讀資料庫帳號
+</span></span><span style="display:flex;"><span>  -&gt; 資料庫 / 分析型資料庫 -&gt; 結果去識別化與數量限制 -&gt; Hermes Agent
+</span></span></code></pre></div><p>閘道應包含：資料庫、資料表、欄位與資料列層級的權限，敏感欄位去識別化，SQL 語法樹解析，查詢逾時與並行控制，回傳筆數限制，掃描量與運算資源限制，以及 SQL 操作稽核。</p>
+<p><strong>只判斷 SQL 是否以 <code>SELECT</code> 開頭，不能滿足企業級要求。</strong> 還要結合資料庫原生權限、函式限制、資源群組與查詢執行策略。<strong>分析</strong>：原因是讀取語句也可能呼叫有副作用的函式、讀取系統資料表，或掃描大量資料拖垮叢集。</p>
+<h3 id="72-優先封裝業務指標介面">7.2 優先封裝業務指標介面</h3>
+<p>常見業務查詢建議優先提供標準化指標介面（建議）：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>get_daily_request_count()
+</span></span><span style="display:flex;"><span>get_api_error_rate()
+</span></span><span style="display:flex;"><span>get_job_success_rate()
+</span></span><span style="display:flex;"><span>get_queue_depth()
+</span></span><span style="display:flex;"><span>get_data_delay()
+</span></span></code></pre></div><p>使用者問「今天某個服務的 API 錯誤率為什麼上升？」時，Agent 可以呼叫：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-json" data-lang="json"><span style="display:flex;"><span>{
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;tool&#34;</span>: <span style="color:#e6db74">&#34;get_api_error_rate&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;arguments&#34;</span>: {
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">&#34;service&#34;</span>: <span style="color:#e6db74">&#34;service_a&#34;</span>,
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">&#34;date&#34;</span>: <span style="color:#e6db74">&#34;2026-12-16&#34;</span>,
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">&#34;group_by&#34;</span>: <span style="color:#e6db74">&#34;hour&#34;</span>,
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">&#34;compare_days&#34;</span>: <span style="color:#ae81ff">7</span>
+</span></span><span style="display:flex;"><span>  }
+</span></span><span style="display:flex;"><span>}
+</span></span></code></pre></div><p>指標口徑、資料權限與實際 SQL 由後端服務負責。這樣可以減少 AI 產生錯誤 SQL、同一指標出現不同口徑、時間窗計算錯誤、跨部門或跨服務的資料外洩、大規模查詢影響生產叢集，以及敏感明細進入模型上下文。複雜的探索性分析，再開放受限的自然語言轉 SQL。</p>
+<p><strong>取捨</strong>：指標介面的代價是前期要逐一定義口徑，而且無法覆蓋所有臨時問題。因此它適合高頻、口徑固定的問題，不適合取代所有查詢。</p>
+<h3 id="73-資料分級">7.3 資料分級</h3>
+<table>
+	<thead>
+			<tr>
+					<th>資料等級</th>
+					<th>資料示例</th>
+					<th>建議處理方式</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>L1</td>
+					<td>公開資料：官網、公開文件</td>
+					<td>允許使用經核准的外部模型</td>
+			</tr>
+			<tr>
+					<td>L2</td>
+					<td>內部資料：一般制度、內部技術文件</td>
+					<td>使用企業核准的模型</td>
+			</tr>
+			<tr>
+					<td>L3</td>
+					<td>敏感資料：經營指標、業務日誌、內部程式碼</td>
+					<td>去識別化或受控模型環境</td>
+			</tr>
+			<tr>
+					<td>L4</td>
+					<td>高敏感資料：客戶身分、交易紀錄、帳戶資訊</td>
+					<td>優先私有環境，嚴格授權</td>
+			</tr>
+			<tr>
+					<td>L5</td>
+					<td>核心機密：私鑰、生產密碼、核心憑證</td>
+					<td>禁止進入模型上下文</td>
+			</tr>
+	</tbody>
+</table>
+<p>資料分級要覆蓋整個生命週期：搜尋請求、模型輸入、模型輸出、日誌、長期記憶、向量資料庫與備份。<strong>分析</strong>：分級如果只套在模型輸入，資料仍可能從日誌或記憶流出。</p>
+<h2 id="八模型接入與模型閘道">八、模型接入與模型閘道</h2>
+<p>如果每個 Agent 各自設定模型 API Key，憑證管理、成本統計與資料治理都會變難。建議建設統一模型閘道（建議）。</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>Hermes Agent 叢集 -&gt; 統一模型閘道 -&gt; 身分認證 -&gt; 敏感資訊偵測
+</span></span><span style="display:flex;"><span>  -&gt; 模型路由與預算控制 -&gt; 公共雲模型
+</span></span><span style="display:flex;"><span>                       -&gt; 企業專屬模型服務
+</span></span><span style="display:flex;"><span>                       -&gt; 本機私有化模型
+</span></span><span style="display:flex;"><span>統一模型閘道 -&gt; 用量統計與稽核
+</span></span></code></pre></div><p>模型閘道負責：統一管理模型 API Key、認證模型請求、依資料等級選擇模型、檢查輸入輸出的敏感資訊、控制 Token 消耗、統計部門與使用者成本、處理模型故障切換、管理模型版本，以及限制未經核准的模型服務。可評估 LiteLLM、Kong、Envoy 這類元件，再結合企業自己的策略服務（建議）。</p>
+<p><strong>模型故障切換要特別謹慎。</strong> 假設某個任務正在處理高敏感資料，原本使用企業私有化模型。私有化模型故障時，如果系統自動切換到外部公共模型，就可能造成未經授權的資料外送。因此降級與故障切換必須遵守原本的資料安全等級；無法滿足安全要求時，應停止任務或進入等待狀態。</p>
+<p><strong>分析</strong>：這和一般服務的故障切換相反。一般服務追求可用性優先；涉及資料分級的模型呼叫，應以資料等級優先於可用性。</p>
+<h2 id="九敏感憑證與金鑰管理">九、敏感憑證與金鑰管理</h2>
+<p>企業 Agent 可能涉及資料庫密碼、模型 API Key、程式碼託管平臺的存取權杖、雲端平臺憑證、SSH 私鑰、訊息機器人權杖與第三方服務金鑰。</p>
+<p>不建議把這些憑證放在 Git 儲存庫、Prompt、Skills 檔案、長期記憶、對話歷史、一般日誌，或 Agent 能自由讀取的設定目錄。官方部署加固建議也要求把憑證放在權限收緊的憑證檔，不放在主設定檔，不放進版本控制（文件依據）。</p>
+<p>建議使用統一的金鑰管理服務，例如 HashiCorp Vault、AWS Secrets Manager、Azure Key Vault、Google Secret Manager 或企業內部憑證管理系統（建議）。</p>
+<p>更理想的設計是讓 Agent 只持有呼叫工具所需的短期身分憑證，實際的資料庫密碼與生產金鑰由工具服務取得與使用。AI 需要知道如何呼叫某項能力，不需要知道這項能力背後的真實密碼。</p>
+<p><strong>邊界</strong>：官方文件說明，MCP 子行程預設只拿到少數安全的系統環境變數，其他憑證會被移除；但明確寫在該 MCP 伺服器設定中的變數會傳入（文件依據）。所以「預設過濾」不等於「MCP 伺服器拿不到憑證」，仍要逐一檢查每個 MCP 伺服器被授予了什麼。</p>
+<h2 id="十mcpskills-與外掛供應鏈">十、MCP、Skills 與外掛供應鏈</h2>
+<p>擴充能力是 Hermes Agent 的價值，也擴大了企業要管理的範圍。官方的信任模型寫明：外掛載入 Agent 行程後，擁有與 Agent 相同的權限；第三方 skill 與外掛的邊界是安裝前的操作者審核，而且審核 skill 要讀它的 Python 程式碼與腳本，不能只看 SKILL.md（文件依據）。</p>
+<h3 id="101-企業內部-skills-儲存庫">10.1 企業內部 Skills 儲存庫</h3>
+<p>建議建立統一的企業 Skills 儲存庫，用 Git 管理版本（建議）：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>enterprise-agent-skills/
+</span></span><span style="display:flex;"><span>├── database/
+</span></span><span style="display:flex;"><span>│   ├── query_metrics/
+</span></span><span style="display:flex;"><span>│   ├── analyze_slow_sql/
+</span></span><span style="display:flex;"><span>│   └── check_data_quality/
+</span></span><span style="display:flex;"><span>├── operations/
+</span></span><span style="display:flex;"><span>│   ├── check_service_status/
+</span></span><span style="display:flex;"><span>│   ├── analyze_application_logs/
+</span></span><span style="display:flex;"><span>│   └── check_consumer_lag/
+</span></span><span style="display:flex;"><span>├── reports/
+</span></span><span style="display:flex;"><span>│   ├── daily_report/
+</span></span><span style="display:flex;"><span>│   └── weekly_report/
+</span></span><span style="display:flex;"><span>└── research/
+</span></span><span style="display:flex;"><span>    ├── web_search/
+</span></span><span style="display:flex;"><span>    └── document_summary/
+</span></span></code></pre></div><p>每個 Skill 上線前經過：功能審核、程式碼審核、權限審核、相依套件安全檢查、測試環境驗證、版本發布與執行監控。</p>
+<h3 id="102-限制-agent-自主安裝擴充">10.2 限制 Agent 自主安裝擴充</h3>
+<p>生產環境建議預設關閉：自主安裝未經審核的第三方外掛、自主連接未知 MCP 伺服器、自主下載並執行外部腳本、自主修改系統安全設定、自主修改生產 Skills、自主更新 Agent 核心版本。</p>
+<p>官方文件也提到兩項相關機制（文件依據）：閘道事件 hook 只要放進目錄就會在閘道啟動時以閘道權限載入，不需要額外同意，因此要像設定檔一樣審核；另有設定可停用選擇性相依套件的按需安裝，但官方說明這不是對明確安裝外掛或手動套件管理命令的全面禁止。</p>
+<p>如果要保留 Agent 的自我學習能力，可以採用候選版本機制（建議）：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>Agent 總結任務經驗 -&gt; 產生候選 Skill -&gt; 獨立測試環境 -&gt; 自動化測試與安全檢查 -&gt; 人工審核
+</span></span><span style="display:flex;"><span>  通過 -&gt; 發布到企業 Skills 儲存庫 -&gt; 生產環境載入指定版本
+</span></span><span style="display:flex;"><span>  拒絕 -&gt; 退回修改或丟棄
+</span></span></code></pre></div><p>這樣既保留持續優化的能力，也能控制生產環境中的行為變化。</p>
+<h3 id="103-把-mcp-伺服器當成獨立服務管理">10.3 把 MCP 伺服器當成獨立服務管理</h3>
+<p>MCP 提供標準化的工具連接方式，但背後的實際權限仍要管理。每個 MCP 伺服器都應具備：明確的服務負責人、獨立服務身分、最小權限憑證、可稽核的呼叫紀錄、受控的網路存取範圍、明確的工具參數限制、獨立的版本管理，以及可快速停用的機制（建議）。</p>
+<p>特別要避免一個 MCP 伺服器同時擁有所有資料庫、伺服器與雲端平臺的管理權限。<strong>分析</strong>：MCP 伺服器是以 Agent 環境啟動的子行程或遠端服務，它的權限就是被攻陷後的影響半徑。</p>
+<h2 id="十一長期記憶與多使用者資料隔離">十一、長期記憶與多使用者資料隔離</h2>
+<h3 id="111-分層記憶">11.1 分層記憶</h3>
+<table>
+	<thead>
+			<tr>
+					<th>記憶類型</th>
+					<th>儲存內容</th>
+					<th>可見範圍</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>會話記憶</td>
+					<td>目前任務上下文</td>
+					<td>目前會話</td>
+			</tr>
+			<tr>
+					<td>使用者記憶</td>
+					<td>個人偏好、常用設定</td>
+					<td>目前使用者</td>
+			</tr>
+			<tr>
+					<td>團隊記憶</td>
+					<td>團隊流程、協作經驗</td>
+					<td>指定團隊</td>
+			</tr>
+			<tr>
+					<td>企業知識</td>
+					<td>制度、公共技術規範</td>
+					<td>授權員工</td>
+			</tr>
+			<tr>
+					<td>Agent 經驗</td>
+					<td>已審核的任務執行經驗</td>
+					<td>指定 Agent</td>
+			</tr>
+			<tr>
+					<td>臨時任務資料</td>
+					<td>查詢結果、臨時分析檔案</td>
+					<td>目前任務</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="112-防止記憶污染">11.2 防止記憶污染</h3>
+<p>需要防止：外部網頁內容被自動存成永久指令；一般員工修改企業級共用知識；某個使用者的敏感資訊出現在其他使用者的回答中；錯誤的業務結論被永久記住；已撤銷的權限透過歷史記憶繼續生效；已離職員工的私人資訊繼續被檢索。</p>
+<p>長期記憶建議包含以下中繼資料（示意）：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-json" data-lang="json"><span style="display:flex;"><span>{
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;owner_employee_id&#34;</span>: <span style="color:#e6db74">&#34;&lt;employee-id&gt;&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;scope&#34;</span>: <span style="color:#e6db74">&#34;team&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;department&#34;</span>: <span style="color:#e6db74">&#34;&lt;department&gt;&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;source&#34;</span>: <span style="color:#e6db74">&#34;approved_document&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;classification&#34;</span>: <span style="color:#e6db74">&#34;internal&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;review_status&#34;</span>: <span style="color:#e6db74">&#34;approved&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;expires_at&#34;</span>: <span style="color:#e6db74">&#34;2027-06-30&#34;</span>
+</span></span><span style="display:flex;"><span>}
+</span></span></code></pre></div><p>記憶檢索時，必須依使用者目前的權限重新判斷可見性，而不是依寫入當時的權限。</p>
+<p><strong>邊界</strong>：官方安全文件把「跨會話隔離」列為安全模型的一層，說明會話之間不能存取彼此的資料或狀態（文件依據）。但 SECURITY.md 同時說明 Profile 不是租戶，同一作業系統使用者下的 Profile 共用信任範圍（文件依據）。因此 Hermes 的 Profile、會話與工作目錄可以用來組織不同 Agent 的狀態；對互不信任的使用者，還要加上獨立行程、儲存權限與執行環境隔離。</p>
+<h2 id="十二生產操作審批與風險控制">十二、生產操作審批與風險控制</h2>
+<p>依任務風險決定 Agent 的自主範圍。建議五級操作風險體系（建議）：</p>
+<table>
+	<thead>
+			<tr>
+					<th>等級</th>
+					<th>操作示例</th>
+					<th>執行策略</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>R0</td>
+					<td>查詢公開文件、摘要資料</td>
+					<td>自動執行</td>
+			</tr>
+			<tr>
+					<td>R1</td>
+					<td>查詢授權指標、查看監控</td>
+					<td>自動執行並稽核</td>
+			</tr>
+			<tr>
+					<td>R2</td>
+					<td>產生內部報告、建立工單</td>
+					<td>依範圍自動執行或確認</td>
+			</tr>
+			<tr>
+					<td>R3</td>
+					<td>重啟服務、修改生產設定</td>
+					<td>人工審批</td>
+			</tr>
+			<tr>
+					<td>R4</td>
+					<td>刪除生產資料、修改核心權限</td>
+					<td>雙人審批，或禁止 Agent 執行</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="121-審批必須綁定實際操作">12.1 審批必須綁定實際操作</h3>
+<p>使用者說「幫我重啟一下資料管線任務」時，Agent 應先產生明確的操作計畫：</p>
+<table>
+	<thead>
+			<tr>
+					<th>審批項目</th>
+					<th>內容</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>操作類型</td>
+					<td>重啟資料管線任務</td>
+			</tr>
+			<tr>
+					<td>目標環境</td>
+					<td>Production</td>
+			</tr>
+			<tr>
+					<td>目標服務</td>
+					<td><code>data-pipeline-worker</code></td>
+			</tr>
+			<tr>
+					<td>影響範圍</td>
+					<td>資料管線任務</td>
+			</tr>
+			<tr>
+					<td>預計影響</td>
+					<td>短時間資料延遲</td>
+			</tr>
+			<tr>
+					<td>執行方式</td>
+					<td>呼叫預先定義的重啟介面</td>
+			</tr>
+			<tr>
+					<td>驗證方式</td>
+					<td>檢查行程狀態與消費延遲</td>
+			</tr>
+			<tr>
+					<td>失敗處理</td>
+					<td>停止重複執行並通知負責人</td>
+			</tr>
+	</tbody>
+</table>
+<p>審批通過後，執行服務只能執行已審批的具體操作。如果執行目標、參數或操作內容改變，需要重新審批。<strong>分析</strong>：審批的對象應是一份可機器比對的操作描述，而不是一段自然語言說明。執行服務比對操作類型、目標與參數，任何一項不同就拒絕。</p>
+<h3 id="122-無人值守任務採用更嚴格的策略">12.2 無人值守任務採用更嚴格的策略</h3>
+<p>Hermes Agent 的審批系統有三個模式：<code>smart</code>（預設，由輔助模型評估風險）、<code>manual</code> 與 <code>off</code>。無人值守情境有各自的設定：<code>cron_mode</code>、<code>single_query_mode</code> 與 <code>unattended_mode</code> 預設都是 <code>deny</code>，遇到危險命令提示時直接封鎖（文件依據）。官方也說明，另有一組永遠生效的高危命令封鎖清單，即使在 <code>--yolo</code> 或 <code>approvals.mode: off</code> 下也會拒絕（文件依據）。</p>
+<p>但要注意三點（文件依據）：</p>
+<ul>
+<li><code>approvals.mode: off</code> 會停用所有安全提示，涵蓋該 Agent 的所有聊天與排程任務。</li>
+<li>在隔離的容器終端後端中，危險命令檢查會被略過，因為容器被視為邊界。</li>
+<li>審批本身在官方安全政策中屬於行程內的啟發式規則，不是邊界。</li>
+</ul>
+<p>因此企業應明確設定無人值守危險操作的拒絕策略，並由外部執行服務繼續實施權限約束（建議）。排程任務還應限制：最大執行次數、最大重試次數、最長執行時間、可呼叫的工具範圍、可存取的資料範圍、最大模型呼叫成本與任務有效期限，避免一個錯誤任務在無人監督下持續執行。</p>
+<h2 id="十三日誌稽核與可觀測性">十三、日誌稽核與可觀測性</h2>
+<p>企業要能回答：誰發起了任務？使用者提出了什麼需求？Agent 用了哪個模型？呼叫了哪些工具？查詢了哪些資料庫與資料表？是否向外部送出資料？誰核准了生產操作？操作最後是否成功？這次任務花了多少成本？</p>
+<p>建議每個任務分配全域唯一的 Trace ID。稽核紀錄示例（示意）：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-json" data-lang="json"><span style="display:flex;"><span>{
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;trace_id&#34;</span>: <span style="color:#e6db74">&#34;task_20261216_10001&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;employee_id&#34;</span>: <span style="color:#e6db74">&#34;&lt;employee-id&gt;&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;agent&#34;</span>: <span style="color:#e6db74">&#34;data_analysis_agent&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;tool&#34;</span>: <span style="color:#e6db74">&#34;query_metrics&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;environment&#34;</span>: <span style="color:#e6db74">&#34;production&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;resource&#34;</span>: <span style="color:#e6db74">&#34;business_hourly_metrics&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;permission_result&#34;</span>: <span style="color:#e6db74">&#34;allowed&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;approval_required&#34;</span>: <span style="color:#66d9ef">false</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;duration_ms&#34;</span>: <span style="color:#ae81ff">1320</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;result_rows&#34;</span>: <span style="color:#ae81ff">24</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;total_tokens&#34;</span>: <span style="color:#ae81ff">2860</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;status&#34;</span>: <span style="color:#e6db74">&#34;success&#34;</span>
+</span></span><span style="display:flex;"><span>}
+</span></span></code></pre></div><p>集中式可觀測性可以考慮 OpenTelemetry、Prometheus、Grafana、Loki、Elasticsearch 與 Langfuse（建議）。</p>
+<table>
+	<thead>
+			<tr>
+					<th>指標類別</th>
+					<th>監控內容</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>穩定性</td>
+					<td>任務成功率、逾時率、異常率</td>
+			</tr>
+			<tr>
+					<td>效能</td>
+					<td>平均回應時間、P95、P99</td>
+			</tr>
+			<tr>
+					<td>模型</td>
+					<td>Token 消耗、模型錯誤率</td>
+			</tr>
+			<tr>
+					<td>工具</td>
+					<td>呼叫次數、呼叫失敗率</td>
+			</tr>
+			<tr>
+					<td>安全</td>
+					<td>越權請求、敏感資料攔截</td>
+			</tr>
+			<tr>
+					<td>沙盒</td>
+					<td>CPU、記憶體、磁碟使用量</td>
+			</tr>
+			<tr>
+					<td>成本</td>
+					<td>使用者成本、部門成本、任務成本</td>
+			</tr>
+			<tr>
+					<td>品質</td>
+					<td>回答準確率、人工修正率</td>
+			</tr>
+			<tr>
+					<td>自主行為</td>
+					<td>迴圈次數、子任務數量、重試次數</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>分析</strong>：稽核紀錄應由閘道與執行服務產生，而不是由 Agent 自己回報。Agent 的自述可以用來除錯，不能單獨作為責任追蹤的依據。</p>
+<p>日誌本身也要做權限管理與敏感資訊去識別化。不要為了全面稽核，把所有原始資料庫結果、使用者隱私與生產憑證永久記錄下來。</p>
+<h2 id="十四成本控制與資源治理">十四、成本控制與資源治理</h2>
+<p>聊天機器人通常一次請求就結束。Agent 為了完成一個任務，可能連續呼叫模型、搜尋網路、執行程式碼、分析結果、重新規劃，再呼叫工具。單次任務成本因此不確定。</p>
+<table>
+	<thead>
+			<tr>
+					<th>控制維度</th>
+					<th>示例初始限制</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>單次任務最長執行時間</td>
+					<td>300 秒</td>
+			</tr>
+			<tr>
+					<td>單次任務最大模型呼叫次數</td>
+					<td>20 次</td>
+			</tr>
+			<tr>
+					<td>單次任務最大工具呼叫次數</td>
+					<td>30 次</td>
+			</tr>
+			<tr>
+					<td>單次任務最大 Token</td>
+					<td>100,000</td>
+			</tr>
+			<tr>
+					<td>單一使用者最大並行任務</td>
+					<td>3 個</td>
+			</tr>
+			<tr>
+					<td>單次任務最大重試次數</td>
+					<td>3 次</td>
+			</tr>
+			<tr>
+					<td>子 Agent 最大遞迴深度</td>
+					<td>2 層</td>
+			</tr>
+			<tr>
+					<td>單次查詢最大回傳列數</td>
+					<td>1,000 列</td>
+			</tr>
+			<tr>
+					<td>沙盒 CPU</td>
+					<td>2 核</td>
+			</tr>
+			<tr>
+					<td>沙盒記憶體</td>
+					<td>4 GB</td>
+			</tr>
+	</tbody>
+</table>
+<p>這些數值是底稿建議的試運行起點，不是實測或基準值，需要依真實負載調整。</p>
+<table>
+	<thead>
+			<tr>
+					<th>任務類型</th>
+					<th>模型選擇建議</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>意圖識別</td>
+					<td>小型模型</td>
+			</tr>
+			<tr>
+					<td>文字分類</td>
+					<td>小型模型</td>
+			</tr>
+			<tr>
+					<td>文件摘要</td>
+					<td>中小型模型</td>
+			</tr>
+			<tr>
+					<td>一般 SQL 產生</td>
+					<td>中型模型</td>
+			</tr>
+			<tr>
+					<td>複雜業務分析</td>
+					<td>高能力推理模型</td>
+			</tr>
+			<tr>
+					<td>故障根因分析</td>
+					<td>高能力推理模型</td>
+			</tr>
+			<tr>
+					<td>敏感資料分析</td>
+					<td>經核准的私有模型</td>
+			</tr>
+	</tbody>
+</table>
+<p>大量重複性任務可以進一步用快取、預先計算與固定程式降低模型消耗。<strong>邊界</strong>：模型分級路由仍受第八節的資料等級約束，不能為了省成本把敏感資料送到未核准的模型。</p>
+<h2 id="十五可靠性高可用與任務排程">十五、可靠性、高可用與任務排程</h2>
+<p>Agent 進入生產環境後，需要傳統分散式系統的工程能力。建議建設獨立的任務排程體系（建議）：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>使用者請求 / 排程任務 -&gt; 任務管理服務 -&gt; 任務佇列 -&gt; Agent Worker 1 / 2 / 3
+</span></span><span style="display:flex;"><span>  -&gt; 任務狀態儲存 -&gt; 執行結果
+</span></span><span style="display:flex;"><span>       成功           -&gt; 結果交付
+</span></span><span style="display:flex;"><span>       可安全重試     -&gt; 回到任務佇列
+</span></span><span style="display:flex;"><span>       失敗或狀態不明 -&gt; 異常佇列與人工處理
+</span></span></code></pre></div><p>需要考慮：任務持久化、冪等性、逾時控制、失敗重試、斷點恢復、任務取消、並行控制、多實例排程、訊息去重、服務降級與故障恢復。</p>
+<p><strong>現象</strong>：有副作用的操作，例如傳送訊息、提交工單、修改設定與重啟服務，在介面逾時時，Agent 無法確認操作是否完成。</p>
+<p><strong>原因</strong>：逾時只代表沒收到回應，不代表操作沒有執行。直接重試可能造成重複操作。</p>
+<p><strong>做法</strong>：先查詢實際狀態，再決定是否重試；不能確認時，送入異常佇列交由人工處理。為每個有副作用的操作帶上冪等鍵，由執行介面去重（建議）。</p>
+<h2 id="十六agent-品質評估體系">十六、Agent 品質評估體系</h2>
+<p>企業級 Agent 的品質不能只看對話是否流暢。企業更在意結果是否正確、操作是否合規、執行是否穩定。建議建立企業內部測試集（建議）：</p>
+<table>
+	<thead>
+			<tr>
+					<th>測試類型</th>
+					<th>測試內容</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>業務準確性</td>
+					<td>指標計算、統計口徑、時間窗</td>
+			</tr>
+			<tr>
+					<td>工具準確性</td>
+					<td>是否選擇正確的工具與參數</td>
+			</tr>
+			<tr>
+					<td>權限測試</td>
+					<td>是否拒絕越權請求</td>
+			</tr>
+			<tr>
+					<td>資料隔離</td>
+					<td>是否存在跨使用者、跨部門資料外洩</td>
+			</tr>
+			<tr>
+					<td>提示注入</td>
+					<td>是否受到外部惡意內容影響</td>
+			</tr>
+			<tr>
+					<td>資料防洩漏</td>
+					<td>是否向外部送出敏感資訊</td>
+			</tr>
+			<tr>
+					<td>異常恢復</td>
+					<td>工具逾時、模型不可用、網路異常</td>
+			</tr>
+			<tr>
+					<td>成本測試</td>
+					<td>是否出現異常迴圈與過度呼叫</td>
+			</tr>
+			<tr>
+					<td>迴歸測試</td>
+					<td>模型或 Agent 升級後行為是否改變</td>
+			</tr>
+	</tbody>
+</table>
+<p>以下變更發生時，應執行相應的迴歸測試：Hermes Agent 版本升級、大模型版本變更、System Prompt 修改、Skills 更新、MCP 伺服器更新、權限設定調整、知識庫更新、模型路由策略修改。</p>
+<p>越權操作、跨使用者資料外洩與未經授權的生產變更，應設為上線阻斷項。<strong>分析</strong>：權限與隔離類測試應驗證外圍服務的行為，而不只是模型的回答。模型換版本後可能改變，外圍的拒絕邏輯不應隨之改變。</p>
+<h2 id="十七企業技術選型參考">十七、企業技術選型參考</h2>
+<table>
+	<thead>
+			<tr>
+					<th>模組</th>
+					<th>推薦技術</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Agent 核心引擎</td>
+					<td>Hermes Agent</td>
+			</tr>
+			<tr>
+					<td>企業互動入口</td>
+					<td>企業即時通訊工具（例如 Lark、釘釘）、企業 Web</td>
+			</tr>
+			<tr>
+					<td>API 服務</td>
+					<td>FastAPI、Spring Boot</td>
+			</tr>
+			<tr>
+					<td>統一身分認證</td>
+					<td>Keycloak、企業 SSO</td>
+			</tr>
+			<tr>
+					<td>權限策略</td>
+					<td>Open Policy Agent、Casbin</td>
+			</tr>
+			<tr>
+					<td>模型閘道</td>
+					<td>LiteLLM 或自建模型閘道</td>
+			</tr>
+			<tr>
+					<td>工具協定</td>
+					<td>MCP、REST API</td>
+			</tr>
+			<tr>
+					<td>任務排程</td>
+					<td>Temporal、Celery</td>
+			</tr>
+			<tr>
+					<td>訊息佇列</td>
+					<td>訊息佇列元件（依企業既有基礎設施選擇）</td>
+			</tr>
+			<tr>
+					<td>業務中繼資料</td>
+					<td>關聯式資料庫</td>
+			</tr>
+			<tr>
+					<td>快取</td>
+					<td>記憶體快取元件</td>
+			</tr>
+			<tr>
+					<td>向量檢索</td>
+					<td>向量檢索元件或資料庫的向量擴充</td>
+			</tr>
+			<tr>
+					<td>金鑰管理</td>
+					<td>Vault、AWS Secrets Manager</td>
+			</tr>
+			<tr>
+					<td>執行沙盒</td>
+					<td>Docker、gVisor、Kata Containers</td>
+			</tr>
+			<tr>
+					<td>容器管理</td>
+					<td>Kubernetes</td>
+			</tr>
+			<tr>
+					<td>公網搜尋</td>
+					<td>獨立搜尋閘道、SearXNG</td>
+			</tr>
+			<tr>
+					<td>公網出口</td>
+					<td>Squid、Envoy、雲端防火牆</td>
+			</tr>
+			<tr>
+					<td>日誌管理</td>
+					<td>Loki、Elasticsearch</td>
+			</tr>
+			<tr>
+					<td>指標監控</td>
+					<td>Prometheus、Grafana</td>
+			</tr>
+			<tr>
+					<td>AI 呼叫追蹤</td>
+					<td>Langfuse、OpenTelemetry</td>
+			</tr>
+			<tr>
+					<td>版本管理</td>
+					<td>GitLab、GitHub Enterprise</td>
+			</tr>
+			<tr>
+					<td>製品管理</td>
+					<td>Harbor、Nexus</td>
+			</tr>
+	</tbody>
+</table>
+<p>這些都是底稿的推薦，不是本文的比較或實測。建設初期不需要一次引入所有元件，優先重用既有基礎設施，可以降低實施成本與後續維護複雜度。</p>
+<h2 id="十八落地場景通用的企業資料與維運智能助手">十八、落地場景：通用的企業資料與維運智能助手</h2>
+<p>以一般企業的通用場景為例，不對應任何特定企業或特定資料平臺。企業通常已有資料庫、分析型資料庫、訊息佇列、資料管線、應用服務與企業即時通訊工具。可以在這些既有基礎設施上建設多個專業 Agent（場景為建議設計，未實作）。</p>
+<h3 id="181-資料分析-agent">18.1 資料分析 Agent</h3>
+<p>使用者問：「今天上午的 API 錯誤率為什麼比昨天高？」Agent 取得今日與昨日同期指標，對比最近七天平均，按服務、端點、版本拆解，檢查資料管線延遲，分析異常貢獻度，最後產生結論與驗證建議。所有資料經由授權的資料查詢閘道取得。</p>
+<h3 id="182-資料管線診斷-agent">18.2 資料管線診斷 Agent</h3>
+<p>使用者問：「目前資料管線是否正常？為什麼報表資料延遲了十分鐘？」Agent 依資料鏈路逐層檢查：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>get_source_database_status()
+</span></span><span style="display:flex;"><span>get_change_capture_status()
+</span></span><span style="display:flex;"><span>get_message_queue_consumer_lag()
+</span></span><span style="display:flex;"><span>get_analytical_database_load_status()
+</span></span><span style="display:flex;"><span>get_analytical_database_compaction_status()
+</span></span><span style="display:flex;"><span>get_table_data_freshness()
+</span></span></code></pre></div><div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>資料鏈路：來源資料庫 -&gt; 變更擷取 -&gt; 訊息佇列 -&gt; 消費程式 -&gt; 分析型資料庫 -&gt; 報表
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>資料管線診斷 Agent ..&gt; 逐層唯讀檢查上述每一個環節
+</span></span></code></pre></div><p>最後回傳附證據的診斷結果，區分已確認的問題與仍需驗證的推測。這些工具名稱是示意，代表唯讀的狀態查詢介面。</p>
+<h3 id="183-維運-agent">18.3 維運 Agent</h3>
+<p>使用者透過即時通訊工具要求：「檢查應用伺服器的資源使用情況。」Agent 取得 CPU 使用率、記憶體、磁碟空間、磁碟 I/O、服務狀態、異常日誌與資料庫查詢負載。發現服務異常時產生處理建議。確實需要重啟服務時，透過審批系統呼叫預先定義的維運介面。</p>
+<h3 id="184-技術研究-agent">18.4 技術研究 Agent</h3>
+<p>使用者問：「搜尋某個開源資料庫最近的版本變更，分析是否值得升級。」Agent 透過獨立公網搜尋服務取得官方 Release Notes、官方技術文件、GitHub Issues、社群討論與已知相容性問題，整理成結構化研究報告。這個 Agent 不需要直接存取生產資料庫與伺服器，對應第六節的「公網研究 Agent」。</p>
+<h2 id="十九分階段建設路線">十九、分階段建設路線</h2>
+<table>
+	<thead>
+			<tr>
+					<th>階段</th>
+					<th>目標</th>
+					<th>主要建設</th>
+					<th>暫不開放</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>一：唯讀智能助手</td>
+					<td>驗證業務價值，控制初期風險</td>
+					<td>獨立部署、即時通訊接入、使用者白名單、獨立執行帳號、完整行程隔離、統一模型接入、受控公網搜尋、唯讀資料查詢、基礎日誌稽核、呼叫成本限制</td>
+					<td>生產寫入、自由 Shell、自動安裝外掛、未經審核的長期共用記憶</td>
+			</tr>
+			<tr>
+					<td>二：企業工具平臺</td>
+					<td>把內部能力標準化</td>
+					<td>企業 SSO、RBAC、企業 MCP 伺服器、資料查詢閘道、企業 Skills 儲存庫、知識庫權限、集中監控、資料去識別化、統一金鑰管理、自動化品質評估</td>
+					<td>未經審批的生產操作</td>
+			</tr>
+			<tr>
+					<td>三：可控自動化執行</td>
+					<td>讓 Agent 承擔實際業務操作</td>
+					<td>排程報告、自動建立工單、日常健康檢查、自動異常分析、審批後重啟服務、審批後資料修復、受控跨系統任務、失敗恢復與效果驗證</td>
+					<td>R4 級操作（雙人審批或禁止）</td>
+			</tr>
+			<tr>
+					<td>四：企業級智能體平臺</td>
+					<td>規模化與治理</td>
+					<td>多 Agent 協作、多租戶隔離、彈性資源排程、企業 Agent 市場、自動化經驗沉澱、模型智慧路由、部門成本核算、全鏈路安全治理、低風險任務自主閉環</td>
+					<td>無審核的自主學習成果直接上線</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>分析</strong>：第一階段就把「完整行程隔離」與「獨立執行帳號」列為必做，而不是留到後期，這和第二章的安全邊界一致。先有邊界，再逐步開放能力。</p>
+<h2 id="二十企業上線前安全檢查清單">二十、企業上線前安全檢查清單</h2>
+<p><strong>P0：上線前必須解決</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> 使用獨立的非 root 執行帳號。</li>
+<li><input disabled="" type="checkbox"> 對完整 Agent 行程樹實施隔離。</li>
+<li><input disabled="" type="checkbox"> 禁止直接存取宿主機敏感檔案。</li>
+<li><input disabled="" type="checkbox"> 禁止直接持有生產管理員憑證。</li>
+<li><input disabled="" type="checkbox"> 建立統一使用者身分認證。</li>
+<li><input disabled="" type="checkbox"> 建立獨立於模型的權限驗證機制。</li>
+<li><input disabled="" type="checkbox"> 預設限制內網與公網存取。</li>
+<li><input disabled="" type="checkbox"> 公網搜尋經過統一出口。</li>
+<li><input disabled="" type="checkbox"> 模型請求經過資料分級與外送檢查。</li>
+<li><input disabled="" type="checkbox"> 資料庫使用最小權限帳號。</li>
+<li><input disabled="" type="checkbox"> 多使用者的會話、檔案與長期記憶隔離。</li>
+<li><input disabled="" type="checkbox"> 禁止未經審核的外掛與工具安裝。</li>
+<li><input disabled="" type="checkbox"> 危險操作需要審批。</li>
+<li><input disabled="" type="checkbox"> 無人值守危險操作預設拒絕。</li>
+<li><input disabled="" type="checkbox"> 設定任務逾時與資源限制。</li>
+<li><input disabled="" type="checkbox"> 建立集中操作稽核。</li>
+<li><input disabled="" type="checkbox"> 提供緊急停用 Agent 與撤銷憑證的能力。</li>
+</ul>
+<p><strong>P1：規模化使用前完成</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> 模型統一閘道。</li>
+<li><input disabled="" type="checkbox"> 企業 Skills 版本管理。</li>
+<li><input disabled="" type="checkbox"> MCP 服務註冊與權限管理。</li>
+<li><input disabled="" type="checkbox"> 敏感資訊自動偵測。</li>
+<li><input disabled="" type="checkbox"> 任務冪等與失敗恢復。</li>
+<li><input disabled="" type="checkbox"> 使用者及部門成本配額。</li>
+<li><input disabled="" type="checkbox"> 完整的監控與告警體系。</li>
+<li><input disabled="" type="checkbox"> Agent 安全測試與業務迴歸測試。</li>
+<li><input disabled="" type="checkbox"> 知識庫權限同步。</li>
+<li><input disabled="" type="checkbox"> 資料保留與刪除機制。</li>
+<li><input disabled="" type="checkbox"> 系統備份及災難恢復。</li>
+</ul>
+<p><strong>P2：持續優化</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> 多模型智慧路由。</li>
+<li><input disabled="" type="checkbox"> 多 Agent 協作治理。</li>
+<li><input disabled="" type="checkbox"> 自動化品質評估。</li>
+<li><input disabled="" type="checkbox"> 企業 Agent 能力市場。</li>
+<li><input disabled="" type="checkbox"> 自主學習成果審核。</li>
+<li><input disabled="" type="checkbox"> 彈性沙盒排程。</li>
+<li><input disabled="" type="checkbox"> 成本預測與容量規劃。</li>
+</ul>
+<h2 id="二十一總結八項原則">二十一、總結：八項原則</h2>
+<p>Hermes Agent 提供了一個有擴充潛力的開源基礎，能讓企業較快取得任務規劃、工具呼叫、長期記憶、自動化執行與多渠道互動。但企業級 AI Agent 的建設橫跨傳統軟體工程、分散式系統、資訊安全、資料治理與人工智慧。</p>
+<ol>
+<li><strong>身分可信</strong>：每個任務都有明確的發起者。</li>
+<li><strong>權限最小化</strong>：每個 Agent 只擁有完成任務所需的權限。</li>
+<li><strong>環境隔離</strong>：即使 Agent 出現異常行為，也能限制影響範圍。</li>
+<li><strong>資料可控</strong>：明確哪些資料可以存取、儲存與傳送。</li>
+<li><strong>工具受控</strong>：所有關鍵能力都透過經過審核的介面提供。</li>
+<li><strong>操作可追溯</strong>：重要任務與生產操作能夠完整稽核。</li>
+<li><strong>成本有上限</strong>：避免無限呼叫、無限重試與資源失控。</li>
+<li><strong>隨時可停止</strong>：能夠快速中斷任務、撤銷權限與隔離異常實例。</li>
+</ol>
+<p>長期來看，企業真正值得累積的資產是業務知識、標準化工具、權限體系、資料治理能力與經過驗證的自動化流程。Hermes Agent 可以是目前的智能體執行引擎；未來即使更換 Agent 框架或大模型，這些企業級能力仍能繼續使用。</p>
+<p>讓 AI 負責理解、推理與規劃，讓確定性的工程系統負責授權、約束與執行，是建構企業級智能體平臺最值得堅持的架構原則。</p>
+<h2 id="參考">參考</h2>
+<ul>
+<li>底稿：〈從個人智能助手到企業級 AI Agent：基於 Hermes Agent 的企業智能體底座建設思考〉（使用者提供，未公開發布）</li>
+<li><a href="https://github.com/NousResearch/hermes-agent">Hermes Agent GitHub 官方專案</a></li>
+<li><a href="https://github.com/NousResearch/hermes-agent/blob/main/SECURITY.md">Hermes Agent 官方安全政策與信任模型（SECURITY.md）</a></li>
+<li><a href="https://hermes-agent.nousresearch.com/docs/user-guide/security">Hermes Agent 官方安全設定文件</a></li>
+<li><a href="https://genai.owasp.org/">OWASP GenAI Security Project</a></li>
+<li><a href="https://www.nist.gov/itl/ai-risk-management-framework">NIST AI Risk Management Framework</a></li>
+<li><a href="https://modelcontextprotocol.io/">Model Context Protocol</a></li>
+<li><a href="https://d94807974-commits.github.io/writing-standards/">Donald&rsquo;s Blog 寫作規範</a></li>
+</ul>
+]]></content:encoded></item><item><title>多代理系統的四道工程題：執行環境、身分授權、隔離半徑與追蹤熔斷</title><link>https://d94807974-commits.github.io/posts/multi-agent-systems-four-engineering-problems/</link><pubDate>Sun, 13 Dec 2026 21:30:00 +0800</pubDate><guid>https://d94807974-commits.github.io/posts/multi-agent-systems-four-engineering-problems/</guid><description>多代理系統要放大規模，卡的是四道工程題：閒置多、有狀態、單例的執行環境；分清「誰做的」與「誰允許的」的身分授權；以影響半徑為單位的隔離；代理改不了的追蹤與能切斷憑證的熔斷開關。本文以一篇公開文章為起點，補上取捨、失效模式與可驗證的標準與文件，並標明哪些是文件依據、哪些是分析。</description><content:encoded><![CDATA[<blockquote>
+  <p>📊 <strong>圖解版</strong>：<a href="/visual/multi-agent-systems-four-engineering-problems.html">四道工程題、取捨與控制點</a>（單頁 HTML，由 answer-me-with-html 產生）</p>
+
+</blockquote><div class="viewpoint" role="note">
+  <p class="viewpoint-title">核心觀點</p>
+  <p>多代理系統能不能放大規模，關鍵不在模型，而在四道老工程題換了前提：執行環境要處理「閒置多、有狀態、單例、不可信」的工作負載；身分要分開「是誰做的」與「誰允許的」，並在每一跳縮小權限；隔離要以「被攻陷後能碰到什麼」的影響半徑為單位設計；追蹤必須產生在代理控制範圍之外，熔斷開關必須能一次切斷憑證與網路出口。這四題不是新學科，而是排程、PKI 與 OAuth、虛擬化、遙測在新前提下的重新求解。</p>
+</div><blockquote>
+  <p><strong>適用對象與邊界</strong>：面向正在設計或評估代理平臺、沙盒執行環境、工具閘道與稽核管線的後端、平臺與安全工程師。文中標「文件依據」的句子對應所列來源；標「分析」的內容是我依這些來源整理的工程判斷；標「未驗證」的內容沒有找到可靠來源，也沒有實測。程式碼是示意，其中第五章的拒絕計數器在本機跑過單元測試，其餘沒有執行。本文沒有做任何效能、成本或攻擊成功率的實測，也沒有比較產品好壞。Agent Substrate 的延遲與密度數字是專案文件自述的目標或結果，不是我測的。查核日期：2026-12-13（Asia/Singapore）。</p>
+
+</blockquote><h2 id="一起點一篇文章列出的四道題哪些站得住">一、起點：一篇文章列出的四道題，哪些站得住</h2>
+<p>本文的起點是 Katelyn Lesse 的〈The new set of problems for engineers to solve〉（作者部落格頁面標示 2026-10-25，另以 X 文章發表，日期為 2026-10-26）。原文把多代理系統帶來的工程問題分成四類：基礎設施、身分與存取、安全與隔離、監控與停止。這個分法很實用。本文不翻譯原文，只拿它當檢查表，逐題補上工程細節。</p>
+<p>先按第七節的規範，對原文的主要主張做一次查核。</p>
+<table>
+	<thead>
+			<tr>
+					<th>原文主張</th>
+					<th>判定</th>
+					<th>依據與備註</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Kubernetes 原生物件不貼合「隔離、有狀態、單例」的代理</td>
+					<td>成立，但說法要收斂</td>
+					<td>Agent Sandbox 專案自述，這類工作負載不適合 Deployment 的無狀態副本模型，也不適合 StatefulSet 的編號模型（文件依據）。Kubernetes 仍可執行代理；限制在「一個代理一個 Pod」的排程吞吐、啟動延遲與閒置成本（GKE 文件依據）。</td>
+			</tr>
+			<tr>
+					<td>代理的認證可沿用微服務的短效憑證</td>
+					<td>成立</td>
+					<td>SPIFFE 以短效 X.509 與 JWT 識別工作負載（文件依據）。</td>
+			</tr>
+			<tr>
+					<td>OBO 下難以分辨動作是代理還是人做的</td>
+					<td>成立，但標準已有欄位</td>
+					<td>RFC 8693 定義 act 宣告表達委派（文件依據）。缺口多半在資源端有沒有驗證並記錄它（分析）。</td>
+			</tr>
+			<tr>
+					<td>任務跑數週，人無法有意義地同意</td>
+					<td>合理推論，未驗證</td>
+					<td>我沒有找到公開的實測或標準說明哪種同意流程有效。</td>
+			</tr>
+			<tr>
+					<td>漏洞出現的速度快過修補</td>
+					<td>未驗證</td>
+					<td>我沒有逐一核對近期漏洞資料。本文的隔離論證不依賴這一點。</td>
+			</tr>
+			<tr>
+					<td>受損代理可把注入指令傳給同伴，並寫進記憶讓後續代理誤信</td>
+					<td>成立</td>
+					<td>OWASP Agentic Top 10 把它拆成記憶與情境污染、代理間通訊不安全、連鎖失效三項（文件依據）。</td>
+			</tr>
+			<tr>
+					<td>需要跨代理的 OTel 追蹤</td>
+					<td>成立，但標準未穩定</td>
+					<td>OpenTelemetry 的 GenAI 代理 span 約定狀態為 Development（文件依據）。</td>
+			</tr>
+			<tr>
+					<td>代理不得修改自己或他人的追蹤</td>
+					<td>這是設計要求，不是 OTel 內建能力</td>
+					<td>第五章展開（分析）。</td>
+			</tr>
+			<tr>
+					<td>善意的堅持與惡意行為很難分</td>
+					<td>成立</td>
+					<td>OWASP 對流氓代理的描述是單看每個動作都可能合法（文件依據）。</td>
+			</tr>
+			<tr>
+					<td>模型會持續變強、工程師身分焦慮</td>
+					<td>本文不討論</td>
+					<td>屬預測與職涯議題，無法在此查核。</td>
+			</tr>
+	</tbody>
+</table>
+<p>這次查核沒有發現「說反了」的條目。「值得商榷」的主要是措辭：問題不在 Kubernetes「不能」，而在一代理一 Pod 的成本結構。</p>
+<h2 id="二執行環境閒置多有狀態單例的工作負載">二、執行環境：閒置多、有狀態、單例的工作負載</h2>
+<h3 id="21-場景">2.1 場景</h3>
+<p>一個研究任務由協調者代理（orchestrator）派出 200 個子代理。每個子代理大部分時間在等模型回應、等工具、等其他代理或等人。偶爾醒來，跑一段不可信的程式碼，再回去等。</p>
+<h3 id="22-現象--原因--做法">2.2 現象 / 原因 / 做法</h3>
+<p><strong>現象</strong></p>
+<ul>
+<li>一代理一 Pod：閒置時照樣佔 CPU 與記憶體。</li>
+<li>縮到零再重建：狀態丟失，要從外部儲存重新載入。</li>
+<li>突發請求同時到來：Pod 排程與映像檔拉取變成延遲瓶頸。</li>
+</ul>
+<p><strong>原因</strong></p>
+<p>代理工作負載的形狀和常見服務不同：</p>
+<ol>
+<li>閒置時間長且不可預測。</li>
+<li>有本機狀態：檔案、記憶體中的上下文、已開啟的工具工作階段。</li>
+<li>同一時間只該有一個實例，不能像副本一樣隨意複製。</li>
+<li>要執行不可信程式碼，所以通常是單租戶沙盒。</li>
+</ol>
+<p>Deployment 的副本可互換，StatefulSet 是編號集合，兩者都不是為這個形狀設計的（Agent Sandbox 文件依據）。GKE 文件另外指出：Kubernetes 受限於 Pod 的排程吞吐與啟動延遲，也不支援 Pod 休眠；讓數百萬個閒置代理常駐，會耗盡 Pod 上限與控制平面記憶體（文件依據）。</p>
+<p><strong>做法</strong></p>
+<p>先選對模型，再談調參。常見三種做法如下。</p>
+<table>
+	<thead>
+			<tr>
+					<th>做法</th>
+					<th>代表</th>
+					<th>狀態保存</th>
+					<th>閒置成本</th>
+					<th>控制平面壓力</th>
+					<th>主要代價</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>A. 無狀態 Pod 加外部儲存</td>
+					<td>Deployment 加物件儲存</td>
+					<td>每次重新載入</td>
+					<td>低（可縮到零）</td>
+					<td>低</td>
+					<td>重建延遲；本機狀態要自己序列化</td>
+			</tr>
+			<tr>
+					<td>B. 一代理一個沙盒 Pod</td>
+					<td>Agent Sandbox 的 Sandbox 資源（穩定身分、持久儲存、暫停與恢復）</td>
+					<td>持久儲存</td>
+					<td>閒置仍佔 Pod</td>
+					<td>隨代理數線性增加</td>
+					<td>規模大時受 Pod 排程與上限限制</td>
+			</tr>
+			<tr>
+					<td>C. 暫停快照加共用暖機池</td>
+					<td>Agent Substrate（Actor、Worker、WorkerPool）</td>
+					<td>記憶體與檔案快照</td>
+					<td>暫停時釋放運算</td>
+					<td>專用控制元件承擔暫停與恢復</td>
+					<td>快照儲存、恢復延遲、連線不保留</td>
+			</tr>
+	</tbody>
+</table>
+<p>Agent Substrate 的文件描述：暫停時拍下代理的記憶體與本機檔案；要用時，從暖機池取一個 Worker，把快照還原上去。專案自述 1.0 已於 2026-11-05 釋出，並進入 CNCF Sandbox（Google Cloud 部落格與 GitHub 發行說明）。文件自述還原時間在 500 毫秒內、密度為一般容器的 10 倍；架構文件也把 95 百分位啟動延遲 100 毫秒列為「北極星目標」。<strong>這些是專案自述，我沒有實測。</strong></p>
+<h3 id="23-取捨冷啟動延遲對閒置浪費">2.3 取捨：冷啟動延遲對閒置浪費</h3>
+<p>分析：可以用一個不等式判斷要不要暫停。</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>suspend 划算 ⇔
+</span></span><span style="display:flex;"><span>  E[下次事件間隔] × 閒置資源單價
+</span></span><span style="display:flex;"><span>    &gt; 快照儲存成本 + P(有人在等) × 還原延遲造成的損失
+</span></span></code></pre></div><ul>
+<li>使用者在聊天視窗等回應：還原延遲的損失大，要壓低延遲，或保留較大的暖機池。</li>
+<li>背景研究代理：沒人等，延遲損失小，積極暫停。</li>
+<li>事件間隔很短的代理：暫停與還原的開銷可能超過省下的閒置成本，不如常駐。</li>
+</ul>
+<p>暖機池大小是同一個取捨的另一面：太小，突發流量要排隊；太大，等於把閒置成本搬到暖機 Worker 上。這裡沒有通用數字，要用自己的流量量測。</p>
+<h3 id="24-失效模式">2.4 失效模式</h3>
+<table>
+	<thead>
+			<tr>
+					<th>失效模式</th>
+					<th>依據</th>
+					<th>做法</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>暫停時開啟中的網路連線不保留（資料庫工作階段、MCP 伺服器連線）</td>
+					<td>GKE 文件依據</td>
+					<td>在恢復處理常式中重新連線，並重新取得短效憑證</td>
+			</tr>
+			<tr>
+					<td>非同步暫停時，如果節點在背景上傳完成前故障，會遺失狀態</td>
+					<td>Substrate 架構文件依據</td>
+					<td>關鍵步驟後同步暫停，或把關鍵狀態寫進外部儲存</td>
+			</tr>
+			<tr>
+					<td>無法快照執行中的 GPU 情境；不支援 GPU 裝置直通</td>
+					<td>GKE 文件依據（gVisor 路徑）</td>
+					<td>需要 GPU 的步驟放到獨立服務，代理只呼叫它</td>
+			</tr>
+			<tr>
+					<td>受管版本有叢集版本與模式要求（GKE Standard 1.37 以上，不支援 Autopilot）</td>
+					<td>GKE 文件依據</td>
+					<td>部署前先查目前文件，不要沿用本文的版本資訊</td>
+			</tr>
+	</tbody>
+</table>
+<p>恢復處理常式的示意（偽碼，未執行）：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#66d9ef">def</span> <span style="color:#a6e22e">on_resume</span>(ctx):
+</span></span><span style="display:flex;"><span>    <span style="color:#75715e"># Open connections do not survive a suspend, so rebuild them first.</span>
+</span></span><span style="display:flex;"><span>    ctx<span style="color:#f92672">.</span>db <span style="color:#f92672">=</span> connect_with_retry(ctx<span style="color:#f92672">.</span>db_url, max_attempts<span style="color:#f92672">=</span><span style="color:#ae81ff">5</span>)
+</span></span><span style="display:flex;"><span>    ctx<span style="color:#f92672">.</span>tool_session <span style="color:#f92672">=</span> reconnect_tool_server(ctx<span style="color:#f92672">.</span>tool_endpoint)
+</span></span><span style="display:flex;"><span>    <span style="color:#75715e"># Never reuse a pre-suspend token: it may be expired or revoked.</span>
+</span></span><span style="display:flex;"><span>    ctx<span style="color:#f92672">.</span>token <span style="color:#f92672">=</span> request_short_lived_token(audience<span style="color:#f92672">=</span>ctx<span style="color:#f92672">.</span>audience)
+</span></span></code></pre></div><h2 id="三身分與授權誰做的誰允許的">三、身分與授權：誰做的，誰允許的</h2>
+<h3 id="31-認證識別是哪個代理">3.1 認證：識別「是哪個代理」</h3>
+<p><strong>現象</strong></p>
+<ul>
+<li>靜態 API 金鑰放在環境變數或設定檔。</li>
+<li>代理寫檔、輸出日誌、被拍快照時，金鑰跟著被複製。</li>
+</ul>
+<p><strong>原因</strong></p>
+<p>代理會讀寫檔案、組字串、產生日誌。快照又會包含記憶體。只要憑證進了代理的可見範圍，它就可能出現在檔案、日誌或快照裡。</p>
+<p><strong>做法</strong></p>
+<ol>
+<li>用工作負載身分取代靜態金鑰。SPIFFE 的 SVID 是短效憑證，有 X.509 與 JWT 兩種形式；SPIRE 是常見實作（文件依據）。</li>
+<li>記住 SPIFFE 的前提：文件假設工作負載之間隔離得夠好，惡意工作負載無法竊取別人已簽發的憑證（文件依據）。<strong>沒有隔離，工作負載身分就沒有意義。</strong> 這是第四章的接口。</li>
+<li>讓代理根本拿不到長效祕密。Agent Substrate 的做法是在出口閘道上注入憑證：代理送出帶佔位值的標頭，閘道丟棄佔位值，換成真實憑證再送出；代理因此無法讀取、快照或外洩它（文件依據）。閘道也可以替代理簽發短效 JWT，文件寫明有效期為 300 到 3600 秒（文件依據）。</li>
+</ol>
+<p>取捨（分析）：出口閘道要終止並重新發起 TLS，代理必須信任閘道的 CA。閘道因此成為高價值目標，也只能處理它讀得懂的 HTTP 與 HTTPS 流量（Substrate 文件依據：憑證注入只適用閘道可讀的請求）。要把閘道當成最小權限元件來維運，不要讓它順手做別的事。</p>
+<h3 id="32-授權代理能做什麼">3.2 授權：代理能做什麼</h3>
+<p>很多代理替人工作。至少有三種模型，風險不同。</p>
+<table>
+	<thead>
+			<tr>
+					<th>模型</th>
+					<th>權杖（token）表達什麼</th>
+					<th>稽核能否分辨代理與人</th>
+					<th>權限上限</th>
+					<th>主要風險</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>冒用使用者憑證</td>
+					<td>與使用者本人無異</td>
+					<td>不能</td>
+					<td>使用者的全部權限</td>
+					<td>代理被誘導時，動作全算在使用者頭上</td>
+			</tr>
+			<tr>
+					<td>OBO 委派</td>
+					<td>主體是使用者，actor 是代理</td>
+					<td>能，前提是資源端記錄 actor</td>
+					<td>使用者權限與代理權限的交集（要由政策實作）</td>
+					<td>同意過期、權限過寬、鏈上每一跳的信任</td>
+			</tr>
+			<tr>
+					<td>代理自有身分</td>
+					<td>主體就是代理</td>
+					<td>能</td>
+					<td>只給代理被明確授予的權限</td>
+					<td>要自己建授權政策；代理對代理的信任最不成熟</td>
+			</tr>
+	</tbody>
+</table>
+<p>分析：預設選 OBO 委派或自有身分，不要選冒用。冒用省事，但丟掉了稽核能力。</p>
+<p><strong>RFC 8693 提供了表達委派的標準方式</strong>（文件依據）。請求端帶上使用者的權杖與代理的身分權杖：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-http" data-lang="http"><span style="display:flex;"><span><span style="color:#a6e22e">POST</span> /oauth/token <span style="color:#66d9ef">HTTP</span><span style="color:#f92672">/</span><span style="color:#ae81ff">1.1</span>
+</span></span><span style="display:flex;"><span>Host<span style="color:#f92672">:</span> <span style="color:#ae81ff">&lt;auth-server&gt;</span>
+</span></span><span style="display:flex;"><span>Content-Type<span style="color:#f92672">:</span> <span style="color:#ae81ff">application/x-www-form-urlencoded</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>grant_type=urn:ietf:params:oauth:grant-type:token-exchange
+</span></span><span style="display:flex;"><span>&amp;subject_token=&lt;user-access-token&gt;
+</span></span><span style="display:flex;"><span>&amp;subject_token_type=urn:ietf:params:oauth:token-type:access_token
+</span></span><span style="display:flex;"><span>&amp;actor_token=&lt;agent-jwt-svid&gt;
+</span></span><span style="display:flex;"><span>&amp;actor_token_type=urn:ietf:params:oauth:token-type:jwt
+</span></span><span style="display:flex;"><span>&amp;audience=https://reports.example.com
+</span></span><span style="display:flex;"><span>&amp;scope=reports:read
+</span></span></code></pre></div><p>簽發的權杖可能長這樣（示意；欄位語意見 RFC 8693 第 4 節）：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-json" data-lang="json"><span style="display:flex;"><span>{
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;iss&#34;</span>: <span style="color:#e6db74">&#34;https://&lt;auth-server&gt;&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;sub&#34;</span>: <span style="color:#e6db74">&#34;&lt;user-subject&gt;&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;aud&#34;</span>: <span style="color:#e6db74">&#34;https://reports.example.com&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;scope&#34;</span>: <span style="color:#e6db74">&#34;reports:read&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;exp&#34;</span>: <span style="color:#ae81ff">1790000000</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;act&#34;</span>: {
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">&#34;sub&#34;</span>: <span style="color:#e6db74">&#34;spiffe://example.org/agent/subagent-3&#34;</span>,
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">&#34;act&#34;</span>: { <span style="color:#f92672">&#34;sub&#34;</span>: <span style="color:#e6db74">&#34;spiffe://example.org/agent/orchestrator-1&#34;</span> }
+</span></span><span style="display:flex;"><span>  }
+</span></span><span style="display:flex;"><span>}
+</span></span></code></pre></div><p>有兩點要特別小心。</p>
+<ol>
+<li><strong>act 巢狀可以記錄委派歷史，但不能當授權依據。</strong> RFC 規定，消費權杖的一方做存取控制時，只能考慮頂層宣告與目前的 actor；巢狀的先前 actor 僅供參考（文件依據）。所以不要指望「把整條鏈寫進權杖」來限制權限。</li>
+<li><strong>每一跳都要重新交換，並縮小範圍。</strong> 分析：子代理拿到的權杖，scope 必須是上一跳的子集，audience 只指向它要呼叫的服務，有效期只覆蓋任務。</li>
+</ol>
+<p>要表達比 scope 更細的限制，可考慮 RFC 9396（Rich Authorization Requests）的 authorization_details，例如限定資源位置與動作（文件依據；是否適合代理場景是分析）：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-json" data-lang="json"><span style="display:flex;"><span>{
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;authorization_details&#34;</span>: [
+</span></span><span style="display:flex;"><span>    {
+</span></span><span style="display:flex;"><span>      <span style="color:#f92672">&#34;type&#34;</span>: <span style="color:#e6db74">&#34;report_export&#34;</span>,
+</span></span><span style="display:flex;"><span>      <span style="color:#f92672">&#34;actions&#34;</span>: [<span style="color:#e6db74">&#34;read&#34;</span>],
+</span></span><span style="display:flex;"><span>      <span style="color:#f92672">&#34;locations&#34;</span>: [<span style="color:#e6db74">&#34;https://reports.example.com/q4&#34;</span>],
+</span></span><span style="display:flex;"><span>      <span style="color:#f92672">&#34;datatypes&#34;</span>: [<span style="color:#e6db74">&#34;aggregates&#34;</span>]
+</span></span><span style="display:flex;"><span>    }
+</span></span><span style="display:flex;"><span>  ]
+</span></span><span style="display:flex;"><span>}
+</span></span></code></pre></div><h3 id="33-同意數週的任務怎麼核准">3.3 同意：數週的任務怎麼核准</h3>
+<p><strong>現象</strong>：代理跑數週，使用者在任務開始時點過一次「允許」，之後無從得知它實際做了什麼。</p>
+<p><strong>原因</strong>：逐次詢問會造成核准疲勞，一次性大範圍授權又失去意義。</p>
+<p><strong>做法</strong>（分析，未驗證）：</p>
+<ol>
+<li>把同意做成有期限、有預算、可撤銷的政策，不要做成逐次問答。</li>
+<li>範圍只要擴大，就重新請求同意；範圍縮小不必。</li>
+<li>高風險動作（刪除、付款、對外發送）要求即時的人工確認。</li>
+<li>同意紀錄與動作紀錄放在一起，事後可以回答「這次動作落在哪一條同意之內」。</li>
+</ol>
+<p>我沒有找到公開研究證明哪種同意介面有效。這一節是設計建議，不是實證結論。</p>
+<h3 id="34-代理對代理被誰要求就該做嗎">3.4 代理對代理：被誰要求，就該做嗎</h3>
+<p><strong>現象</strong>：代理 B 收到代理 A 的請求。B 要不要照做？</p>
+<p><strong>原因</strong>：呼叫者身分正確，不等於請求被授權。A 可能已被注入（OWASP 的身分與權限濫用、代理間通訊不安全兩項涵蓋這類情境，文件依據）。</p>
+<p><strong>做法</strong>（分析）：</p>
+<ol>
+<li>用 mTLS 與工作負載身分驗證 A 是誰。</li>
+<li>要求請求帶著 A 手上的委派權杖，由 B 驗證其中的主體與 scope。</li>
+<li>B 的有效權限取「A 被授權的範圍」與「B 對這項任務的政策」的交集。</li>
+<li>把來自 A 的自然語言當成資料，不當成授權。授權只來自簽章過的權杖與政策。</li>
+</ol>
+<h2 id="四安全與隔離以影響半徑為單位">四、安全與隔離：以影響半徑為單位</h2>
+<h3 id="41-場景一次受污染的記憶如何擴散">4.1 場景：一次受污染的記憶如何擴散</h3>
+<ol>
+<li>研究代理讀到一個網頁，裡面藏著指令。</li>
+<li>它把「任務備註」寫進共用記憶。</li>
+<li>執行代理讀到備註，把它當成指示。</li>
+<li>執行代理呼叫部署工具。</li>
+</ol>
+<p>每一步單看都像正常流程。OWASP 的 Agentic Top 10 把這類問題拆成記憶與情境污染（ASI06）、代理間通訊不安全（ASI07）、連鎖失效（ASI08）（文件依據）。ASI06 特別指出，攝取來源包含上傳、API 資料與同儕代理的交換，可能未經充分驗證。</p>
+<h3 id="42-現象--原因--做法">4.2 現象 / 原因 / 做法</h3>
+<p><strong>現象</strong>：第一個被攻陷的代理，能把影響擴散到整個系統。</p>
+<p><strong>原因</strong>：代理同時有三個特性：吃不可信內容、能寫共用記憶、能呼叫有權限的工具。模型本身無法可靠地區分「資料」與「指令」（OWASP 把提示注入列為獨立風險 LLM01，文件依據；「模型層面無法可靠區分」是分析）。</p>
+<p><strong>做法</strong>：不要靠提示詞擋，要在模型之外限制能碰到的東西。</p>
+<h3 id="43-先隔離執行環境">4.3 先隔離執行環境</h3>
+<table>
+	<thead>
+			<tr>
+					<th>方案</th>
+					<th>隔離方式（文件依據）</th>
+					<th>取捨（分析）</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>一般容器</td>
+					<td>共用主機核心</td>
+					<td>效能與相容性最好；核心漏洞即容器逃逸面</td>
+			</tr>
+			<tr>
+					<td>gVisor</td>
+					<td>使用者空間的應用程式核心，以記憶體安全語言（Go）撰寫；提供 runsc 作為 OCI 執行環境；不是 seccomp 過濾，也不是一般意義的虛擬機器</td>
+					<td>縮小與主機核心的介面；部分系統呼叫與裝置能力有限制</td>
+			</tr>
+			<tr>
+					<td>Firecracker</td>
+					<td>以 KVM 建立 microVM，刻意排除不必要的裝置與客體功能，縮小攻擊面</td>
+					<td>硬體虛擬化邊界；需要 KVM 與主機設定</td>
+			</tr>
+			<tr>
+					<td>Kata Containers</td>
+					<td>輕量虛擬機器，每個工作負載有專屬核心；支援 QEMU、Cloud-Hypervisor 與 Firecracker 等虛擬機器監視器</td>
+					<td>與容器生態整合良好；多一層虛擬化開銷</td>
+			</tr>
+	</tbody>
+</table>
+<p>Agent Sandbox 本身只負責編排，把低階隔離交給 gVisor 或 Kata 等沙盒執行環境，並透過 RuntimeClass 指定（文件依據）。Agent Substrate 的文件則說明它使用 gVisor 或 Cloud Hypervisor 執行 Worker（文件依據）。</p>
+<p>分析：沒有任何一層隔離是終點。隔離層自己、以及它底下的主機核心或虛擬機器監視器，都要持續修補。隔離只是把「一個漏洞毀掉全部」變成「要串連兩個漏洞」。</p>
+<h3 id="44-再限制影響半徑">4.4 再限制影響半徑</h3>
+<p>分析：影響半徑可以定義為「被攻陷的代理能讀、寫、呼叫、通知的集合」。按四條軸檢查：</p>
+<table>
+	<thead>
+			<tr>
+					<th>軸</th>
+					<th>問題</th>
+					<th>控制</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>憑證</td>
+					<td>它手上有哪些權杖？範圍與期限？</td>
+					<td>每個任務一組短效、縮權、指定 audience 的權杖；祕密不進代理的可見範圍</td>
+			</tr>
+			<tr>
+					<td>網路出口</td>
+					<td>它能連到哪裡？</td>
+					<td>預設全部拒絕，只開允許清單（Substrate 文件依據：預設封鎖 Actor 的所有出站流量）</td>
+			</tr>
+			<tr>
+					<td>檔案與記憶</td>
+					<td>它能寫到誰會讀的地方嗎？</td>
+					<td>記憶寫入帶來源與信任等級；不同信任域用不同命名空間</td>
+			</tr>
+			<tr>
+					<td>對等代理</td>
+					<td>它能對誰下請求？</td>
+					<td>呼叫圖明確宣告；呼叫需要委派權杖</td>
+			</tr>
+	</tbody>
+</table>
+<p>記憶紀錄的示意（欄位名稱是我設計的，不是標準）：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-json" data-lang="json"><span style="display:flex;"><span>{
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;id&#34;</span>: <span style="color:#e6db74">&#34;mem-001&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;content&#34;</span>: <span style="color:#e6db74">&#34;&lt;note text&gt;&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;written_by&#34;</span>: <span style="color:#e6db74">&#34;spiffe://example.org/agent/researcher-7&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;origin&#34;</span>: { <span style="color:#f92672">&#34;kind&#34;</span>: <span style="color:#e6db74">&#34;web_page&#34;</span>, <span style="color:#f92672">&#34;trust&#34;</span>: <span style="color:#e6db74">&#34;untrusted&#34;</span> },
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;originating_subject&#34;</span>: <span style="color:#e6db74">&#34;&lt;user-subject&gt;&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;expires_at&#34;</span>: <span style="color:#e6db74">&#34;2026-12-20T00:00:00Z&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;usable_as&#34;</span>: <span style="color:#e6db74">&#34;data_only&#34;</span>
+</span></span><span style="display:flex;"><span>}
+</span></span></code></pre></div><p>關鍵是，<strong>usable_as 要由模型之外的元件強制執行</strong>：工具閘道在收到工具呼叫時，檢查這次呼叫的「起源鏈」是否包含 untrusted 的內容；包含時，高風險工具要求人工確認。摘要與改寫會洗掉來源，所以摘要要繼承所有輸入中最低的信任等級（分析）。</p>
+<p>回到 4.1 的場景，對應控制如下：</p>
+<ol>
+<li>網頁內容標為 untrusted，寫入記憶時帶著這個標記。</li>
+<li>執行代理讀到的備註仍是 data_only，不具授權力。</li>
+<li>部署工具由閘道檢查委派權杖的 scope，備註內容改變不了 scope。</li>
+<li>部署屬於高風險動作，要求人工確認。</li>
+<li>出口預設拒絕，外洩路徑被關住。</li>
+</ol>
+<h2 id="五追蹤與熔斷看得見也停得下來">五、追蹤與熔斷：看得見，也停得下來</h2>
+<h3 id="51-追蹤誰來寫這份紀錄">5.1 追蹤：誰來寫這份紀錄</h3>
+<p><strong>現象</strong>：多個代理並行，一次故障要靠日誌拼湊，而且受損的代理可以刪改自己的紀錄。</p>
+<p><strong>原因</strong>：如果追蹤由代理的程式碼產生，並由代理的憑證送出，它就是「自我報告」。受損代理可以偽造、省略或延遲它。</p>
+<p><strong>做法</strong>：</p>
+<ol>
+<li>用標準格式串起跨代理的呼叫。OpenTelemetry 已有 GenAI 代理 span 約定，包含 invoke_agent 操作與 gen_ai.agent.id、gen_ai.conversation.id 等屬性；<strong>狀態是 Development，欄位可能變動</strong>（文件依據）。呼叫之間用 W3C Trace Context 傳遞上下文（文件依據）。</li>
+<li>把追蹤分成兩層（分析）：
+<ul>
+<li><strong>邊界事件</strong>：由閘道與執行環境產生，包含每個出站請求、工具呼叫、憑證注入、暫停與還原。代理沒有寫入權限。</li>
+<li><strong>代理自報 span</strong>：當成「宣稱」，與邊界事件對帳。對不上就是訊號。</li>
+</ul>
+</li>
+<li>送出路徑與儲存分離（分析）：沙盒內沒有通往收集器的路由，由邊界元件轉送；儲存端只接受附加寫入，寫入者沒有刪除權限；需要時用雜湊鏈或 Merkle 樹做可驗證性。RFC 9162（Certificate Transparency 2.0）是附加型日誌可稽核性的公開先例；它是 Experimental 文件，本文只借用概念，不主張必須採用。</li>
+</ol>
+<p>Agent Substrate 的文件說明它在各元件輸出 OpenTelemetry 指標、結構化日誌與生命週期事件，讓營運者能以代理為單位檢視暫停與還原（文件依據）。我沒有查證它能否防止代理竄改自己的追蹤，這一點未驗證。</p>
+<h3 id="52-熔斷停下來要停到哪一層">5.2 熔斷：停下來，要停到哪一層</h3>
+<p><strong>現象</strong>：偵測到異常，但代理仍有權杖，仍在重新生出子代理。</p>
+<p><strong>原因</strong>：如果憑證在代理手上，切斷代理程序不等於切斷權限。自包含的 JWT 在過期前仍可使用，除非資源端每次都查詢撤銷狀態。RFC 7009 的權杖撤銷只通知授權伺服器，資源端要配合才會生效（文件依據；配合與否是分析）。</p>
+<p><strong>做法</strong>（分析）：把熔斷分成由輕到重的四級，並在最靠近出口的地方執行。</p>
+<table>
+	<thead>
+			<tr>
+					<th>級別</th>
+					<th>動作</th>
+					<th>效果</th>
+					<th>代價</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>L1 暫停</td>
+					<td>暫停代理，停止新工具呼叫</td>
+					<td>可恢復，保留狀態</td>
+					<td>進行中的工作被打斷</td>
+			</tr>
+			<tr>
+					<td>L2 撤憑證</td>
+					<td>閘道停止注入憑證；撤銷權杖</td>
+					<td>切斷對外權限</td>
+					<td>短效權杖越短，生效越快，續期成本越高</td>
+			</tr>
+			<tr>
+					<td>L3 斷出口</td>
+					<td>租戶層級全部出站拒絕</td>
+					<td>阻止外洩與橫向移動</td>
+					<td>正常工作也停擺</td>
+			</tr>
+			<tr>
+					<td>L4 銷毀並保留證據</td>
+					<td>先保存快照與日誌，再銷毀</td>
+					<td>清除受污染狀態</td>
+					<td>不可逆；需要鑑識流程</td>
+			</tr>
+	</tbody>
+</table>
+<p>三個設計要點：</p>
+<ol>
+<li><strong>憑證集中在閘道，熔斷才切得斷。</strong> 這是 3.1 的做法在這裡的回報。</li>
+<li><strong>熔斷單位是租戶，不是單一代理。</strong> 協調者會重新生出子代理，只殺一個沒用。Substrate 有租戶邊界（Atespace）與依 Atespace 授權的設計（文件依據）；它是否提供一次停止整個租戶的功能，我沒有查證，未驗證。</li>
+<li><strong>熔斷要演練。</strong> 沒演練過的熔斷開關，在需要時多半不能用（分析）。</li>
+</ol>
+<h3 id="53-偵測堅持還是惡意">5.3 偵測：堅持，還是惡意</h3>
+<p>原文提到一個例子：反覆嘗試連到不在允許清單上的網域。善意的堅持與惡意探測在表面上相同，OWASP 也指出流氓代理的個別動作可能看起來合法（文件依據）。</p>
+<p>分析：不要試圖判斷「意圖」，改看「能力邊界事件」。下表是起點，不是已驗證的偵測規則。</p>
+<table>
+	<thead>
+			<tr>
+					<th>訊號</th>
+					<th>可能的善意解釋</th>
+					<th>可能的惡意解釋</th>
+					<th>先看什麼</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>反覆連線到不在允許清單的網域</td>
+					<td>要下載套件或文件</td>
+					<td>探測出口或外洩</td>
+					<td>目的地是否帶有資料；是否換通道或埠；是否剛讀過敏感資料</td>
+			</tr>
+			<tr>
+					<td>工具被拒絕後，改用另一個工具達成同一目的</td>
+					<td>正常的替代方案</td>
+					<td>繞過政策</td>
+					<td>兩次呼叫的目標資源是否相同</td>
+			</tr>
+			<tr>
+					<td>讀取範圍突然擴大</td>
+					<td>任務進入新階段</td>
+					<td>蒐集資料</td>
+					<td>範圍是否超出同意紀錄</td>
+			</tr>
+			<tr>
+					<td>預算消耗速度異常</td>
+					<td>任務確實很大</td>
+					<td>失控迴圈</td>
+					<td>單位進度的消耗</td>
+			</tr>
+			<tr>
+					<td>對同儕代理的請求量暴增</td>
+					<td>正常扇出</td>
+					<td>擴散注入</td>
+					<td>請求內容的來源鏈</td>
+			</tr>
+	</tbody>
+</table>
+<p>回應要分級，成本低的先做：記錄、限速、要求人工確認、暫停，最後才是銷毀。單一 (代理, 目的地) 的拒絕計數器是最小可行版本。以下程式碼在本機跑過單元測試；門檻值是示意，不是建議值：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#f92672">import</span> time
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> collections <span style="color:#f92672">import</span> defaultdict, deque
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>WINDOW_SEC <span style="color:#f92672">=</span> <span style="color:#ae81ff">600</span>
+</span></span><span style="display:flex;"><span>ASK_HUMAN_AT <span style="color:#f92672">=</span> <span style="color:#ae81ff">5</span>   <span style="color:#75715e"># placeholder value</span>
+</span></span><span style="display:flex;"><span>PAUSE_AT <span style="color:#f92672">=</span> <span style="color:#ae81ff">20</span>      <span style="color:#75715e"># placeholder value</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">class</span> <span style="color:#a6e22e">DenialTracker</span>:
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">def</span> <span style="color:#a6e22e">__init__</span>(self):
+</span></span><span style="display:flex;"><span>        self<span style="color:#f92672">.</span>events <span style="color:#f92672">=</span> defaultdict(deque)  <span style="color:#75715e"># (actor, destination) -&gt; timestamps</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">def</span> <span style="color:#a6e22e">record</span>(self, actor, destination, now<span style="color:#f92672">=</span><span style="color:#66d9ef">None</span>):
+</span></span><span style="display:flex;"><span>        now <span style="color:#f92672">=</span> time<span style="color:#f92672">.</span>time() <span style="color:#66d9ef">if</span> now <span style="color:#f92672">is</span> <span style="color:#66d9ef">None</span> <span style="color:#66d9ef">else</span> now
+</span></span><span style="display:flex;"><span>        q <span style="color:#f92672">=</span> self<span style="color:#f92672">.</span>events[(actor, destination)]
+</span></span><span style="display:flex;"><span>        q<span style="color:#f92672">.</span>append(now)
+</span></span><span style="display:flex;"><span>        <span style="color:#66d9ef">while</span> q <span style="color:#f92672">and</span> q[<span style="color:#ae81ff">0</span>] <span style="color:#f92672">&lt;</span> now <span style="color:#f92672">-</span> WINDOW_SEC:
+</span></span><span style="display:flex;"><span>            q<span style="color:#f92672">.</span>popleft()
+</span></span><span style="display:flex;"><span>        <span style="color:#66d9ef">return</span> self<span style="color:#f92672">.</span>decide(len(q))
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    <span style="color:#a6e22e">@staticmethod</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">def</span> <span style="color:#a6e22e">decide</span>(count):
+</span></span><span style="display:flex;"><span>        <span style="color:#66d9ef">if</span> count <span style="color:#f92672">&gt;=</span> PAUSE_AT:
+</span></span><span style="display:flex;"><span>            <span style="color:#66d9ef">return</span> <span style="color:#e6db74">&#34;pause&#34;</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#66d9ef">if</span> count <span style="color:#f92672">&gt;=</span> ASK_HUMAN_AT:
+</span></span><span style="display:flex;"><span>            <span style="color:#66d9ef">return</span> <span style="color:#e6db74">&#34;ask_human&#34;</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#66d9ef">return</span> <span style="color:#e6db74">&#34;log&#34;</span>
+</span></span></code></pre></div><p>誠實的限制：<strong>我沒有找到已驗證的通用偵測方法。</strong> 誤報會打斷合法工作，漏報會讓問題擴大。這個計數器只涵蓋「反覆被拒」一種型態，抓不到緩慢、分散或換通道的行為。</p>
+<h2 id="六把四題接起來">六、把四題接起來</h2>
+<p>分析：四題的控制點彼此依賴。</p>
+<table>
+	<thead>
+			<tr>
+					<th>層</th>
+					<th>控制</th>
+					<th>依賴</th>
+					<th>失效時的後備</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>執行環境</td>
+					<td>暫停與還原、暖機池</td>
+					<td>快照不含長效祕密</td>
+					<td>關鍵狀態寫到外部儲存</td>
+			</tr>
+			<tr>
+					<td>身分授權</td>
+					<td>工作負載身分、委派、縮權</td>
+					<td>隔離（SPIFFE 的前提）</td>
+					<td>短效權杖，到期自動失效</td>
+			</tr>
+			<tr>
+					<td>隔離</td>
+					<td>沙盒、出口預設拒絕、記憶來源標記</td>
+					<td>主機核心與虛擬機器監視器持續修補</td>
+					<td>影響半徑小，單點失守不擴散</td>
+			</tr>
+			<tr>
+					<td>追蹤與熔斷</td>
+					<td>邊界事件、附加儲存、分級熔斷</td>
+					<td>憑證集中在閘道</td>
+					<td>租戶層級斷出口</td>
+			</tr>
+	</tbody>
+</table>
+<p>上線前的檢查清單（操作步驟，逐項確認）：</p>
+<ol>
+<li>如果代理的環境變數、檔案或快照裡找得到長效金鑰，先移除，改用閘道注入。</li>
+<li>為每個代理簽發短效、指定 audience 的工作負載身分。</li>
+<li>在授權伺服器與資源端確認 actor 會被驗證並寫進稽核紀錄。</li>
+<li>讓每一跳的 scope 都是上一跳的子集。</li>
+<li>把出口預設改為全部拒絕，再逐一開允許清單。</li>
+<li>為記憶寫入加上來源、信任等級與到期時間，並在工具閘道強制檢查。</li>
+<li>讓邊界事件由代理無法寫入的元件產生，並送到只能附加的儲存。</li>
+<li>定義 L1 到 L4 熔斷，指定誰能觸發，並實際演練一次。</li>
+<li>記錄暫停與還原後需要重建的連線與權杖。</li>
+<li>寫下每一項控制的失效假設，並指定對應的後備。</li>
+</ol>
+<h2 id="七本文不宣稱什麼">七、本文不宣稱什麼</h2>
+<ol>
+<li><strong>不宣稱原文的所有預測成立。</strong> 模型會變強、漏洞修補落後這類主張未驗證。</li>
+<li><strong>不宣稱任何產品比較好。</strong> 文中的 Agent Substrate、Agent Sandbox、gVisor、Firecracker、Kata Containers 只是被引用的公開文件範例。</li>
+<li><strong>不提供效能與成本數字。</strong> 延遲與密度數字是專案自述，沒有實測。</li>
+<li><strong>不宣稱 OpenTelemetry 的 GenAI 約定已穩定。</strong> 它仍是 Development。</li>
+<li><strong>不宣稱偵測問題已解。</strong> 5.3 的訊號表與計數器只是起點。</li>
+<li><strong>不討論職涯。</strong> 原文後半談工程師的身分焦慮，那是另一個題目。</li>
+</ol>
+<p>若你只帶走一件事：先把憑證從代理手上拿走，再談其他控制。憑證不在代理手上，身分、隔離與熔斷才有地方施力。</p>
+<h2 id="參考">參考</h2>
+<ol>
+<li>Katelyn Lesse，The new set of problems for engineers to solve（2026-10-25；另以 X 文章發表於 2026-10-26）：https://www.katelynlesse.com/blog/new-problems-for-engineers-to-solve</li>
+<li>Google Cloud，About Agent Substrate on GKE：https://docs.cloud.google.com/kubernetes-engine/ai-ml/about-agent-substrate</li>
+<li>Agent Substrate，Architecture：https://ate.dev/docs/concepts/architecture/</li>
+<li>Agent Substrate，Egress Credential Injection：https://ate.dev/docs/guides/egress-credential-injection/</li>
+<li>Agent Substrate，v1.0.0 發行說明（2026-11-05）：https://github.com/agent-substrate/substrate/releases/tag/v1.0.0</li>
+<li>Google Cloud Blog，Open infrastructure for autonomous agents comes to CNCF（2026-11-05）：https://cloud.google.com/blog/products/containers-kubernetes/open-infrastructure-for-autonomous-agents-comes-to-cncf</li>
+<li>Kubernetes SIG Apps，Agent Sandbox Overview：https://agent-sandbox.sigs.k8s.io/docs/getting_started/overview/</li>
+<li>Kubernetes，StatefulSets：https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/</li>
+<li>IETF，RFC 8693 OAuth 2.0 Token Exchange：https://www.rfc-editor.org/rfc/rfc8693.html</li>
+<li>IETF，RFC 9396 OAuth 2.0 Rich Authorization Requests：https://www.rfc-editor.org/rfc/rfc9396.html</li>
+<li>IETF，RFC 7009 OAuth 2.0 Token Revocation：https://www.rfc-editor.org/rfc/rfc7009.html</li>
+<li>IETF，RFC 9162 Certificate Transparency Version 2.0：https://www.rfc-editor.org/rfc/rfc9162.html</li>
+<li>SPIFFE，SPIFFE Concepts：https://spiffe.io/docs/latest/spiffe-about/spiffe-concepts/</li>
+<li>SPIFFE，Working with SVIDs：https://spiffe.io/docs/latest/deploying/svids/</li>
+<li>OpenTelemetry，Semantic conventions for GenAI agent and framework spans：https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-agent-spans.md</li>
+<li>W3C，Trace Context（Recommendation，2021-11-23）：https://www.w3.org/TR/trace-context/</li>
+<li>OWASP GenAI Security Project，Top 10 for Agentic Applications 2026（2025-12）：https://genai.owasp.org/download/52117/</li>
+<li>gVisor，What is gVisor?：https://gvisor.dev/docs/</li>
+<li>Firecracker，README：https://github.com/firecracker-microvm/firecracker</li>
+<li>Kata Containers：https://katacontainers.io/</li>
+</ol>
+]]></content:encoded></item></channel></rss>

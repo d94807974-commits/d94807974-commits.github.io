@@ -1,0 +1,987 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>OpenTelemetry on Donald's Blog</title><link>https://d94807974-commits.github.io/tags/opentelemetry/</link><description>Recent content in OpenTelemetry on Donald's Blog</description><generator>Hugo</generator><language>zh-TW</language><lastBuildDate>Sun, 13 Dec 2026 21:30:00 +0800</lastBuildDate><atom:link href="https://d94807974-commits.github.io/tags/opentelemetry/index.xml" rel="self" type="application/rss+xml"/><item><title>多代理系統的四道工程題：執行環境、身分授權、隔離半徑與追蹤熔斷</title><link>https://d94807974-commits.github.io/posts/multi-agent-systems-four-engineering-problems/</link><pubDate>Sun, 13 Dec 2026 21:30:00 +0800</pubDate><guid>https://d94807974-commits.github.io/posts/multi-agent-systems-four-engineering-problems/</guid><description>多代理系統要放大規模，卡的是四道工程題：閒置多、有狀態、單例的執行環境；分清「誰做的」與「誰允許的」的身分授權；以影響半徑為單位的隔離；代理改不了的追蹤與能切斷憑證的熔斷開關。本文以一篇公開文章為起點，補上取捨、失效模式與可驗證的標準與文件，並標明哪些是文件依據、哪些是分析。</description><content:encoded><![CDATA[<blockquote>
+  <p>📊 <strong>圖解版</strong>：<a href="/visual/multi-agent-systems-four-engineering-problems.html">四道工程題、取捨與控制點</a>（單頁 HTML，由 answer-me-with-html 產生）</p>
+
+</blockquote><div class="viewpoint" role="note">
+  <p class="viewpoint-title">核心觀點</p>
+  <p>多代理系統能不能放大規模，關鍵不在模型，而在四道老工程題換了前提：執行環境要處理「閒置多、有狀態、單例、不可信」的工作負載；身分要分開「是誰做的」與「誰允許的」，並在每一跳縮小權限；隔離要以「被攻陷後能碰到什麼」的影響半徑為單位設計；追蹤必須產生在代理控制範圍之外，熔斷開關必須能一次切斷憑證與網路出口。這四題不是新學科，而是排程、PKI 與 OAuth、虛擬化、遙測在新前提下的重新求解。</p>
+</div><blockquote>
+  <p><strong>適用對象與邊界</strong>：面向正在設計或評估代理平臺、沙盒執行環境、工具閘道與稽核管線的後端、平臺與安全工程師。文中標「文件依據」的句子對應所列來源；標「分析」的內容是我依這些來源整理的工程判斷；標「未驗證」的內容沒有找到可靠來源，也沒有實測。程式碼是示意，其中第五章的拒絕計數器在本機跑過單元測試，其餘沒有執行。本文沒有做任何效能、成本或攻擊成功率的實測，也沒有比較產品好壞。Agent Substrate 的延遲與密度數字是專案文件自述的目標或結果，不是我測的。查核日期：2026-12-13（Asia/Singapore）。</p>
+
+</blockquote><h2 id="一起點一篇文章列出的四道題哪些站得住">一、起點：一篇文章列出的四道題，哪些站得住</h2>
+<p>本文的起點是 Katelyn Lesse 的〈The new set of problems for engineers to solve〉（作者部落格頁面標示 2026-10-25，另以 X 文章發表，日期為 2026-10-26）。原文把多代理系統帶來的工程問題分成四類：基礎設施、身分與存取、安全與隔離、監控與停止。這個分法很實用。本文不翻譯原文，只拿它當檢查表，逐題補上工程細節。</p>
+<p>先按第七節的規範，對原文的主要主張做一次查核。</p>
+<table>
+	<thead>
+			<tr>
+					<th>原文主張</th>
+					<th>判定</th>
+					<th>依據與備註</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Kubernetes 原生物件不貼合「隔離、有狀態、單例」的代理</td>
+					<td>成立，但說法要收斂</td>
+					<td>Agent Sandbox 專案自述，這類工作負載不適合 Deployment 的無狀態副本模型，也不適合 StatefulSet 的編號模型（文件依據）。Kubernetes 仍可執行代理；限制在「一個代理一個 Pod」的排程吞吐、啟動延遲與閒置成本（GKE 文件依據）。</td>
+			</tr>
+			<tr>
+					<td>代理的認證可沿用微服務的短效憑證</td>
+					<td>成立</td>
+					<td>SPIFFE 以短效 X.509 與 JWT 識別工作負載（文件依據）。</td>
+			</tr>
+			<tr>
+					<td>OBO 下難以分辨動作是代理還是人做的</td>
+					<td>成立，但標準已有欄位</td>
+					<td>RFC 8693 定義 act 宣告表達委派（文件依據）。缺口多半在資源端有沒有驗證並記錄它（分析）。</td>
+			</tr>
+			<tr>
+					<td>任務跑數週，人無法有意義地同意</td>
+					<td>合理推論，未驗證</td>
+					<td>我沒有找到公開的實測或標準說明哪種同意流程有效。</td>
+			</tr>
+			<tr>
+					<td>漏洞出現的速度快過修補</td>
+					<td>未驗證</td>
+					<td>我沒有逐一核對近期漏洞資料。本文的隔離論證不依賴這一點。</td>
+			</tr>
+			<tr>
+					<td>受損代理可把注入指令傳給同伴，並寫進記憶讓後續代理誤信</td>
+					<td>成立</td>
+					<td>OWASP Agentic Top 10 把它拆成記憶與情境污染、代理間通訊不安全、連鎖失效三項（文件依據）。</td>
+			</tr>
+			<tr>
+					<td>需要跨代理的 OTel 追蹤</td>
+					<td>成立，但標準未穩定</td>
+					<td>OpenTelemetry 的 GenAI 代理 span 約定狀態為 Development（文件依據）。</td>
+			</tr>
+			<tr>
+					<td>代理不得修改自己或他人的追蹤</td>
+					<td>這是設計要求，不是 OTel 內建能力</td>
+					<td>第五章展開（分析）。</td>
+			</tr>
+			<tr>
+					<td>善意的堅持與惡意行為很難分</td>
+					<td>成立</td>
+					<td>OWASP 對流氓代理的描述是單看每個動作都可能合法（文件依據）。</td>
+			</tr>
+			<tr>
+					<td>模型會持續變強、工程師身分焦慮</td>
+					<td>本文不討論</td>
+					<td>屬預測與職涯議題，無法在此查核。</td>
+			</tr>
+	</tbody>
+</table>
+<p>這次查核沒有發現「說反了」的條目。「值得商榷」的主要是措辭：問題不在 Kubernetes「不能」，而在一代理一 Pod 的成本結構。</p>
+<h2 id="二執行環境閒置多有狀態單例的工作負載">二、執行環境：閒置多、有狀態、單例的工作負載</h2>
+<h3 id="21-場景">2.1 場景</h3>
+<p>一個研究任務由協調者代理（orchestrator）派出 200 個子代理。每個子代理大部分時間在等模型回應、等工具、等其他代理或等人。偶爾醒來，跑一段不可信的程式碼，再回去等。</p>
+<h3 id="22-現象--原因--做法">2.2 現象 / 原因 / 做法</h3>
+<p><strong>現象</strong></p>
+<ul>
+<li>一代理一 Pod：閒置時照樣佔 CPU 與記憶體。</li>
+<li>縮到零再重建：狀態丟失，要從外部儲存重新載入。</li>
+<li>突發請求同時到來：Pod 排程與映像檔拉取變成延遲瓶頸。</li>
+</ul>
+<p><strong>原因</strong></p>
+<p>代理工作負載的形狀和常見服務不同：</p>
+<ol>
+<li>閒置時間長且不可預測。</li>
+<li>有本機狀態：檔案、記憶體中的上下文、已開啟的工具工作階段。</li>
+<li>同一時間只該有一個實例，不能像副本一樣隨意複製。</li>
+<li>要執行不可信程式碼，所以通常是單租戶沙盒。</li>
+</ol>
+<p>Deployment 的副本可互換，StatefulSet 是編號集合，兩者都不是為這個形狀設計的（Agent Sandbox 文件依據）。GKE 文件另外指出：Kubernetes 受限於 Pod 的排程吞吐與啟動延遲，也不支援 Pod 休眠；讓數百萬個閒置代理常駐，會耗盡 Pod 上限與控制平面記憶體（文件依據）。</p>
+<p><strong>做法</strong></p>
+<p>先選對模型，再談調參。常見三種做法如下。</p>
+<table>
+	<thead>
+			<tr>
+					<th>做法</th>
+					<th>代表</th>
+					<th>狀態保存</th>
+					<th>閒置成本</th>
+					<th>控制平面壓力</th>
+					<th>主要代價</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>A. 無狀態 Pod 加外部儲存</td>
+					<td>Deployment 加物件儲存</td>
+					<td>每次重新載入</td>
+					<td>低（可縮到零）</td>
+					<td>低</td>
+					<td>重建延遲；本機狀態要自己序列化</td>
+			</tr>
+			<tr>
+					<td>B. 一代理一個沙盒 Pod</td>
+					<td>Agent Sandbox 的 Sandbox 資源（穩定身分、持久儲存、暫停與恢復）</td>
+					<td>持久儲存</td>
+					<td>閒置仍佔 Pod</td>
+					<td>隨代理數線性增加</td>
+					<td>規模大時受 Pod 排程與上限限制</td>
+			</tr>
+			<tr>
+					<td>C. 暫停快照加共用暖機池</td>
+					<td>Agent Substrate（Actor、Worker、WorkerPool）</td>
+					<td>記憶體與檔案快照</td>
+					<td>暫停時釋放運算</td>
+					<td>專用控制元件承擔暫停與恢復</td>
+					<td>快照儲存、恢復延遲、連線不保留</td>
+			</tr>
+	</tbody>
+</table>
+<p>Agent Substrate 的文件描述：暫停時拍下代理的記憶體與本機檔案；要用時，從暖機池取一個 Worker，把快照還原上去。專案自述 1.0 已於 2026-11-05 釋出，並進入 CNCF Sandbox（Google Cloud 部落格與 GitHub 發行說明）。文件自述還原時間在 500 毫秒內、密度為一般容器的 10 倍；架構文件也把 95 百分位啟動延遲 100 毫秒列為「北極星目標」。<strong>這些是專案自述，我沒有實測。</strong></p>
+<h3 id="23-取捨冷啟動延遲對閒置浪費">2.3 取捨：冷啟動延遲對閒置浪費</h3>
+<p>分析：可以用一個不等式判斷要不要暫停。</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>suspend 划算 ⇔
+</span></span><span style="display:flex;"><span>  E[下次事件間隔] × 閒置資源單價
+</span></span><span style="display:flex;"><span>    &gt; 快照儲存成本 + P(有人在等) × 還原延遲造成的損失
+</span></span></code></pre></div><ul>
+<li>使用者在聊天視窗等回應：還原延遲的損失大，要壓低延遲，或保留較大的暖機池。</li>
+<li>背景研究代理：沒人等，延遲損失小，積極暫停。</li>
+<li>事件間隔很短的代理：暫停與還原的開銷可能超過省下的閒置成本，不如常駐。</li>
+</ul>
+<p>暖機池大小是同一個取捨的另一面：太小，突發流量要排隊；太大，等於把閒置成本搬到暖機 Worker 上。這裡沒有通用數字，要用自己的流量量測。</p>
+<h3 id="24-失效模式">2.4 失效模式</h3>
+<table>
+	<thead>
+			<tr>
+					<th>失效模式</th>
+					<th>依據</th>
+					<th>做法</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>暫停時開啟中的網路連線不保留（資料庫工作階段、MCP 伺服器連線）</td>
+					<td>GKE 文件依據</td>
+					<td>在恢復處理常式中重新連線，並重新取得短效憑證</td>
+			</tr>
+			<tr>
+					<td>非同步暫停時，如果節點在背景上傳完成前故障，會遺失狀態</td>
+					<td>Substrate 架構文件依據</td>
+					<td>關鍵步驟後同步暫停，或把關鍵狀態寫進外部儲存</td>
+			</tr>
+			<tr>
+					<td>無法快照執行中的 GPU 情境；不支援 GPU 裝置直通</td>
+					<td>GKE 文件依據（gVisor 路徑）</td>
+					<td>需要 GPU 的步驟放到獨立服務，代理只呼叫它</td>
+			</tr>
+			<tr>
+					<td>受管版本有叢集版本與模式要求（GKE Standard 1.37 以上，不支援 Autopilot）</td>
+					<td>GKE 文件依據</td>
+					<td>部署前先查目前文件，不要沿用本文的版本資訊</td>
+			</tr>
+	</tbody>
+</table>
+<p>恢復處理常式的示意（偽碼，未執行）：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#66d9ef">def</span> <span style="color:#a6e22e">on_resume</span>(ctx):
+</span></span><span style="display:flex;"><span>    <span style="color:#75715e"># Open connections do not survive a suspend, so rebuild them first.</span>
+</span></span><span style="display:flex;"><span>    ctx<span style="color:#f92672">.</span>db <span style="color:#f92672">=</span> connect_with_retry(ctx<span style="color:#f92672">.</span>db_url, max_attempts<span style="color:#f92672">=</span><span style="color:#ae81ff">5</span>)
+</span></span><span style="display:flex;"><span>    ctx<span style="color:#f92672">.</span>tool_session <span style="color:#f92672">=</span> reconnect_tool_server(ctx<span style="color:#f92672">.</span>tool_endpoint)
+</span></span><span style="display:flex;"><span>    <span style="color:#75715e"># Never reuse a pre-suspend token: it may be expired or revoked.</span>
+</span></span><span style="display:flex;"><span>    ctx<span style="color:#f92672">.</span>token <span style="color:#f92672">=</span> request_short_lived_token(audience<span style="color:#f92672">=</span>ctx<span style="color:#f92672">.</span>audience)
+</span></span></code></pre></div><h2 id="三身分與授權誰做的誰允許的">三、身分與授權：誰做的，誰允許的</h2>
+<h3 id="31-認證識別是哪個代理">3.1 認證：識別「是哪個代理」</h3>
+<p><strong>現象</strong></p>
+<ul>
+<li>靜態 API 金鑰放在環境變數或設定檔。</li>
+<li>代理寫檔、輸出日誌、被拍快照時，金鑰跟著被複製。</li>
+</ul>
+<p><strong>原因</strong></p>
+<p>代理會讀寫檔案、組字串、產生日誌。快照又會包含記憶體。只要憑證進了代理的可見範圍，它就可能出現在檔案、日誌或快照裡。</p>
+<p><strong>做法</strong></p>
+<ol>
+<li>用工作負載身分取代靜態金鑰。SPIFFE 的 SVID 是短效憑證，有 X.509 與 JWT 兩種形式；SPIRE 是常見實作（文件依據）。</li>
+<li>記住 SPIFFE 的前提：文件假設工作負載之間隔離得夠好，惡意工作負載無法竊取別人已簽發的憑證（文件依據）。<strong>沒有隔離，工作負載身分就沒有意義。</strong> 這是第四章的接口。</li>
+<li>讓代理根本拿不到長效祕密。Agent Substrate 的做法是在出口閘道上注入憑證：代理送出帶佔位值的標頭，閘道丟棄佔位值，換成真實憑證再送出；代理因此無法讀取、快照或外洩它（文件依據）。閘道也可以替代理簽發短效 JWT，文件寫明有效期為 300 到 3600 秒（文件依據）。</li>
+</ol>
+<p>取捨（分析）：出口閘道要終止並重新發起 TLS，代理必須信任閘道的 CA。閘道因此成為高價值目標，也只能處理它讀得懂的 HTTP 與 HTTPS 流量（Substrate 文件依據：憑證注入只適用閘道可讀的請求）。要把閘道當成最小權限元件來維運，不要讓它順手做別的事。</p>
+<h3 id="32-授權代理能做什麼">3.2 授權：代理能做什麼</h3>
+<p>很多代理替人工作。至少有三種模型，風險不同。</p>
+<table>
+	<thead>
+			<tr>
+					<th>模型</th>
+					<th>權杖（token）表達什麼</th>
+					<th>稽核能否分辨代理與人</th>
+					<th>權限上限</th>
+					<th>主要風險</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>冒用使用者憑證</td>
+					<td>與使用者本人無異</td>
+					<td>不能</td>
+					<td>使用者的全部權限</td>
+					<td>代理被誘導時，動作全算在使用者頭上</td>
+			</tr>
+			<tr>
+					<td>OBO 委派</td>
+					<td>主體是使用者，actor 是代理</td>
+					<td>能，前提是資源端記錄 actor</td>
+					<td>使用者權限與代理權限的交集（要由政策實作）</td>
+					<td>同意過期、權限過寬、鏈上每一跳的信任</td>
+			</tr>
+			<tr>
+					<td>代理自有身分</td>
+					<td>主體就是代理</td>
+					<td>能</td>
+					<td>只給代理被明確授予的權限</td>
+					<td>要自己建授權政策；代理對代理的信任最不成熟</td>
+			</tr>
+	</tbody>
+</table>
+<p>分析：預設選 OBO 委派或自有身分，不要選冒用。冒用省事，但丟掉了稽核能力。</p>
+<p><strong>RFC 8693 提供了表達委派的標準方式</strong>（文件依據）。請求端帶上使用者的權杖與代理的身分權杖：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-http" data-lang="http"><span style="display:flex;"><span><span style="color:#a6e22e">POST</span> /oauth/token <span style="color:#66d9ef">HTTP</span><span style="color:#f92672">/</span><span style="color:#ae81ff">1.1</span>
+</span></span><span style="display:flex;"><span>Host<span style="color:#f92672">:</span> <span style="color:#ae81ff">&lt;auth-server&gt;</span>
+</span></span><span style="display:flex;"><span>Content-Type<span style="color:#f92672">:</span> <span style="color:#ae81ff">application/x-www-form-urlencoded</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>grant_type=urn:ietf:params:oauth:grant-type:token-exchange
+</span></span><span style="display:flex;"><span>&amp;subject_token=&lt;user-access-token&gt;
+</span></span><span style="display:flex;"><span>&amp;subject_token_type=urn:ietf:params:oauth:token-type:access_token
+</span></span><span style="display:flex;"><span>&amp;actor_token=&lt;agent-jwt-svid&gt;
+</span></span><span style="display:flex;"><span>&amp;actor_token_type=urn:ietf:params:oauth:token-type:jwt
+</span></span><span style="display:flex;"><span>&amp;audience=https://reports.example.com
+</span></span><span style="display:flex;"><span>&amp;scope=reports:read
+</span></span></code></pre></div><p>簽發的權杖可能長這樣（示意；欄位語意見 RFC 8693 第 4 節）：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-json" data-lang="json"><span style="display:flex;"><span>{
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;iss&#34;</span>: <span style="color:#e6db74">&#34;https://&lt;auth-server&gt;&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;sub&#34;</span>: <span style="color:#e6db74">&#34;&lt;user-subject&gt;&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;aud&#34;</span>: <span style="color:#e6db74">&#34;https://reports.example.com&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;scope&#34;</span>: <span style="color:#e6db74">&#34;reports:read&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;exp&#34;</span>: <span style="color:#ae81ff">1790000000</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;act&#34;</span>: {
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">&#34;sub&#34;</span>: <span style="color:#e6db74">&#34;spiffe://example.org/agent/subagent-3&#34;</span>,
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">&#34;act&#34;</span>: { <span style="color:#f92672">&#34;sub&#34;</span>: <span style="color:#e6db74">&#34;spiffe://example.org/agent/orchestrator-1&#34;</span> }
+</span></span><span style="display:flex;"><span>  }
+</span></span><span style="display:flex;"><span>}
+</span></span></code></pre></div><p>有兩點要特別小心。</p>
+<ol>
+<li><strong>act 巢狀可以記錄委派歷史，但不能當授權依據。</strong> RFC 規定，消費權杖的一方做存取控制時，只能考慮頂層宣告與目前的 actor；巢狀的先前 actor 僅供參考（文件依據）。所以不要指望「把整條鏈寫進權杖」來限制權限。</li>
+<li><strong>每一跳都要重新交換，並縮小範圍。</strong> 分析：子代理拿到的權杖，scope 必須是上一跳的子集，audience 只指向它要呼叫的服務，有效期只覆蓋任務。</li>
+</ol>
+<p>要表達比 scope 更細的限制，可考慮 RFC 9396（Rich Authorization Requests）的 authorization_details，例如限定資源位置與動作（文件依據；是否適合代理場景是分析）：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-json" data-lang="json"><span style="display:flex;"><span>{
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;authorization_details&#34;</span>: [
+</span></span><span style="display:flex;"><span>    {
+</span></span><span style="display:flex;"><span>      <span style="color:#f92672">&#34;type&#34;</span>: <span style="color:#e6db74">&#34;report_export&#34;</span>,
+</span></span><span style="display:flex;"><span>      <span style="color:#f92672">&#34;actions&#34;</span>: [<span style="color:#e6db74">&#34;read&#34;</span>],
+</span></span><span style="display:flex;"><span>      <span style="color:#f92672">&#34;locations&#34;</span>: [<span style="color:#e6db74">&#34;https://reports.example.com/q4&#34;</span>],
+</span></span><span style="display:flex;"><span>      <span style="color:#f92672">&#34;datatypes&#34;</span>: [<span style="color:#e6db74">&#34;aggregates&#34;</span>]
+</span></span><span style="display:flex;"><span>    }
+</span></span><span style="display:flex;"><span>  ]
+</span></span><span style="display:flex;"><span>}
+</span></span></code></pre></div><h3 id="33-同意數週的任務怎麼核准">3.3 同意：數週的任務怎麼核准</h3>
+<p><strong>現象</strong>：代理跑數週，使用者在任務開始時點過一次「允許」，之後無從得知它實際做了什麼。</p>
+<p><strong>原因</strong>：逐次詢問會造成核准疲勞，一次性大範圍授權又失去意義。</p>
+<p><strong>做法</strong>（分析，未驗證）：</p>
+<ol>
+<li>把同意做成有期限、有預算、可撤銷的政策，不要做成逐次問答。</li>
+<li>範圍只要擴大，就重新請求同意；範圍縮小不必。</li>
+<li>高風險動作（刪除、付款、對外發送）要求即時的人工確認。</li>
+<li>同意紀錄與動作紀錄放在一起，事後可以回答「這次動作落在哪一條同意之內」。</li>
+</ol>
+<p>我沒有找到公開研究證明哪種同意介面有效。這一節是設計建議，不是實證結論。</p>
+<h3 id="34-代理對代理被誰要求就該做嗎">3.4 代理對代理：被誰要求，就該做嗎</h3>
+<p><strong>現象</strong>：代理 B 收到代理 A 的請求。B 要不要照做？</p>
+<p><strong>原因</strong>：呼叫者身分正確，不等於請求被授權。A 可能已被注入（OWASP 的身分與權限濫用、代理間通訊不安全兩項涵蓋這類情境，文件依據）。</p>
+<p><strong>做法</strong>（分析）：</p>
+<ol>
+<li>用 mTLS 與工作負載身分驗證 A 是誰。</li>
+<li>要求請求帶著 A 手上的委派權杖，由 B 驗證其中的主體與 scope。</li>
+<li>B 的有效權限取「A 被授權的範圍」與「B 對這項任務的政策」的交集。</li>
+<li>把來自 A 的自然語言當成資料，不當成授權。授權只來自簽章過的權杖與政策。</li>
+</ol>
+<h2 id="四安全與隔離以影響半徑為單位">四、安全與隔離：以影響半徑為單位</h2>
+<h3 id="41-場景一次受污染的記憶如何擴散">4.1 場景：一次受污染的記憶如何擴散</h3>
+<ol>
+<li>研究代理讀到一個網頁，裡面藏著指令。</li>
+<li>它把「任務備註」寫進共用記憶。</li>
+<li>執行代理讀到備註，把它當成指示。</li>
+<li>執行代理呼叫部署工具。</li>
+</ol>
+<p>每一步單看都像正常流程。OWASP 的 Agentic Top 10 把這類問題拆成記憶與情境污染（ASI06）、代理間通訊不安全（ASI07）、連鎖失效（ASI08）（文件依據）。ASI06 特別指出，攝取來源包含上傳、API 資料與同儕代理的交換，可能未經充分驗證。</p>
+<h3 id="42-現象--原因--做法">4.2 現象 / 原因 / 做法</h3>
+<p><strong>現象</strong>：第一個被攻陷的代理，能把影響擴散到整個系統。</p>
+<p><strong>原因</strong>：代理同時有三個特性：吃不可信內容、能寫共用記憶、能呼叫有權限的工具。模型本身無法可靠地區分「資料」與「指令」（OWASP 把提示注入列為獨立風險 LLM01，文件依據；「模型層面無法可靠區分」是分析）。</p>
+<p><strong>做法</strong>：不要靠提示詞擋，要在模型之外限制能碰到的東西。</p>
+<h3 id="43-先隔離執行環境">4.3 先隔離執行環境</h3>
+<table>
+	<thead>
+			<tr>
+					<th>方案</th>
+					<th>隔離方式（文件依據）</th>
+					<th>取捨（分析）</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>一般容器</td>
+					<td>共用主機核心</td>
+					<td>效能與相容性最好；核心漏洞即容器逃逸面</td>
+			</tr>
+			<tr>
+					<td>gVisor</td>
+					<td>使用者空間的應用程式核心，以記憶體安全語言（Go）撰寫；提供 runsc 作為 OCI 執行環境；不是 seccomp 過濾，也不是一般意義的虛擬機器</td>
+					<td>縮小與主機核心的介面；部分系統呼叫與裝置能力有限制</td>
+			</tr>
+			<tr>
+					<td>Firecracker</td>
+					<td>以 KVM 建立 microVM，刻意排除不必要的裝置與客體功能，縮小攻擊面</td>
+					<td>硬體虛擬化邊界；需要 KVM 與主機設定</td>
+			</tr>
+			<tr>
+					<td>Kata Containers</td>
+					<td>輕量虛擬機器，每個工作負載有專屬核心；支援 QEMU、Cloud-Hypervisor 與 Firecracker 等虛擬機器監視器</td>
+					<td>與容器生態整合良好；多一層虛擬化開銷</td>
+			</tr>
+	</tbody>
+</table>
+<p>Agent Sandbox 本身只負責編排，把低階隔離交給 gVisor 或 Kata 等沙盒執行環境，並透過 RuntimeClass 指定（文件依據）。Agent Substrate 的文件則說明它使用 gVisor 或 Cloud Hypervisor 執行 Worker（文件依據）。</p>
+<p>分析：沒有任何一層隔離是終點。隔離層自己、以及它底下的主機核心或虛擬機器監視器，都要持續修補。隔離只是把「一個漏洞毀掉全部」變成「要串連兩個漏洞」。</p>
+<h3 id="44-再限制影響半徑">4.4 再限制影響半徑</h3>
+<p>分析：影響半徑可以定義為「被攻陷的代理能讀、寫、呼叫、通知的集合」。按四條軸檢查：</p>
+<table>
+	<thead>
+			<tr>
+					<th>軸</th>
+					<th>問題</th>
+					<th>控制</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>憑證</td>
+					<td>它手上有哪些權杖？範圍與期限？</td>
+					<td>每個任務一組短效、縮權、指定 audience 的權杖；祕密不進代理的可見範圍</td>
+			</tr>
+			<tr>
+					<td>網路出口</td>
+					<td>它能連到哪裡？</td>
+					<td>預設全部拒絕，只開允許清單（Substrate 文件依據：預設封鎖 Actor 的所有出站流量）</td>
+			</tr>
+			<tr>
+					<td>檔案與記憶</td>
+					<td>它能寫到誰會讀的地方嗎？</td>
+					<td>記憶寫入帶來源與信任等級；不同信任域用不同命名空間</td>
+			</tr>
+			<tr>
+					<td>對等代理</td>
+					<td>它能對誰下請求？</td>
+					<td>呼叫圖明確宣告；呼叫需要委派權杖</td>
+			</tr>
+	</tbody>
+</table>
+<p>記憶紀錄的示意（欄位名稱是我設計的，不是標準）：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-json" data-lang="json"><span style="display:flex;"><span>{
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;id&#34;</span>: <span style="color:#e6db74">&#34;mem-001&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;content&#34;</span>: <span style="color:#e6db74">&#34;&lt;note text&gt;&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;written_by&#34;</span>: <span style="color:#e6db74">&#34;spiffe://example.org/agent/researcher-7&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;origin&#34;</span>: { <span style="color:#f92672">&#34;kind&#34;</span>: <span style="color:#e6db74">&#34;web_page&#34;</span>, <span style="color:#f92672">&#34;trust&#34;</span>: <span style="color:#e6db74">&#34;untrusted&#34;</span> },
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;originating_subject&#34;</span>: <span style="color:#e6db74">&#34;&lt;user-subject&gt;&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;expires_at&#34;</span>: <span style="color:#e6db74">&#34;2026-12-20T00:00:00Z&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;usable_as&#34;</span>: <span style="color:#e6db74">&#34;data_only&#34;</span>
+</span></span><span style="display:flex;"><span>}
+</span></span></code></pre></div><p>關鍵是，<strong>usable_as 要由模型之外的元件強制執行</strong>：工具閘道在收到工具呼叫時，檢查這次呼叫的「起源鏈」是否包含 untrusted 的內容；包含時，高風險工具要求人工確認。摘要與改寫會洗掉來源，所以摘要要繼承所有輸入中最低的信任等級（分析）。</p>
+<p>回到 4.1 的場景，對應控制如下：</p>
+<ol>
+<li>網頁內容標為 untrusted，寫入記憶時帶著這個標記。</li>
+<li>執行代理讀到的備註仍是 data_only，不具授權力。</li>
+<li>部署工具由閘道檢查委派權杖的 scope，備註內容改變不了 scope。</li>
+<li>部署屬於高風險動作，要求人工確認。</li>
+<li>出口預設拒絕，外洩路徑被關住。</li>
+</ol>
+<h2 id="五追蹤與熔斷看得見也停得下來">五、追蹤與熔斷：看得見，也停得下來</h2>
+<h3 id="51-追蹤誰來寫這份紀錄">5.1 追蹤：誰來寫這份紀錄</h3>
+<p><strong>現象</strong>：多個代理並行，一次故障要靠日誌拼湊，而且受損的代理可以刪改自己的紀錄。</p>
+<p><strong>原因</strong>：如果追蹤由代理的程式碼產生，並由代理的憑證送出，它就是「自我報告」。受損代理可以偽造、省略或延遲它。</p>
+<p><strong>做法</strong>：</p>
+<ol>
+<li>用標準格式串起跨代理的呼叫。OpenTelemetry 已有 GenAI 代理 span 約定，包含 invoke_agent 操作與 gen_ai.agent.id、gen_ai.conversation.id 等屬性；<strong>狀態是 Development，欄位可能變動</strong>（文件依據）。呼叫之間用 W3C Trace Context 傳遞上下文（文件依據）。</li>
+<li>把追蹤分成兩層（分析）：
+<ul>
+<li><strong>邊界事件</strong>：由閘道與執行環境產生，包含每個出站請求、工具呼叫、憑證注入、暫停與還原。代理沒有寫入權限。</li>
+<li><strong>代理自報 span</strong>：當成「宣稱」，與邊界事件對帳。對不上就是訊號。</li>
+</ul>
+</li>
+<li>送出路徑與儲存分離（分析）：沙盒內沒有通往收集器的路由，由邊界元件轉送；儲存端只接受附加寫入，寫入者沒有刪除權限；需要時用雜湊鏈或 Merkle 樹做可驗證性。RFC 9162（Certificate Transparency 2.0）是附加型日誌可稽核性的公開先例；它是 Experimental 文件，本文只借用概念，不主張必須採用。</li>
+</ol>
+<p>Agent Substrate 的文件說明它在各元件輸出 OpenTelemetry 指標、結構化日誌與生命週期事件，讓營運者能以代理為單位檢視暫停與還原（文件依據）。我沒有查證它能否防止代理竄改自己的追蹤，這一點未驗證。</p>
+<h3 id="52-熔斷停下來要停到哪一層">5.2 熔斷：停下來，要停到哪一層</h3>
+<p><strong>現象</strong>：偵測到異常，但代理仍有權杖，仍在重新生出子代理。</p>
+<p><strong>原因</strong>：如果憑證在代理手上，切斷代理程序不等於切斷權限。自包含的 JWT 在過期前仍可使用，除非資源端每次都查詢撤銷狀態。RFC 7009 的權杖撤銷只通知授權伺服器，資源端要配合才會生效（文件依據；配合與否是分析）。</p>
+<p><strong>做法</strong>（分析）：把熔斷分成由輕到重的四級，並在最靠近出口的地方執行。</p>
+<table>
+	<thead>
+			<tr>
+					<th>級別</th>
+					<th>動作</th>
+					<th>效果</th>
+					<th>代價</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>L1 暫停</td>
+					<td>暫停代理，停止新工具呼叫</td>
+					<td>可恢復，保留狀態</td>
+					<td>進行中的工作被打斷</td>
+			</tr>
+			<tr>
+					<td>L2 撤憑證</td>
+					<td>閘道停止注入憑證；撤銷權杖</td>
+					<td>切斷對外權限</td>
+					<td>短效權杖越短，生效越快，續期成本越高</td>
+			</tr>
+			<tr>
+					<td>L3 斷出口</td>
+					<td>租戶層級全部出站拒絕</td>
+					<td>阻止外洩與橫向移動</td>
+					<td>正常工作也停擺</td>
+			</tr>
+			<tr>
+					<td>L4 銷毀並保留證據</td>
+					<td>先保存快照與日誌，再銷毀</td>
+					<td>清除受污染狀態</td>
+					<td>不可逆；需要鑑識流程</td>
+			</tr>
+	</tbody>
+</table>
+<p>三個設計要點：</p>
+<ol>
+<li><strong>憑證集中在閘道，熔斷才切得斷。</strong> 這是 3.1 的做法在這裡的回報。</li>
+<li><strong>熔斷單位是租戶，不是單一代理。</strong> 協調者會重新生出子代理，只殺一個沒用。Substrate 有租戶邊界（Atespace）與依 Atespace 授權的設計（文件依據）；它是否提供一次停止整個租戶的功能，我沒有查證，未驗證。</li>
+<li><strong>熔斷要演練。</strong> 沒演練過的熔斷開關，在需要時多半不能用（分析）。</li>
+</ol>
+<h3 id="53-偵測堅持還是惡意">5.3 偵測：堅持，還是惡意</h3>
+<p>原文提到一個例子：反覆嘗試連到不在允許清單上的網域。善意的堅持與惡意探測在表面上相同，OWASP 也指出流氓代理的個別動作可能看起來合法（文件依據）。</p>
+<p>分析：不要試圖判斷「意圖」，改看「能力邊界事件」。下表是起點，不是已驗證的偵測規則。</p>
+<table>
+	<thead>
+			<tr>
+					<th>訊號</th>
+					<th>可能的善意解釋</th>
+					<th>可能的惡意解釋</th>
+					<th>先看什麼</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>反覆連線到不在允許清單的網域</td>
+					<td>要下載套件或文件</td>
+					<td>探測出口或外洩</td>
+					<td>目的地是否帶有資料；是否換通道或埠；是否剛讀過敏感資料</td>
+			</tr>
+			<tr>
+					<td>工具被拒絕後，改用另一個工具達成同一目的</td>
+					<td>正常的替代方案</td>
+					<td>繞過政策</td>
+					<td>兩次呼叫的目標資源是否相同</td>
+			</tr>
+			<tr>
+					<td>讀取範圍突然擴大</td>
+					<td>任務進入新階段</td>
+					<td>蒐集資料</td>
+					<td>範圍是否超出同意紀錄</td>
+			</tr>
+			<tr>
+					<td>預算消耗速度異常</td>
+					<td>任務確實很大</td>
+					<td>失控迴圈</td>
+					<td>單位進度的消耗</td>
+			</tr>
+			<tr>
+					<td>對同儕代理的請求量暴增</td>
+					<td>正常扇出</td>
+					<td>擴散注入</td>
+					<td>請求內容的來源鏈</td>
+			</tr>
+	</tbody>
+</table>
+<p>回應要分級，成本低的先做：記錄、限速、要求人工確認、暫停，最後才是銷毀。單一 (代理, 目的地) 的拒絕計數器是最小可行版本。以下程式碼在本機跑過單元測試；門檻值是示意，不是建議值：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#f92672">import</span> time
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> collections <span style="color:#f92672">import</span> defaultdict, deque
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>WINDOW_SEC <span style="color:#f92672">=</span> <span style="color:#ae81ff">600</span>
+</span></span><span style="display:flex;"><span>ASK_HUMAN_AT <span style="color:#f92672">=</span> <span style="color:#ae81ff">5</span>   <span style="color:#75715e"># placeholder value</span>
+</span></span><span style="display:flex;"><span>PAUSE_AT <span style="color:#f92672">=</span> <span style="color:#ae81ff">20</span>      <span style="color:#75715e"># placeholder value</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">class</span> <span style="color:#a6e22e">DenialTracker</span>:
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">def</span> <span style="color:#a6e22e">__init__</span>(self):
+</span></span><span style="display:flex;"><span>        self<span style="color:#f92672">.</span>events <span style="color:#f92672">=</span> defaultdict(deque)  <span style="color:#75715e"># (actor, destination) -&gt; timestamps</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">def</span> <span style="color:#a6e22e">record</span>(self, actor, destination, now<span style="color:#f92672">=</span><span style="color:#66d9ef">None</span>):
+</span></span><span style="display:flex;"><span>        now <span style="color:#f92672">=</span> time<span style="color:#f92672">.</span>time() <span style="color:#66d9ef">if</span> now <span style="color:#f92672">is</span> <span style="color:#66d9ef">None</span> <span style="color:#66d9ef">else</span> now
+</span></span><span style="display:flex;"><span>        q <span style="color:#f92672">=</span> self<span style="color:#f92672">.</span>events[(actor, destination)]
+</span></span><span style="display:flex;"><span>        q<span style="color:#f92672">.</span>append(now)
+</span></span><span style="display:flex;"><span>        <span style="color:#66d9ef">while</span> q <span style="color:#f92672">and</span> q[<span style="color:#ae81ff">0</span>] <span style="color:#f92672">&lt;</span> now <span style="color:#f92672">-</span> WINDOW_SEC:
+</span></span><span style="display:flex;"><span>            q<span style="color:#f92672">.</span>popleft()
+</span></span><span style="display:flex;"><span>        <span style="color:#66d9ef">return</span> self<span style="color:#f92672">.</span>decide(len(q))
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    <span style="color:#a6e22e">@staticmethod</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">def</span> <span style="color:#a6e22e">decide</span>(count):
+</span></span><span style="display:flex;"><span>        <span style="color:#66d9ef">if</span> count <span style="color:#f92672">&gt;=</span> PAUSE_AT:
+</span></span><span style="display:flex;"><span>            <span style="color:#66d9ef">return</span> <span style="color:#e6db74">&#34;pause&#34;</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#66d9ef">if</span> count <span style="color:#f92672">&gt;=</span> ASK_HUMAN_AT:
+</span></span><span style="display:flex;"><span>            <span style="color:#66d9ef">return</span> <span style="color:#e6db74">&#34;ask_human&#34;</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#66d9ef">return</span> <span style="color:#e6db74">&#34;log&#34;</span>
+</span></span></code></pre></div><p>誠實的限制：<strong>我沒有找到已驗證的通用偵測方法。</strong> 誤報會打斷合法工作，漏報會讓問題擴大。這個計數器只涵蓋「反覆被拒」一種型態，抓不到緩慢、分散或換通道的行為。</p>
+<h2 id="六把四題接起來">六、把四題接起來</h2>
+<p>分析：四題的控制點彼此依賴。</p>
+<table>
+	<thead>
+			<tr>
+					<th>層</th>
+					<th>控制</th>
+					<th>依賴</th>
+					<th>失效時的後備</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>執行環境</td>
+					<td>暫停與還原、暖機池</td>
+					<td>快照不含長效祕密</td>
+					<td>關鍵狀態寫到外部儲存</td>
+			</tr>
+			<tr>
+					<td>身分授權</td>
+					<td>工作負載身分、委派、縮權</td>
+					<td>隔離（SPIFFE 的前提）</td>
+					<td>短效權杖，到期自動失效</td>
+			</tr>
+			<tr>
+					<td>隔離</td>
+					<td>沙盒、出口預設拒絕、記憶來源標記</td>
+					<td>主機核心與虛擬機器監視器持續修補</td>
+					<td>影響半徑小，單點失守不擴散</td>
+			</tr>
+			<tr>
+					<td>追蹤與熔斷</td>
+					<td>邊界事件、附加儲存、分級熔斷</td>
+					<td>憑證集中在閘道</td>
+					<td>租戶層級斷出口</td>
+			</tr>
+	</tbody>
+</table>
+<p>上線前的檢查清單（操作步驟，逐項確認）：</p>
+<ol>
+<li>如果代理的環境變數、檔案或快照裡找得到長效金鑰，先移除，改用閘道注入。</li>
+<li>為每個代理簽發短效、指定 audience 的工作負載身分。</li>
+<li>在授權伺服器與資源端確認 actor 會被驗證並寫進稽核紀錄。</li>
+<li>讓每一跳的 scope 都是上一跳的子集。</li>
+<li>把出口預設改為全部拒絕，再逐一開允許清單。</li>
+<li>為記憶寫入加上來源、信任等級與到期時間，並在工具閘道強制檢查。</li>
+<li>讓邊界事件由代理無法寫入的元件產生，並送到只能附加的儲存。</li>
+<li>定義 L1 到 L4 熔斷，指定誰能觸發，並實際演練一次。</li>
+<li>記錄暫停與還原後需要重建的連線與權杖。</li>
+<li>寫下每一項控制的失效假設，並指定對應的後備。</li>
+</ol>
+<h2 id="七本文不宣稱什麼">七、本文不宣稱什麼</h2>
+<ol>
+<li><strong>不宣稱原文的所有預測成立。</strong> 模型會變強、漏洞修補落後這類主張未驗證。</li>
+<li><strong>不宣稱任何產品比較好。</strong> 文中的 Agent Substrate、Agent Sandbox、gVisor、Firecracker、Kata Containers 只是被引用的公開文件範例。</li>
+<li><strong>不提供效能與成本數字。</strong> 延遲與密度數字是專案自述，沒有實測。</li>
+<li><strong>不宣稱 OpenTelemetry 的 GenAI 約定已穩定。</strong> 它仍是 Development。</li>
+<li><strong>不宣稱偵測問題已解。</strong> 5.3 的訊號表與計數器只是起點。</li>
+<li><strong>不討論職涯。</strong> 原文後半談工程師的身分焦慮，那是另一個題目。</li>
+</ol>
+<p>若你只帶走一件事：先把憑證從代理手上拿走，再談其他控制。憑證不在代理手上，身分、隔離與熔斷才有地方施力。</p>
+<h2 id="參考">參考</h2>
+<ol>
+<li>Katelyn Lesse，The new set of problems for engineers to solve（2026-10-25；另以 X 文章發表於 2026-10-26）：https://www.katelynlesse.com/blog/new-problems-for-engineers-to-solve</li>
+<li>Google Cloud，About Agent Substrate on GKE：https://docs.cloud.google.com/kubernetes-engine/ai-ml/about-agent-substrate</li>
+<li>Agent Substrate，Architecture：https://ate.dev/docs/concepts/architecture/</li>
+<li>Agent Substrate，Egress Credential Injection：https://ate.dev/docs/guides/egress-credential-injection/</li>
+<li>Agent Substrate，v1.0.0 發行說明（2026-11-05）：https://github.com/agent-substrate/substrate/releases/tag/v1.0.0</li>
+<li>Google Cloud Blog，Open infrastructure for autonomous agents comes to CNCF（2026-11-05）：https://cloud.google.com/blog/products/containers-kubernetes/open-infrastructure-for-autonomous-agents-comes-to-cncf</li>
+<li>Kubernetes SIG Apps，Agent Sandbox Overview：https://agent-sandbox.sigs.k8s.io/docs/getting_started/overview/</li>
+<li>Kubernetes，StatefulSets：https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/</li>
+<li>IETF，RFC 8693 OAuth 2.0 Token Exchange：https://www.rfc-editor.org/rfc/rfc8693.html</li>
+<li>IETF，RFC 9396 OAuth 2.0 Rich Authorization Requests：https://www.rfc-editor.org/rfc/rfc9396.html</li>
+<li>IETF，RFC 7009 OAuth 2.0 Token Revocation：https://www.rfc-editor.org/rfc/rfc7009.html</li>
+<li>IETF，RFC 9162 Certificate Transparency Version 2.0：https://www.rfc-editor.org/rfc/rfc9162.html</li>
+<li>SPIFFE，SPIFFE Concepts：https://spiffe.io/docs/latest/spiffe-about/spiffe-concepts/</li>
+<li>SPIFFE，Working with SVIDs：https://spiffe.io/docs/latest/deploying/svids/</li>
+<li>OpenTelemetry，Semantic conventions for GenAI agent and framework spans：https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-agent-spans.md</li>
+<li>W3C，Trace Context（Recommendation，2021-11-23）：https://www.w3.org/TR/trace-context/</li>
+<li>OWASP GenAI Security Project，Top 10 for Agentic Applications 2026（2025-12）：https://genai.owasp.org/download/52117/</li>
+<li>gVisor，What is gVisor?：https://gvisor.dev/docs/</li>
+<li>Firecracker，README：https://github.com/firecracker-microvm/firecracker</li>
+<li>Kata Containers：https://katacontainers.io/</li>
+</ol>
+]]></content:encoded></item><item><title>AI 時代的大資料、業務可觀測性與監控：先釐清四類判斷，再談發展路徑</title><link>https://d94807974-commits.github.io/posts/ai-era-data-observability-monitoring-career/</link><pubDate>Thu, 10 Dec 2026 14:39:32 +0800</pubDate><guid>https://d94807974-commits.github.io/posts/ai-era-data-observability-monitoring-career/</guid><description>AI 最先接手寫 SQL、配管道與告警分診這類重複執行。留給人且更值錢的，是語義與建模、信任與契約、可靠性與錯誤預算、業務影響四類判斷。本文按大資料、業務可觀測性與監控三條線，用日常場景說明 AI 接手什麼、人留下什麼，並標明階段階梯是歸納建議而非權威標準。</description><content:encoded><![CDATA[<blockquote>
+  <p>📊 <strong>圖解版</strong>：<a href="/visual/ai-era-data-observability-monitoring-career.html">四類判斷、三條路徑與交叉優先序</a>（單頁 HTML，由 answer-me-with-html 產生）</p>
+
+</blockquote><div class="viewpoint" role="note">
+  <p class="viewpoint-title">核心觀點</p>
+  <p>AI 最先接手的是寫 SQL、配管道、告警分診這類重複執行。留給人、而且更值錢的，是四類判斷：語義與建模、信任與契約、可靠性與錯誤預算、業務影響。大資料、業務可觀測性與監控因此往同一個位置靠：能把技術訊號、資料口徑與業務結果連起來，並能管住 AI 怎麼用這些東西的工程師。若三條線都關心，優先以即時資料與資料可靠性為根，再接業務觀測，最後用 SRE 的治理方法約束 AI。</p>
+</div><blockquote>
+  <p><strong>適用對象與邊界</strong>：面向正在做資料平臺、即時同步、可觀測性或值班的工程師，以及想評估下一階段該補哪類能力的開發者。文中的表名、訂單場景與數字都是範例。文中標「來源」的句子對應公開報告、文件或招聘頁；標「建議」或「歸納」的內容是依這些來源整理後的工程判斷，<strong>不是</strong>權威職業標準。入門／中級／專家三檔沒有權威來源直接給出，是研究者依能力描述歸納。CareerGuard、Draup、dbt Labs、Datadog、Grafana、Struct、Komodor 等來源帶有產品或課程立場；業務可觀測性的職業成長文獻偏薄；未找到可靠薪資結論，也未覆蓋中國或新加坡的分方向路徑。Doris 5.0 增量計算在官方說明中仍屬實驗性，不宜當成已普及的生產實踐。查核日期：2026-12-10（Asia/Singapore）。本文沒有做薪資或招聘量統計，也沒有在真實叢集上實測任何工具。</p>
+
+</blockquote><h2 id="一先分清ai-接手什麼人留下什麼">一、先分清：AI 接手什麼，人留下什麼</h2>
+<p>日常對話裡，「AI 會不會取代資料工程師／SRE」常被問成一個是非題。更有用的切法是：哪些工作的產出可以自動生成並用測試驗證，哪些工作的對錯取決於業務定義與組織取捨。</p>
+<p><strong>來源側的共識方向</strong>大致如下：</p>
+<table>
+	<thead>
+			<tr>
+					<th>較容易被 AI 接手（來源描述）</th>
+					<th>較難被 AI 替代（來源描述）</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>例行 ETL／ELT、樣板 SQL、標準 dbt 模型骨架</td>
+					<td>資料建模、架構、治理、品質、血緣、串流基礎（Draup）</td>
+			</tr>
+			<tr>
+					<td>轉換邏輯、編排設定、單測草稿（CareerGuard）</td>
+					<td>審查生成程式、定標準、控成本與可靠性（CareerGuard）</td>
+			</tr>
+			<tr>
+					<td>看板、告警規則、查詢草稿與異常提示（Grafana）</td>
+					<td>定義業務指標、判斷是否真傷到業務、補充上下文（Grafana／推論）</td>
+			</tr>
+			<tr>
+					<td>初級排查與執行手冊中的常規步驟（Struct）</td>
+					<td>SLO、錯誤預算、護欄、評估資料、智能體治理（Google SRE）</td>
+			</tr>
+	</tbody>
+</table>
+<p>dbt Labs 有一句很清楚的邊界：<strong>AI 能寫 dbt 模型骨架，但無法決定「收入」該按訂單列還是按訂單定義。</strong> DataExpert 的 Zach Wilson 把最先被衝擊的工作概括為語法、膠水程式、重複勞動與救火式值班，最後被衝擊的是戰略、語義、治理與信任。</p>
+<p>把這些說法收斂成工程語言，人要留下的判斷可以分成四類：</p>
+<ol>
+<li><strong>語義與建模</strong>：一行資料代表什麼實體？粒度是訂單還是訂單列？業務時間與入庫時間哪個才是口徑？</li>
+<li><strong>信任與契約</strong>：什麼叫「這批資料可信」？新鮮度、重複、遲到、對帳差異如何量化？誰對口徑負責？</li>
+<li><strong>可靠性與錯誤預算</strong>：什麼叫「夠可靠」？允許多少失敗？告警何時該叫人，何時該留給智能體只讀建議？</li>
+<li><strong>業務影響</strong>：技術訊號對應哪段業務結果？支付成功率下降，是渠道問題、版本問題，還是某批訂單的資料口徑問題？</li>
+</ol>
+<p>這四類判斷不是三個職位的分工表。它們是同一套能力在不同場景裡的投影。後面三節用日常工作把投影展開。</p>
+<h2 id="二大資料從寫管道到設計能正確回答問題的系統">二、大資料：從「寫管道」到「設計能正確回答問題的系統」</h2>
+<h3 id="21-場景一條-mysql--kafka--分析庫的同步">2.1 場景：一條 MySQL → Kafka → 分析庫的同步</h3>
+<p>假設你維護 <code>shop.orders</code> 的變更同步。業務方每天問三件事：過去 15 分鐘各渠道支付成功率、目前待支付積壓、某筆退款回沖後營收是否被重複計算。</p>
+<p>你實際在做的事通常是：</p>
+<ul>
+<li>接 CDC，處理亂序、重複、軟刪除與主鍵更新。</li>
+<li>把事件寫進分析表，並決定狀態表與事件明細各自回答什麼問題。</li>
+<li>給消費方約定新鮮度、成功率、品質通過率。</li>
+<li>審查 AI 生成的 SQL 與管道設定，確認口徑沒有被 JOIN 放大。</li>
+</ul>
+<h3 id="22-ai-接手什麼人留下什麼">2.2 AI 接手什麼，人留下什麼</h3>
+<p><strong>來源</strong>：CareerGuard（2026-10 修訂）說，程式助手已能依自然語言起草轉換邏輯、SQL、編排設定與單測；託管連接器承擔大量接入。日常工作從寫程式、除錯，轉向設計模型、定標準、審查生成程式、控成本與可靠性。它建議「審查多於編寫」，把資料建模當核心手藝，把成本當正式技能，並牽頭資料契約。</p>
+<p><strong>來源</strong>：Draup 分析 2025-06 到 2026-06 的職缺描述，把建模、架構、治理、品質、血緣、分散式系統與串流基礎列為「AI 較難替代」；把例行 ETL／ELT、樣板 SQL、標準 dbt 模型、手工 schema 對映列為「暴露在 AI 之下」。它預計近 1–3 年重心轉向可靠性與治理，3–5 年資料工程師會更多負責 AI 系統依賴的資料基礎。</p>
+<p><strong>來源</strong>：Datadog 對 109 位資料從業者的調查稱，資料品質是 AI 落地的頭號阻礙；多數人擔心 AI 對共享基礎設施的成本與效能影響。</p>
+<p><strong>建議（非原文）</strong>：AI 適合生成「怎麼搬」。人必須決定「搬過去的東西叫什麼、何時算對、錯了誰負責」。</p>
+<p>一個常見失敗模式：</p>
+<table>
+	<thead>
+			<tr>
+					<th>現象</th>
+					<th>原因</th>
+					<th>做法</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>AI 寫出的 SQL 能跑，營收卻翻倍</td>
+					<td>一對多 JOIN 放大金額，或漏掉軟刪除過濾</td>
+					<td>發布前用人工可核對的樣本驗證；把口徑寫進語義層，而不是只給表名</td>
+			</tr>
+			<tr>
+					<td>任務顯示成功，看板卻落後</td>
+					<td>「任務綠」≠「資料可信」；缺少新鮮度與對帳 SLI</td>
+					<td>給管道定新鮮度、成功率、品質通過率、與源端差異（見第五節交叉路徑）</td>
+			</tr>
+			<tr>
+					<td>Text-to-SQL 答錯「收入」</td>
+					<td>模型只看到表名欄名，只能猜 JOIN 與排除條件</td>
+					<td>用受治理的指標、維度與實體定義替代猜測（Data Workers）</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="23-階段差異歸納建議非權威分級">2.3 階段差異（歸納建議，非權威分級）</h3>
+<p>下列三檔是依各來源提到的能力整理的<strong>建議</strong>，不是職業標準。</p>
+<table>
+	<thead>
+			<tr>
+					<th>階段</th>
+					<th>日常能獨立完成什麼</th>
+					<th>審查 AI 時看什麼</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>入門</td>
+					<td>SQL、一種批／串流框架、CDC 與訊息佇列、建模基礎；養成 AI 寫、自己驗證</td>
+					<td>這一行代表什麼；重複執行會不會重複計數</td>
+			</tr>
+			<tr>
+					<td>中級</td>
+					<td>獨立設計即時鏈路；處理亂序、重複、遲到與回灌；與消費方約定新鮮度與品質指標；做成本與效能優化</td>
+					<td>口徑粒度、時間欄位、回沖與去重是否正確</td>
+			</tr>
+			<tr>
+					<td>專家／負責人</td>
+					<td>平臺級建模規範、資料契約、語義層、治理與權限；決定計算放在查詢時、匯入時、物化視圖還是串流；把資料平臺當有可靠性目標的產品運營；為 AI 智能體提供可追溯的資料與指標介面</td>
+					<td>誰有權改口徑；AI 取到的答案能否追溯到來源與新鮮度檢查</td>
+			</tr>
+	</tbody>
+</table>
+<p>Doris Summit 2026 的主題方向是「從即時分析到即時智能」：智能體需要最新資料、正確業務定義，以及能追溯到來源的答案。會上有銀行案例透過 MCP 工具查詢 Doris；也有用 MetricFlow 把受治理指標編譯成 Doris SQL，只有新鮮度與來源檢查通過才返回答案。<strong>來源</strong>說明 Doris 5.0 的 Changelog／Table Stream 增量計算仍屬實驗性，可當技術方向參考，不宜當已普及的生產實踐。</p>
+<h3 id="24-建議補的能力建議">2.4 建議補的能力（建議）</h3>
+<ul>
+<li>工程：維度建模、CDC、冪等與去重、遲到與回灌、增量計算、查詢效能與成本。</li>
+<li>業務：指標粒度、業務時間與入庫時間、狀態表與事件明細、退款回沖。</li>
+<li>AI 邊界：語法正確 ≠ 口徑正確。發布前必須有人工可核對樣本。</li>
+</ul>
+<h2 id="三業務可觀測性技術訊號對上業務結果">三、業務可觀測性：技術訊號對上業務結果</h2>
+<h3 id="31-這個領域指什麼來源">3.1 這個領域指什麼（來源）</h3>
+<p>IBM（2025-12）的定義：業務可觀測性把技術訊號與收入、轉換、流失、客戶體驗等即時業務指標結合，用來判斷 IT 健康如何影響核心業務結果。</p>
+<p>AWS Well-Architected 舉例：服務每次都回成功碼，客戶仍可能在有問題的結帳流程裡流失。業務 KPI 衡量的是完成訂單、註冊這類組織真正關心的結果。</p>
+<p>Splunk 的說法：多數可觀測性工具用可用性、延遲、CPU 衡量成敗，能告訴你服務變慢，卻說不出哪個業務流程受影響、損失多少、哪些客戶受影響。</p>
+<p>Dynatrace 介紹業務流程可觀測性：用交易資料算各步驟耗時與結果，用訂單元資料豐富分析，用關聯 ID（交易號、訂單號）把分散交易拼成端到端流程。</p>
+<p>落地手段方面，OpenTelemetry 屬性可給鏈路加上客戶等級、購物車金額、計費方案等業務上下文。CNCF（2025-11）建議平臺團隊在 OpenTelemetry 語義約定之上定義內部遙測規範，把業務專用命名標準化並封進共享庫。</p>
+<p>Grafana 2026 可觀測性調查新聞稿稱，已有一半組織用可觀測性工具追蹤業務相關指標。<strong>注意</strong>：這是廠商調查的自陳資料，不是獨立審計。</p>
+<h3 id="32-場景支付成功率下降十五分鐘">3.2 場景：支付成功率下降十五分鐘</h3>
+<p>現象：大促開始後，整體 API 成功率仍高，但「支付成功／支付發起」下降。</p>
+<p>若只看機器指標，值班會看到「服務健康」。若有業務可觀測性，排查路徑通常是：</p>
+<ol>
+<li>確認 KPI 定義：分母是支付發起還是進入結帳？是否排除測試單？</li>
+<li>按渠道、用戶端版本、地區下鑽。</li>
+<li>用訂單號把 trace、日誌與 <code>shop.orders</code> 事件對上。</li>
+<li>判斷是技術故障、渠道側問題，還是資料口徑／延遲造成的假警報。</li>
+</ol>
+<h3 id="33-ai-帶來的變化">3.3 AI 帶來的變化</h3>
+<p><strong>來源</strong>：Grafana 2026 調查中，多數受訪者認為 AI 用於生成看板、告警、查詢與發現異常有價值；「AI 自主執行動作」爭議最大；最大落地障礙是「需要大量人工補充上下文」；多數人認為 AI 展示推理過程很重要。</p>
+<p><strong>來源</strong>：Data Workers（2026-11）指出 Text-to-SQL 失敗往往不是語法問題，而是缺少語義層。</p>
+<p><strong>建議</strong>：AI 會讓「拉一張圖、寫一條查詢」變便宜。稀缺的是能定義業務指標、決定異常是否真傷到業務、把排查結論講給業務方聽的人。</p>
+<table>
+	<thead>
+			<tr>
+					<th>現象</th>
+					<th>原因</th>
+					<th>做法</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>AI 生成的看板很好看，值班仍吵</td>
+					<td>看板沒有對齊真正的業務 KPI，或基線未與業務方約定</td>
+					<td>先定兩到三個 KPI、基線與目標，再生成視覺化</td>
+			</tr>
+			<tr>
+					<td>下鑽到「某版本」，無法驗證</td>
+					<td>遙測缺少安全的業務屬性或關聯 ID</td>
+					<td>在鏈路與日誌加入渠道、版本、訂單狀態；用訂單號串事件</td>
+			</tr>
+			<tr>
+					<td>AI 說根因是某服務，業務說沒影響</td>
+					<td>技術錯誤率上升未必等於業務結果惡化</td>
+					<td>同時看業務轉換與技術 SLI；分開「系統報錯」與「業務受損」</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="34-階段差異歸納建議">3.4 階段差異（歸納建議）</h3>
+<table>
+	<thead>
+			<tr>
+					<th>階段</th>
+					<th>日常能獨立完成什麼</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>入門</td>
+					<td>會用 OpenTelemetry；理解指標、日誌、鏈路各自適合回答什麼；能挑一條關鍵業務鏈路列出服務與業務事件</td>
+			</tr>
+			<tr>
+					<td>中級</td>
+					<td>與業務方一起定義兩到三個 KPI、基線與目標；在遙測中加入安全的業務屬性；能從「支付成功率下降」下鑽到渠道、版本與具體訂單</td>
+			</tr>
+			<tr>
+					<td>專家／負責人</td>
+					<td>負責全公司業務指標口徑與遙測命名規範；決定哪些屬性可進遙測、哪些只能進受控分析庫；把業務觀測與事故分級、對外溝通流程接上</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="35-建議補的能力建議">3.5 建議補的能力（建議）</h3>
+<ul>
+<li>工程：OpenTelemetry、結構化日誌、上下文傳播、高基數問題、在分析庫關聯日誌與業務表。</li>
+<li>業務：漏斗、轉換、留存、對帳；區分系統報錯與業務受損。</li>
+<li>AI 邊界：PagerDuty 工程部落格提到，在受控故障注入測試裡，表現最好的智能體根因診斷平均也只對了約三分之二；引用證據不等於判斷正確。可讀排查建議，不可直接當成結案依據。</li>
+</ul>
+<p><strong>資料不足說明</strong>：業務可觀測性多數文獻講概念與工具，很少講職業成長。花旗 2026-10 的「SRE 可觀測性專家」職缺要求為支付業務建端到端監控看板、推動業務線落地 SLI／SLO，並了解 AI／ML 異常偵測。這只是單一職缺樣本，不能代表整體趨勢。</p>
+<h2 id="四監控與-sre從操作者上移到-ai-安全的架構者">四、監控與 SRE：從操作者上移到 AI 安全的架構者</h2>
+<h3 id="41-基礎概念仍以-google-sre-為準來源">4.1 基礎概念仍以 Google SRE 為準（來源）</h3>
+<ul>
+<li>SLI 是衡量服務品質的量化指標。</li>
+<li>SLO 是目標值。</li>
+<li>錯誤預算是允許不達標的空間。</li>
+<li>監控關注延遲、流量、錯誤、飽和度四個黃金訊號。</li>
+</ul>
+<p>Grafana 2025 與 2026 調查都把告警疲勞列為加快事故回應的最大障礙；複雜性與維護成本是可觀測性的首要顧慮；SLO 採用在上升。這些是調查結論，帶有樣本偏差。</p>
+<h3 id="42-ai-帶來的變化來源">4.2 AI 帶來的變化（來源）</h3>
+<p>Google SRE 白皮書說：AI 編碼加速了程式產出，人工程式審查與傳統維運回應跟不上。SRE 核心理念（SLO、錯誤預算、減少重複勞動）仍是行業標準，但人的專長要從「直接處理事故的操作者」上移到「AI 安全的架構者」：定義嚴格系統護欄、整理用於評估的「黃金資料」、治理自主智能體行為。</p>
+<p>Google Cloud 部落格（2026-05）介紹 Google SRE 在可靠性設計、異常偵測與告警、事故管理、事故調查、風險洞察上部署智能體的做法。原則包括：傳統自動化已做得好的流程不必換成 AI；智能體要有獨立身分與權限；要能解釋為什麼這麼做；業務連續性計畫要考慮 AI 失效。</p>
+<p>Struct（2026）把智能體在值班中的自主程度分成四級：副駕駛（只調查與建議）、逐次審批、有邊界的自主（只做可逆、低風險動作）、護欄內的自主運行。每一級都要有證據才能升級。它還提出新人培養問題：歷史上訓練初級 SRE 的常規排查，恰恰是智能體最先接手的，因此新人入口要改成「有人帶的例外處理、評估審查、策略編寫」。</p>
+<p>Komodor（2026）認為未來 SRE 的關鍵能力在分散式系統功底、智能體監督與兼顧成本的可靠性三者交叉處。</p>
+<h3 id="43-場景消耗速率告警與智能體權限">4.3 場景：消耗速率告警與智能體權限</h3>
+<p>現象：靜態閾值告警太多，值班疲勞；有人提議讓智能體自動重啟、自動擴容、自動回滾。</p>
+<table>
+	<thead>
+			<tr>
+					<th>現象</th>
+					<th>原因</th>
+					<th>做法</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>半夜被「錯誤率微升」吵醒，早上看業務無感</td>
+					<td>告警對齊的是機器指標，不是錯誤預算消耗</td>
+					<td>用消耗速率（burn rate）告警：短窗快速燒、長窗慢燒分級</td>
+			</tr>
+			<tr>
+					<td>智能體自動重啟後問題復現且更難查</td>
+					<td>動作可逆性與影響範圍未定義；缺少審計身分</td>
+					<td>先只讀建議；可逆低風險動作才進入有邊界自主；智能體使用獨立身分</td>
+			</tr>
+			<tr>
+					<td>新人不知道從何練起</td>
+					<td>常規工單被智能體吃掉</td>
+					<td>把訓練改成例外處理、評估集審查、執行手冊與策略編寫（Struct 的建議方向）</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="44-階段差異歸納建議">4.4 階段差異（歸納建議）</h3>
+<table>
+	<thead>
+			<tr>
+					<th>階段</th>
+					<th>日常能獨立完成什麼</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>入門</td>
+					<td>Linux、網路、容器基礎；Prometheus／Grafana 與 OpenTelemetry；四個黃金訊號、告警規則、值班與事故流程</td>
+			</tr>
+			<tr>
+					<td>中級</td>
+					<td>為服務定義 SLI／SLO 與錯誤預算；用消耗速率告警降噪；事故指揮與無責複盤；把執行手冊寫成結構化、可執行、帶前置條件與回滾條件的步驟</td>
+			</tr>
+			<tr>
+					<td>專家／負責人</td>
+					<td>設計可靠性架構與發布策略（漸進發布、開關、快速前滾）；為智能體設計權限、影響範圍、評估集與撤銷機制；同時考慮可靠性與成本；向管理層講清風險取捨</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="45-建議補的能力建議">4.5 建議補的能力（建議）</h3>
+<ul>
+<li>工程：分散式系統（重試、背壓、部分失敗）、容量規劃、故障注入、評估框架。</li>
+<li>業務：把 SLO 對齊使用者體驗與業務結果，而不是只看機器指標。</li>
+<li>AI 邊界：先只讀、只建議，再按證據逐步放開可逆動作；每個動作可審計；智能體身分與人區分。</li>
+</ul>
+<h2 id="五三條線的交叉真正的職涯槓桿在接縫上">五、三條線的交叉：真正的職涯槓桿在接縫上</h2>
+<h3 id="51-大資料--可觀測性資料本身的可靠性">5.1 大資料 → 可觀測性：資料本身的可靠性</h3>
+<p><strong>來源</strong>：一篇 2025 年實踐筆記主張給資料管道定 SLO，例如新鮮度、運行成功率、品質通過率、與源端對帳差異；任務顯示「綠色」不等於資料可靠。</p>
+<p><strong>來源</strong>：Draup 把「資料可靠性、品質與可觀測性」列為資料工程師較難被 AI 替代的能力。</p>
+<p><strong>建議</strong>：做過即時同步的人，天然適合往「資料可靠性工程」走。把鏈路延遲、積壓、重複、遲到做成可量化的 SLI，再接上告警與事故流程。</p>
+<p>對 <code>shop.orders</code> 同步，一組可操作的 SLI 例子（範例，非行業標準）：</p>
+<table>
+	<thead>
+			<tr>
+					<th>SLI</th>
+					<th>在問什麼</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>新鮮度</td>
+					<td>源端最新變更到分析庫可見，延遲是否在約定內</td>
+			</tr>
+			<tr>
+					<td>重複率</td>
+					<td>同一業務鍵在視窗內被重複計數的比例</td>
+			</tr>
+			<tr>
+					<td>遲到比例</td>
+					<td>事件時間遠晚於處理時間的比例</td>
+			</tr>
+			<tr>
+					<td>對帳差異</td>
+					<td>源端與目標在訂單數或金額上的差異是否超過閾值</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="52-監控可觀測性--大資料用分析引擎承載遙測">5.2 監控／可觀測性 → 大資料：用分析引擎承載遙測</h3>
+<p><strong>來源</strong>：Apache Doris 官方的 DOG Stack（Doris、OpenTelemetry、Grafana）用列存與倒排索引儲存、檢索日誌與鏈路，支援日誌、鏈路、指標多表關聯。Doris Summit 2026 還提到，智能體可觀測性本質上是即時分析問題：長文本檢索、巢狀 JSON 過濾、成本聚合都依賴這類分析能力。</p>
+<p><strong>建議</strong>：熟悉即時分析庫的工程師，可以把日誌、鏈路、業務事件放進同一套分析系統，在一條 SQL 裡把系統異常對應到訂單。這是大資料背景進入可觀測性較順的一條路。</p>
+<h3 id="53-監控--業務可觀測性">5.3 監控 → 業務可觀測性</h3>
+<p><strong>來源</strong>：AWS 的可觀測性策略文章主張從業務結果倒推：先定 KPI，再找對應工作負載與遙測來源，然後定基線與閾值越過時的動作。</p>
+<p><strong>建議</strong>：做監控的人往業務觀測走，關鍵是補業務口徑：知道一個告警對應哪段業務、影響多少訂單或收入。</p>
+<h3 id="54-新交叉點觀測-ai-本身">5.4 新交叉點：觀測 AI 本身</h3>
+<p><strong>來源</strong>：OpenTelemetry 已有針對生成式 AI 與智能體的語義約定（智能體會話、工具呼叫、評估結果）。Doris Summit 2026 介紹了基於 OpenTelemetry、建構在 Doris 之上的智能體可觀測與評估平臺。</p>
+<p><strong>建議</strong>：三條線的人都值得關注「AI 系統的可觀測性」：記錄智能體呼叫了什麼、依據什麼、花了多少成本、答案對不對。這同時需要資料工程、遙測與評估能力。</p>
+<h2 id="六若三條線都關心一條可執行的優先序建議">六、若三條線都關心：一條可執行的優先序（建議）</h2>
+<p>以下整節都是<strong>建議</strong>，不是來源原文。</p>
+<ol>
+<li><strong>先打共同底座：SLO 思維 + 資料口徑 + 分散式系統基礎。</strong> 三條線的資料都把「判斷什麼算可靠、什麼算正確、什麼算重要」列為人的核心價值。</li>
+<li><strong>以既有大資料與即時計算經驗為主線。</strong> 若你已在做 MySQL 到分析庫的同步與即時計算，最直接的升級是把這條鏈路做成「可信的資料產品」：新鮮度、重複、遲到、對帳都有指標與告警，口徑有定義與負責人。</li>
+<li><strong>第二步接入業務可觀測性。</strong> 在即時資料之上，把業務事件（支付發起、成功、失敗、退款）與技術遙測關聯，做「異常 → 維度定位 → 明細驗證」的排查路徑。</li>
+<li><strong>第三步補監控與 SRE 的治理能力。</strong> 包括告警品質、錯誤預算、事故流程，以及智能體的權限、評估與撤銷。這部分適合在前兩步有真實場景後再深入。</li>
+<li><strong>持續練習 AI 工具的邊界。</strong> 用 AI 寫程式、寫查詢、做初步排查；把精力放在規格、審查、驗證與沉澱口徑。給 AI 的上下文（指標定義、執行手冊、歷史事故）越清楚，AI 越有用；整理這些上下文本身就是高價值工作。</li>
+</ol>
+<p>一句話：<strong>以即時資料與資料可靠性為根，向業務觀測擴展，再用 SRE 的治理方法管住 AI。</strong></p>
+<h3 id="取捨與邊界">取捨與邊界</h3>
+<ul>
+<li>這條優先序適合「已經有即時資料或同步經驗」的人。若你目前只做純基礎設施監控，更自然的入口可能是先把 SLI／SLO 與業務 KPI 對齊，再回頭補資料口徑。</li>
+<li>「專家」不是頭銜清單。它意味著你能在口徑衝突、錯誤預算耗盡、智能體誤操作之間做取捨，並向非技術方講清楚代價。</li>
+<li>不要為了「看起來懂 AI」先上自主執行動作。Grafana 調查裡爭議最大的正是這一項；Google SRE 也強調傳統自動化夠用就不必換成 AI。</li>
+</ul>
+<h2 id="七本文不宣稱什麼">七、本文不宣稱什麼</h2>
+<ol>
+<li><strong>不宣稱入門／中級／專家是業界標準。</strong> 它們是歸納建議。</li>
+<li><strong>不宣稱廠商報告中立。</strong> 方向一致不代表程度精確。</li>
+<li><strong>不提供薪資或地區路徑。</strong> 未找到可靠薪資結論；資料以全球與歐美為主。</li>
+<li><strong>不把 Doris 5.0 實驗能力當成生產標配。</strong></li>
+<li><strong>不做工具評分榜。</strong> 工具會變；四類判斷與優先序較穩定。</li>
+</ol>
+<p>若你只帶走一件事：在 AI 把執行變便宜之後，職涯護城河不是寫得更快，而是能說清楚「這筆資料是什麼意思、何時可信、系統允許多不可靠、以及它傷到了哪段業務」。</p>
+<h2 id="參考">參考</h2>
+<ol>
+<li>CareerGuard，Data Engineers: AI impact report（2026-10 修訂）：https://www.careerguard.ai/reports/data-engineers/pdf</li>
+<li>Draup，AI Skills Durability: Engineering &amp; Data/ML 2026：https://resources.draup.com/hubfs/Research%20Reports/2026/AI_Skills_Durability_Engineering_Data_ML_2026.pdf</li>
+<li>dbt Labs，The analytics engineer in 2026（2026-06）：https://www.getdbt.com/blog/the-analytics-engineer-in-2026-system-designer-governance-owner-ai-context-provider</li>
+<li>DataExpert（Zach Wilson），The 2026 AI Data Engineer Roadmap（2026-02）：https://blog.dataexpert.io/p/the-2026-ai-data-engineer-roadmap</li>
+<li>Datadog，Data Engineering in the Age of AI：https://www.datadoghq.com/resources/ai-age-data-engineering-market-survey/</li>
+<li>WEF，Future of Jobs Report 2025：https://www.weforum.org/publications/the-future-of-jobs-report-2025/in-full/2-jobs-outlook/</li>
+<li>Apache Doris，Doris Summit 2026 Recap（2026-11）：https://doris.apache.org/blog/doris-summit-2026-recap/</li>
+<li>Apache Doris，Incremental Computing in Apache Doris 5.0（2026-10）：https://doris.apache.org/blog/apache-doris-5-incremental-computing/</li>
+<li>Apache Doris，DOG Stack：https://doris.apache.org/docs/4.x/observability/dogstack/overview/</li>
+<li>IBM，What Is Business Observability?（2025-12）：https://www.ibm.com/think/insights/business-observability</li>
+<li>AWS Well-Architected，Develop application telemetry：https://docs.aws.amazon.com/wellarchitected/latest/framework/ops01-bp01.html</li>
+<li>AWS，How to develop an Observability strategy – Part 2（2022）：https://aws.amazon.com/blogs/mt/how-to-develop-an-observability-strategy/</li>
+<li>Splunk，Business Context Is the Key to Customer-Centric Visibility（2025-12）：https://www.splunk.com/en_us/blog/leadership/business-context-is-the-key-to-customer-centric-visibility.html</li>
+<li>Dynatrace，Business process observability（2025-02）：https://www.dynatrace.com/news/blog/business-process-observability-an-it-solution-to-a-business-challenge/</li>
+<li>CNCF，Code-level telemetry instrumentation（2025-11）：https://www.cncf.io/blog/2025/11/07/code-level-telemetry-instrumentation-from-oh-hell-no-to-worth-it/</li>
+<li>VMblog，Bringing Business and Engineering Data Together Under OpenTelemetry（2025-10）：https://vmblog.com/bylines/bringing-business-and-engineering-data-together-under-one-big-opentelemetry-roof/</li>
+<li>Grafana Labs，Observability Survey 2026 新聞稿與 AI 分析：https://grafana.com/press/2026/03/18/grafana-labs-4th-annual-observability-survey-reveals-a-field-at-a-crossroads-ai-economics-complexity-and-the-enduring-power-of-open-source/ 、https://grafana.com/blog/observability-survey-AI-2026/</li>
+<li>Grafana Labs，Observability Survey 2025 takeaways：https://grafana.com/blog/observability-survey-takeaways/</li>
+<li>Data Workers，Why Text-to-SQL Fails Without a Semantic Layer（2026-11）：https://dataworkers.io/resources/text-to-sql-semantic-layer-tools/</li>
+<li>Google SRE，AI engineering for reliable operations：https://sre.google/resources/practices-and-processes/ai-engineering-reliable-operations/</li>
+<li>Google Cloud Blog，How Google SRE is using agentic AI to improve operations（2026-05）：https://cloud.google.com/blog/products/devops-sre/how-google-sre-is-using-agentic-ai-to-improve-operations/</li>
+<li>Struct，How AI Agents Will Change the SRE On-Call Role（2026）：https://struct.ai/articles/ai-agents-transform-sre-oncall/</li>
+<li>Komodor，How The SRE Role Is Changing In The Age Of Agentic AI（2026-05）：https://komodor.com/learn/how-the-sre-role-is-changing-in-the-age-of-agentic-ai/</li>
+<li>PagerDuty Engineering，The SRE Agent Playbook：https://www.pagerduty.com/eng/the-sre-agent-playbook/</li>
+<li>Google SRE Book，Service Level Objectives / Monitoring Distributed Systems：https://sre.google/sre-book/service-level-objectives/ 、https://sre.google/sre-book/monitoring-distributed-systems/</li>
+<li>資料管道 SLO 實踐筆記（2025-04）：https://atabak.net/cloud/2025/04/28/data-pipelines-need-slos.html</li>
+<li>Citi，SRE Observability Specialist 招聘（2026-10）：https://jobs.citi.com/job/pune/sre-observability-specialist-vice-president/287/102161064384</li>
+<li>OpenTelemetry GenAI 語義約定：https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-agent-spans.md</li>
+</ol>
+]]></content:encoded></item></channel></rss>

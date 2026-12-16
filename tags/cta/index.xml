@@ -1,0 +1,331 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>CTA on Donald's Blog</title><link>https://d94807974-commits.github.io/tags/cta/</link><description>Recent content in CTA on Donald's Blog</description><generator>Hugo</generator><language>zh-TW</language><lastBuildDate>Sun, 13 Dec 2026 10:45:00 +0800</lastBuildDate><atom:link href="https://d94807974-commits.github.io/tags/cta/index.xml" rel="self" type="application/rss+xml"/><item><title>美國地鐵安全與自衛指南：從月台預防到要害防護</title><link>https://d94807974-commits.github.io/posts/us-subway-safety-self-defense-guide/</link><pubDate>Sun, 13 Dec 2026 10:45:00 +0800</pubDate><guid>https://d94807974-commits.github.io/posts/us-subway-safety-self-defense-guide/</guid><description>美國地鐵的人身風險多數發生在毫無防備的近距離接觸。本文把安全拆成三道防線：接觸前降低暴露面、遇險先拉開距離並求援、避無可避時按致命與不可逆致殘風險護住頸部、脊柱、胸腹與大血管。內容依 MTA、NYPD、BART、CTA、LA Metro 官方資料與紐約州法規整理，區分文件依據與個人分析。</description><content:encoded><![CDATA[<blockquote>
+  <p>📊 <strong>圖解版</strong>：<a href="/visual/us-subway-safety-self-defense-guide.html">三道防線、要害優先序與工具合規速查</a>（單頁 HTML，由 answer-me-with-html 產生）</p>
+
+</blockquote><div class="viewpoint" role="note">
+  <p class="viewpoint-title">核心觀點</p>
+  <p>地鐵安全不是靠臨場搏鬥，而是靠三道防線：接觸前，把自己的暴露面降到最低；遇險時，優先拉開距離、換車廂、找人求援；避無可避時，按「致命」與「不可逆致殘」的風險排序，護住頸部與頭部、脊柱、胸腹和大血管，爭取 2 到 3 秒的脫身窗口，而不是想制伏對方。距離與迴避永遠比近身防衛可靠。</p>
+</div><blockquote>
+  <p><strong>適用對象與邊界</strong>：面向在紐約、舊金山灣區、芝加哥、洛杉磯等美國城市搭乘地鐵或輕軌的旅客與居民。這是安全資訊，不是法律建議，也不是醫療或武術訓練；各州、各市對自衛用品與正當防衛的規定不同，使用前請自行查證當地法規。文中標「官方文件」的句子對應所列來源；標「分析」的內容是我依來源與一般人體解剖知識做的推斷；標「未驗證」的內容沒有找到可靠來源。本文沒有做任何實測。資料查核：2026-12-13（Asia/Singapore）。</p>
+
+</blockquote><hr>
+<h2 id="一為什麼從這個案例切入又不能從它推出太多">一、為什麼從這個案例切入，又不能從它推出太多</h2>
+<p>楊金橋是 2026 年米蘭—科爾蒂納冬季帕拉林匹克運動會輪椅冰壺混雙的金牌得主之一。<strong>報導</strong>（北京青年報，2026-03-27）寫到：2016 年他 15 歲生日當天，放學路上為阻止同學被欺負而見義勇為，身中一刀，造成胸二（T2）脊髓損傷，下半身癱瘓。新京報的專訪（報導）補充了經過：爭執中被對方扎了一刀，他說傷在胸椎第二節，當下以下就沒有知覺。</p>
+<p>這個案例對本文的價值只有一點：<strong>脊髓損傷幾乎不可逆，一刀就可能改變一生。</strong> 報導沒有說明刀從哪個方向進入，也沒有說明他當時的姿勢。因此本文不推論「他是背對對方才受傷」，只借用「胸段脊髓受傷會造成下半身癱瘓」這個結果，說明為什麼脊柱要排在護身優先序的前面。</p>
+<p>另外要說清楚：他是在街頭介入衝突時受傷，不是在地鐵。本文的地鐵場景是依美國各交通機構的官方安全建議整理，再接上要害防護的原則，兩者之間的連接是<strong>分析</strong>，不是任何來源的結論。</p>
+<hr>
+<h2 id="二先看全貌美國地鐵的風險輪廓與它的反面">二、先看全貌：美國地鐵的風險輪廓與它的反面</h2>
+<h3 id="21-風險不是常態但後果不對稱">2.1 風險不是常態，但後果不對稱</h3>
+<p><strong>官方文件</strong>（機構自述）：CTA 表示，平日平均載客約 100 萬人次，絕大多數乘車沒有事故，犯罪只佔全市犯罪的一小部分；MTA 在 2026 年 5 月的 Pulse 調查中，約四分之三乘客覺得車站與列車安全；NYPD 的地鐵防範建議頁寫道，非對抗性的財物竊盜約佔地鐵重大犯罪的一半。這些都是交通機構與警方自己的說法，口徑可能偏向正面，但它們指向同一件事：<strong>多數風險是財物被偷，而不是人身暴力。</strong></p>
+<p><strong>分析</strong>：人身暴力少見，但後果不對稱。一次推落軌道、一次刺傷，代價遠大於被偷一支手機。所以防線要設計成「平時成本很低、遇到時有用」的習慣，而不是靠恐懼過日子。</p>
+<h3 id="22-幾個讓美國地鐵風險更具體的條件">2.2 幾個讓美國地鐵風險更具體的條件</h3>
+<p><strong>現象 / 原因 / 做法</strong>，逐條看：</p>
+<ol>
+<li>
+<p><strong>月台沒有完整月台門。</strong></p>
+<ul>
+<li><strong>現象</strong>：被推落或失足落軌是最致命的場景之一。</li>
+<li><strong>原因</strong>：<strong>官方文件</strong>（MTA Policy Brief，2026-07-17）說，2020 年的研究結論是，全高月台門只有約 27% 的車站做得到，造價約 70 億美元；MTA 改裝腰高護欄式的月台屏障，到 2026 年 6 月底已裝在 158 個車站。護欄不是月台門，只在局部位置擋住月台邊緣。MTA 另有月台門試辦計畫，預計在 Times Sq-42 St、3 Av、Sutphin Blvd–Archer Av–JFK 三站，並註明視經費而定；是否已實施，我沒有查到最新狀態。NY1 報導指出，月台屏障試辦是在 2022 年一名乘客被推落軌道身亡之後展開的。</li>
+<li><strong>做法</strong>：不要假設你站的位置有屏障。後面第三節講怎麼站。</li>
+</ul>
+</li>
+<li>
+<p><strong>地下的求援管道不一定通。</strong></p>
+<ul>
+<li><strong>現象</strong>：想報警時，手機打不出去或不知道打給誰。</li>
+<li><strong>原因</strong>：NYPD 說近年地鐵內的手機訊號與 WiFi 已大幅改善；各系統與各站的實際情況不同，我沒有逐站查核。BART 另外提醒，打 911 會先轉到 CHP 再轉給 BART 警方，有延遲。</li>
+<li><strong>做法</strong>：不要只靠 911 這一條路。熟悉站內求助點、車廂對講機與各系統自己的報案 App（見第四節表格）。</li>
+</ul>
+</li>
+<li>
+<p><strong>車廂之間能否走通，因車型而異。</strong></p>
+<ul>
+<li><strong>未驗證</strong>：我沒有逐一查核各系統車型的車廂連通情況，不下結論。</li>
+<li><strong>做法</strong>：<strong>官方文件</strong>（MTA）的建議是：如果車廂內有立即威脅，移到另一節車廂。上車後先看你這節往哪個方向有門可走。</li>
+</ul>
+</li>
+<li>
+<p><strong>突發的近距離暴力，往往發生在注意力被佔用時。</strong></p>
+<ul>
+<li><strong>原因</strong>：NYPD 提醒降噪功能會讓人更難察覺周遭與重要廣播；BART 的建議是看手機要「Phones down, eyes up」；LA Metro 建議看手機時常抬頭，並拔掉一邊耳機。</li>
+<li><strong>做法</strong>：這是成本最低的一道防線。</li>
+</ul>
+</li>
+</ol>
+<hr>
+<h2 id="三第一道防線接觸前把暴露面降到最低">三、第一道防線：接觸前，把暴露面降到最低</h2>
+<h3 id="31-候車離邊緣背有靠眼睛抬起來">3.1 候車：離邊緣、背有靠、眼睛抬起來</h3>
+<p><strong>官方文件</strong>：NYPD 與 MTA 都說，月台上要站在黃線之後、遠離月台邊緣。官方沒有給具體步數，所以我也不給數字。</p>
+<p><strong>分析</strong>：把這條與要害防護原則連在一起，可以得到三個動作：</p>
+<ul>
+<li><strong>背靠牆壁、柱子或售票亭候車。</strong> 好處有兩個：背後沒有人可以從後方推你，脊柱也不會暴露在無遮蔽的方向。</li>
+<li><strong>仍要離開月台邊緣。</strong> 靠牆不等於可以靠近軌道；兩個條件要同時滿足。</li>
+<li><strong>列車進站前約 10 秒收起手機，掃一眼周圍。</strong> 這個「10 秒」是我的建議，不是官方數字。進站前人群最容易擠動。</li>
+</ul>
+<h3 id="32-選車廂各系統的人在哪裡不一樣">3.2 選車廂：各系統的「人在哪裡」不一樣</h3>
+<p><strong>官方文件</strong>對照如下：</p>
+<table>
+	<thead>
+			<tr>
+					<th>系統</th>
+					<th>官方建議的位置與求助方式</th>
+					<th>來源</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>紐約 MTA</td>
+					<td>車長（conductor）在列車中段。月台上方黑白條紋板就是下一班車車長停靠的位置，MTA 提醒該板靠近月台邊緣，要小心。部分車廂兩端有緊急對講機（紅鈕）；沒有的話，在下一站開門時向中段車長揮手或喊話。</td>
+					<td>MTA、NYPD</td>
+			</tr>
+			<tr>
+					<td>舊金山 BART</td>
+					<td>列車司機在第一節車廂，獨自搭乘時是很好的座位。每節車廂門邊有呼叫鈕可以和司機通話；不舒服就換車廂；可用 BART Watch App 傳私訊給 BART 警方調度。</td>
+					<td>BART</td>
+			</tr>
+			<tr>
+					<td>洛杉磯 Metro</td>
+					<td>選明亮、有其他乘客的位置；看手機時常抬頭、拔掉一邊耳機；感到不對勁先走開。可用 Transit Watch App、站內呼叫箱與車廂緊急鈕。</td>
+					<td>LA Metro</td>
+			</tr>
+			<tr>
+					<td>芝加哥 CTA</td>
+					<td>CTA 說明由芝加哥警局負責執法，並有約 39,000 台監視器；本文沒有查到與車廂位置相關的官方建議，不另外推論。</td>
+					<td>CTA</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>分析</strong>：「靠近人員」是共同原則，但位置各系統不同。不要把紐約的規則套到舊金山：在 BART 坐中段車廂，反而離司機最遠。</p>
+<p><strong>座位與站位</strong>：上車後選背靠車廂壁、能同時看到車門與走道的位置。避開空車廂，也避開被擋在最角落、只有一條路能出的位置。這是依「保留脫身路線」的原則做的分析，不是哪一家的官方措辭。</p>
+<h3 id="33-不挑釁早撤離">3.3 不挑釁、早撤離</h3>
+<p><strong>現象</strong>：對方自言自語、情緒激動、盯著你、故意靠近。</p>
+<p><strong>原因</strong>：衝突升級往往發生在你「不好意思離開」的幾十秒裡。</p>
+<p><strong>做法</strong>：<strong>官方文件</strong>的方向一致：LA Metro 說，看到有人讓你不舒服就走開；BART 說不舒服就換車廂。我的補充（<strong>分析</strong>）是：</p>
+<ul>
+<li>不直視、不回嘴、不拍照挑釁。</li>
+<li>下一站門一開就換車廂或出站，不要為了禮貌多坐一站。</li>
+<li>如果對方先動手，不要為了面子停下來講理，直接走向有人的地方或車長。</li>
+</ul>
+<h3 id="34-為什麼在隧道裡通常不要拉緊急煞車">3.4 為什麼在隧道裡通常不要拉緊急煞車</h3>
+<p>這是最容易被誤用的一條。<strong>官方文件</strong>分兩層：</p>
+<ul>
+<li><strong>地鐵</strong>：MTA 說每列地鐵都有緊急煞車系統，只有在列車繼續行駛會對人造成立即危險時才使用。</li>
+<li><strong>通勤鐵路</strong>：MTA 說除非繼續行駛有危險，否則不要使用緊急煞車，尤其是在隧道或高架橋上；多數情況下，讓列車開到下一站是最安全的做法。</li>
+<li><strong>疏散</strong>：MTA 說緊急情況下不要自行離開車廂，軌道可能仍帶電，其他列車也可能還在行駛；要等人員的指示或協助。</li>
+</ul>
+<p><strong>分析</strong>：把車停在隧道裡，一則不能自行下車，二則警方與醫療人員無法立即進入，你和對方可能被同時困在同一節車廂。這個推論是我做的，MTA 沒有這樣寫。所以較穩妥的做法是：</p>
+<ol>
+<li>先移往人多、有車長或對講機的方向。</li>
+<li>按車廂對講機的紅鈕，說明車廂編號與狀況，請對方在下一站停靠並通知警方。</li>
+<li>沒有對講機就在下一站開門時，向中段車長揮手大喊。</li>
+<li>門一開，立刻走出車廂，到有人的月台與求助點。</li>
+</ol>
+<p>MTA 也建議記下車廂編號，必要時拍下車號照片，求援時最有用。</p>
+<hr>
+<h2 id="四第二道防線遇險時優先脫身與求援">四、第二道防線：遇險時，優先脫身與求援</h2>
+<p><strong>現象</strong>：對方開始貼近、推擠、亮出器械。</p>
+<p><strong>原因</strong>：近身對抗中，你面對的是一個你不知道目的、不知道有沒有器械的人。脫身機率最高的做法，不是對抗，而是增加距離與目擊者。</p>
+<p><strong>做法</strong>：</p>
+<ol>
+<li><strong>拉開距離，找障礙物隔開。</strong> 座椅扶桿、柱子、車廂門、其他乘客，都可以擋在你與對方之間。</li>
+<li><strong>大聲喊清楚的句子，不要只尖叫。</strong> 例如：「Help! Call 911! He has a knife!」LA Metro 針對騷擾場景的建議是：在感覺安全的前提下，大聲清楚地叫對方離開，這樣可以提醒周圍乘客。<strong>分析</strong>：具體的句子比單純的叫聲更容易讓旁人知道要做什麼；句子要符合事實，只有真的看到器械時才這樣喊。</li>
+<li><strong>邊走邊報。</strong> 用對講機、Help Point、App 或 911。各系統的求援管道：</li>
+</ol>
+<table>
+	<thead>
+			<tr>
+					<th>系統</th>
+					<th>站內／車內</th>
+					<th>手機</th>
+					<th>備註</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>紐約 MTA</td>
+					<td>每個地鐵站都有 Help Point（藍燈；紅鈕直通緊急人員，綠鈕是一般資訊）；部分車廂有對講機</td>
+					<td>911；市內可在無法通話時傳簡訊給 911</td>
+					<td>MTA 的建議是通報緊急事件時同時告知 MTA 人員</td>
+			</tr>
+			<tr>
+					<td>BART</td>
+					<td>車門旁呼叫鈕；站內白色禮貌電話；站內公用電話可免費撥 911</td>
+					<td>BART Watch App；BART 警方調度電話與簡訊（見 BART 官網）</td>
+					<td>官方說打 911 會先轉接，有延遲，建議把調度電話存進手機</td>
+			</tr>
+			<tr>
+					<td>LA Metro</td>
+					<td>站內呼叫箱；車廂緊急鈕</td>
+					<td>Transit Watch App（可匿名）；簡訊與電話見 Metro 官網</td>
+					<td>立即威脅一律撥 911</td>
+			</tr>
+			<tr>
+					<td>CTA</td>
+					<td>見 CTA 官網</td>
+					<td>911</td>
+					<td>本文沒有逐項查核 CTA 的車內求援設備</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="五第三道防線避無可避時按風險排序護住要害">五、第三道防線：避無可避時，按風險排序護住要害</h2>
+<p>先說清楚邊界。以下是我依一般人體解剖與創傷知識做的<strong>分析</strong>，目的是在「已經無法脫身」的幾秒裡，決定手臂與身體該放在哪裡。我沒有找到針對地鐵場景的對照研究，也沒有實測；它不能取代正式的自衛課程，更不能保證在有器械的攻擊者面前安全。</p>
+<p>核心原則有兩個：<strong>第一，護住會在幾分鐘內致命、或不可逆致殘的部位；第二，用不致命的部位去換。</strong></p>
+<table>
+	<thead>
+			<tr>
+					<th>優先序</th>
+					<th>部位</th>
+					<th>為什麼優先</th>
+					<th>做法</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>1</td>
+					<td>頸部與頭部（頸動脈、頸靜脈、氣管；太陽穴、後腦）</td>
+					<td>頸部兩側有大血管，中央是氣管，缺少骨骼保護，受傷後出血或呼吸受阻發展很快；頭部受重擊或倒地磕碰可能造成顱內出血</td>
+					<td>下巴收向胸口，微聳肩，用下頜骨與肩膀把頸部「藏」起來；雙手護住頭側與後腦，雙肘向內收</td>
+			</tr>
+			<tr>
+					<td>2</td>
+					<td>脊柱中線（頸椎、胸椎、腰椎）</td>
+					<td>脊髓幾乎不可逆；高位損傷還可能影響呼吸與上肢。楊金橋的 T2 損傷是這一類後果的實例</td>
+					<td>不要毫無遮蔽地把背交給對方；如果被迫倒地，側身蜷縮，背靠牆壁、座椅底座或柱子，用硬物替你擋住脊柱</td>
+			</tr>
+			<tr>
+					<td>3</td>
+					<td>胸腹核心（心、肺、肝、脾、腹主動脈）</td>
+					<td>深刺傷可能造成血氣胸或腹內大出血，休克發展很快</td>
+					<td>身體微側，縮小正面；雙肘夾緊肋部；背包、外套、雨傘、手提袋放在胸腹前當屏障</td>
+			</tr>
+			<tr>
+					<td>4</td>
+					<td>大腿內側、鼠蹊、腋下（股動脈、腋動脈）</td>
+					<td>位置表淺，血流量大，被割刺可能迅速失血</td>
+					<td>倒地時雙膝併攏並屈起，不要四肢大張；手臂內收，不要把腋下暴露給對方</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="51-取捨用不致命的部位換要害">5.1 取捨：用不致命的部位換要害</h3>
+<ul>
+<li><strong>用背包或前臂外側去擋。</strong> 常見的自衛教學把前臂外側（小指那一側）當格擋面，因為手腕內側有血管與肌腱。<strong>未驗證</strong>：我沒有找到官方或研究文獻支持這個說法，把它當成一般做法，不是保證。</li>
+<li><strong>絕不徒手抓刀刃</strong>，也不要把手腕內側與前臂內側迎向攻擊。</li>
+<li><strong>不求制伏，只求爭取 2 到 3 秒。</strong> 如果被緊抓無法掙脫，短促攻擊眼睛、鼻梁、膝蓋或鼠蹊，目的是讓對方鬆手，一鬆手就轉向出口、車門或人群。這是常見的教學邏輯，<strong>未驗證</strong>其在地鐵場景的效果。</li>
+<li><strong>正當防衛的界線因州而異。</strong> 例如紐約州法院圖書館整理的條文裡，Penal Law 第 35.10 條與使用武力的正當理由有關。實際是否構成正當防衛，要看你所在州的法律與個案事實。這部分請諮詢當地律師，本文不作判斷。</li>
+</ul>
+<h3 id="52-為什麼這些動作要提前練習">5.2 為什麼這些動作要提前練習</h3>
+<p><strong>分析</strong>：人在突發危險時會僵住或做出本能反應。把「收下巴、護頭、背靠牆、側身蜷縮」的姿勢事先做幾次，比到時候臨時想起來有用。這是原則性建議，不代表一個下午的練習就足夠；有條件時，建議報名合格教練的正式自衛課程。</p>
+<hr>
+<h2 id="六防身用品合規也要看封閉空間">六、防身用品：合規、也要看封閉空間</h2>
+<p><strong>現象</strong>：很多人會問該不該帶辣椒噴霧、電擊器、折疊刀。</p>
+<p><strong>原因</strong>：地鐵車廂是封閉、人多、通風有限的空間；工具的法規又因州、市而異。</p>
+<p><strong>做法</strong>：先查法規，再選對自己風險最小的工具。</p>
+<table>
+	<thead>
+			<tr>
+					<th>用品</th>
+					<th>查核結果</th>
+					<th>說明</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>強光手電筒、個人警報器</td>
+					<td><strong>未驗證</strong>：我沒有逐州查核，一般認為限制較少</td>
+					<td>自傷風險低，可以嚇阻並吸引注意；仍建議先查當地規定與交通機構的乘車規則</td>
+			</tr>
+			<tr>
+					<td>辣椒噴霧（紐約州）</td>
+					<td><strong>官方文件</strong>：依紐約州法院圖書館整理，紐約允許販售符合 10 NYCRR Part 54 的噴霧，規範有效成分、容量上限、安全裝置與防拆包裝；9 NYCRR Part 474 要求購買者填表，賣方保存 5 年。Penal Law 第 265.20 條規定未滿 18 歲、曾因重罪或任何攻擊罪被定罪者不適用這個豁免，並要求標籤警語</td>
+					<td>本文不列具體容量數字，請查原條文。持有、使用的刑責另受 Penal Law 270.05、195.08 等條文規範</td>
+			</tr>
+			<tr>
+					<td>其他州與市</td>
+					<td><strong>未驗證</strong></td>
+					<td>各州規定不同，紐約的規定不能當成全美規定</td>
+			</tr>
+			<tr>
+					<td>電擊器、折疊刀等</td>
+					<td><strong>未驗證</strong></td>
+					<td>在許多地方有限制，不要憑印象攜帶，先查當地法規</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>封閉空間的風險</strong>：<strong>官方文件</strong>中，IACP 的噴霧使用政策提醒，室內使用的風險高於室外，要考慮對旁人的污染；Sacramento 警局 2026-02-02 的內部訓練通報寫道，Sabre Red 凝膠不會霧化，因此室內使用時可降低交叉污染。<strong>分析</strong>：在車廂內，噴霧可能影響你自己與周圍的人，凝膠相對可控，但仍可能波及自己與旁人，且那是警方採購品牌的說明，不是對所有商品的保證。比較穩妥的做法是：把噴霧當作最後手段，優先做距離與求援。</p>
+<hr>
+<h2 id="七受傷之後急救底線">七、受傷之後：急救底線</h2>
+<p>以下依美國紅十字會與 Mayo Clinic 的急救資訊整理。這不是醫療訓練，請盡量上正式急救課程（例如 Stop the Bleed）。</p>
+<ol>
+<li><strong>立即呼叫 911</strong>，並告知所在位置與車廂編號。</li>
+<li><strong>有活動性出血，立刻用力直接按壓。</strong> 紅十字會說，遇到危及生命的出血，最重要的是馬上對出血處加壓，可用雙手、紗布或衣物；如果是四肢的大出血，且有止血帶，可以使用。血液持續流出或噴出，是危及生命的訊號。</li>
+<li><strong>利器還留在體內，不要拔。</strong> 紅十字會說，拔除會讓出血更嚴重；應在物體周圍加壓，用厚敷料與繃帶固定在周圍，並就醫。</li>
+<li><strong>懷疑脊柱損傷，不要移動傷者。</strong> Mayo Clinic 說，懷疑頸或背損傷時不要移動傷者，以免造成永久性癱瘓；請叫救護、保持傷者不動，用厚毛巾或捲起的布放在頸部兩側固定。出現劇烈頸背痛、肢體無力、麻木或癱瘓，都應視為可能有脊柱損傷。</li>
+<li><strong>分析：如果處境有立即致命的危險，例如在軌道旁或有持續攻擊，先脫離危險再處理。</strong> 這是我的補充，Mayo 的頁面沒有逐條討論這個情境。移動時盡量保持頭頸與背部成一直線，並由多人協助。</li>
+</ol>
+<hr>
+<h2 id="八本文不主張什麼">八、本文不主張什麼</h2>
+<ul>
+<li><strong>不主張</strong>任何動作能保證在持械者面前安全。</li>
+<li><strong>不主張</strong>徒手對抗是好選擇；距離與迴避永遠排在最前面。</li>
+<li><strong>不是法律建議。</strong> 自衛用品與正當防衛的規定因州因市而異，使用前請自行查證。</li>
+<li><strong>不是醫療建議。</strong> 急救要點只是底線，請上正式課程。</li>
+<li><strong>不渲染恐懼。</strong> 官方資料顯示多數乘車平安，本文的目的是提高「小機率、高代價」事件的處理品質。</li>
+<li><strong>沒有實測。</strong> 要害優先序、格擋與反擊的做法是分析，不是實驗結果。</li>
+</ul>
+<hr>
+<h2 id="九一頁速查">九、一頁速查</h2>
+<p><strong>接觸前</strong></p>
+<ul>
+<li>背靠牆或柱子，仍離月台邊緣。</li>
+<li>進站前收手機、抬頭，拔掉一邊耳機。</li>
+<li>知道車長、司機、對講機在哪裡；記車廂編號。</li>
+<li>不對勁就換車廂或出站，不要為禮貌多坐一站。</li>
+</ul>
+<p><strong>遇險時</strong></p>
+<ul>
+<li>拉開距離，用柱子、座椅、其他乘客擋在中間。</li>
+<li>喊清楚的句子，邊走邊報。</li>
+<li>隧道內不要輕易拉緊急煞車，用對講機或在下一站求援。</li>
+</ul>
+<p><strong>避無可避時</strong></p>
+<ul>
+<li>護住頸頭，再護脊柱，再護胸腹，再護大腿內側與腋下。</li>
+<li>用背包、外套去擋，不抓刀刃。</li>
+<li>只爭取 2 到 3 秒，一鬆手就走。</li>
+</ul>
+<p><strong>受傷後</strong></p>
+<ul>
+<li>打 911，直接加壓止血，利器不拔，疑似脊柱傷不要動。</li>
+</ul>
+<hr>
+<h2 id="參考">參考</h2>
+<ol>
+<li>北京青年報，人物｜北京組合八載磨一劍，楊金橋／王蒙闖出人生新路（2026-03-27）：https://xinwen.bjd.com.cn/content/s69c63610e4b0cd719e9f9cb0.html</li>
+<li>新京報，「北京給了我希望」，楊金橋要守護好北京輪椅冰壺大家庭：https://www.bjnews.com.cn/detail/1774530809129463.html</li>
+<li>NYPD，Subway Crime Prevention Tips：https://www.nyc.gov/site/nypd/bureaus/transit-housing/subway-crime-prevention-tips.page</li>
+<li>MTA，Emergency Preparedness at the MTA：https://www.mta.info/safety-and-security/emergency-preparedness</li>
+<li>MTA，The Policy Brief: How platform barriers make the subway safer（2026-07-17）：https://www.mta.info/article/policy-brief-how-platform-barriers-make-subway-safer</li>
+<li>MTA，Track Trespassing Task Force（月台門試辦計畫）：https://www.mta.info/track-trespassing-task-force</li>
+<li>NY1，MTA installs barriers to protect customers in pilot program（2024-01-21）：https://ny1.com/nyc/all-boroughs/transit/2024/01/21/mta-installs-barriers-to-protect-customers-in-pilot-program</li>
+<li>BART，Safety &amp; Security：https://www.bart.gov/guide/safety</li>
+<li>CTA，Security：https://www.transitchicago.com/security/</li>
+<li>LA Metro，Rider Guide：https://www.metro.net/safety-support/rider-guide/</li>
+<li>New York State Senate，Penal Law 265.20：https://www.nysenate.gov/legislation/laws/PEN/265.20</li>
+<li>New York State Unified Court System，Is pepper spray legal in New York?（Ask a Law Librarian）：https://askalawlibrarian.nycourts.gov/legalresearch/faq/364742</li>
+<li>IACP，Aerosol Restraint Spray（2023-02）：https://www.theiacp.org/sites/default/files/2023-02/Aerosol_Restraint_Spray_02-2023.pdf</li>
+<li>Sacramento Police Department，Roll Call Training Bulletin 26-4：Sabre Red OC Gel（2026-02-02）：https://www.cityofsacramento.gov/content/dam/portal/police/Transparency/policy/rctbs/RCTB%2026-4%20Sabre%20Red%20OC%20Gel.pdf</li>
+<li>American Red Cross，Bleeding (Life-Threatening External)：https://www.redcross.org/take-a-class/resources/learn-first-aid/bleeding-life-threatening-external</li>
+<li>Mayo Clinic，Spinal injury: First aid：https://www.mayoclinic.org/first-aid/first-aid-spinal-injury/basics/art-20056677</li>
+</ol>
+<h2 id="資料不足">資料不足</h2>
+<ul>
+<li><strong>要害優先序與格擋、反擊做法是分析，不是研究結論。</strong> 沒有找到針對地鐵場景的對照研究。</li>
+<li><strong>前臂外側格擋、攻擊部位的效果未驗證。</strong></li>
+<li><strong>楊金橋的受傷方向與姿勢沒有公開細節。</strong> 本文沒有推論。</li>
+<li><strong>手電筒、警報器、電擊器、折疊刀的各州規定沒有逐一查核。</strong></li>
+<li><strong>紐約以外的辣椒噴霧規定沒有查核。</strong> 紐約的規定也只依法院圖書館摘要整理，請以原條文為準。</li>
+<li><strong>CTA 的車廂位置與車內求援設備沒有查到官方建議。</strong></li>
+<li><strong>各系統車型的車廂連通情況沒有查核。</strong></li>
+<li><strong>「在隧道內拉緊急煞車會讓雙方被困在一起」是分析，不是 MTA 的原話。</strong> MTA 的原話是只在繼續行駛有立即危險時使用（地鐵），通勤鐵路尤其不要在隧道或高架橋使用。</li>
+</ul>
+]]></content:encoded></item></channel></rss>
