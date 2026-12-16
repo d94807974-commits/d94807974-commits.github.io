@@ -1,7 +1,7 @@
 ---
 title: "從個人智能助手到企業級 AI Agent：基於 Hermes Agent 的企業智能體底座建設思考"
 date: 2026-12-16T15:00:00+08:00
-lastmod: 2026-12-16T15:00:00+08:00
+lastmod: 2026-12-16T15:20:00+08:00
 draft: false
 tags: ["AI Agent", "Hermes Agent", "企業架構", "安全邊界", "身分與授權", "沙盒隔離", "MCP", "資料治理", "稽核"]
 categories: ["工程實踐"]
@@ -167,7 +167,7 @@ RBAC 依角色分配權限，ABAC 依部門、業務線、環境、資料等級�
 
 ### 5.1 不要直接部署在生產業務伺服器
 
-資料庫伺服器、Kafka 叢集、資料處理伺服器、資料同步伺服器、應用伺服器與維運管理伺服器上，不建議部署具備自由命令執行能力的 Hermes Agent。較合理的方式是另建 Agent 執行環境，透過受控介面存取業務資源（建議）。
+資料庫伺服器、訊息佇列叢集、資料處理伺服器、資料同步伺服器、應用伺服器與維運管理伺服器上，不建議部署具備自由命令執行能力的 Hermes Agent。較合理的方式是另建 Agent 執行環境，透過受控介面存取業務資源（建議）。
 
 ### 5.2 隔離整棵 Agent 行程樹
 
@@ -262,7 +262,7 @@ Hermes Agent -> 搜尋請求 -> 敏感資訊偵測與去識別化 -> 是否允�
 ```text
 使用者自然語言問題 -> Hermes Agent -> SQL 產生或指標選擇 -> 資料查詢閘道
   -> 身分與資料權限驗證 -> SQL 語法與資源檢查 -> 唯讀資料庫帳號
-  -> Doris / MySQL / PostgreSQL -> 結果去識別化與數量限制 -> Hermes Agent
+  -> 資料庫 / 分析型資料庫 -> 結果去識別化與數量限制 -> Hermes Agent
 ```
 
 閘道應包含：資料庫、資料表、欄位與資料列層級的權限，敏感欄位去識別化，SQL 語法樹解析，查詢逾時與並行控制，回傳筆數限制，掃描量與運算資源限制，以及 SQL 操作稽核。
@@ -358,7 +358,7 @@ enterprise-agent-skills/
 ├── operations/
 │   ├── check_service_status/
 │   ├── analyze_application_logs/
-│   └── check_kafka_lag/
+│   └── check_consumer_lag/
 ├── reports/
 │   ├── daily_report/
 │   └── weekly_report/
@@ -591,10 +591,10 @@ Agent 進入生產環境後，需要傳統分散式系統的工程能力。建�
 | 模型閘道 | LiteLLM 或自建模型閘道 |
 | 工具協定 | MCP、REST API |
 | 任務排程 | Temporal、Celery |
-| 訊息佇列 | Kafka、RabbitMQ、Redis Streams |
-| 業務中繼資料 | PostgreSQL |
-| 快取 | Redis |
-| 向量檢索 | pgvector、Milvus、Qdrant |
+| 訊息佇列 | 訊息佇列元件（依企業既有基礎設施選擇） |
+| 業務中繼資料 | 關聯式資料庫 |
+| 快取 | 記憶體快取元件 |
+| 向量檢索 | 向量檢索元件或資料庫的向量擴充 |
 | 金鑰管理 | Vault、AWS Secrets Manager |
 | 執行沙盒 | Docker、gVisor、Kata Containers |
 | 容器管理 | Kubernetes |
@@ -610,7 +610,7 @@ Agent 進入生產環境後，需要傳統分散式系統的工程能力。建�
 
 ## 十八、落地場景：企業資料與維運智能助手
 
-以一家有資料平臺的企業為例。既有技術可以是常見的公開技術組合，例如 MySQL、PostgreSQL、Kafka、分析型資料庫、Python、行程管理工具與企業即時通訊工具。可以在既有基礎設施上建設多個專業 Agent（場景為建議設計，未實作）。
+以一家有資料平臺的企業為例。既有技術可以是常見的公開技術組合，例如關聯式資料庫、訊息佇列、分析型資料庫、Python、行程管理工具與企業即時通訊工具。可以在既有基礎設施上建設多個專業 Agent（場景為建議設計，未實作）。
 
 ### 18.1 資料分析 Agent
 
@@ -623,14 +623,14 @@ Agent 進入生產環境後，需要傳統分散式系統的工程能力。建�
 ```text
 get_source_database_status()
 get_change_capture_status()
-get_kafka_consumer_lag()
+get_message_queue_consumer_lag()
 get_warehouse_load_status()
 get_warehouse_compaction_status()
 get_table_data_freshness()
 ```
 
 ```text
-資料鏈路：來源資料庫 -> 變更擷取 -> Kafka -> 消費程式 -> 分析型資料庫 -> 報表
+資料鏈路：來源資料庫 -> 變更擷取 -> 訊息佇列 -> 消費程式 -> 分析型資料庫 -> 報表
 
 資料管線診斷 Agent ..> 逐層唯讀檢查上述每一個環節
 ```
