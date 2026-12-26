@@ -3,7 +3,7 @@ title: "安全存取資料庫：先把憑證、權限與資料邊界做對"
 date: 2026-11-28T07:35:00+08:00
 lastmod: 2026-11-28T07:35:00+08:00
 draft: false
-tags: ["資料庫", "安全", "最小權限", "TLS", "稽核", "MySQL", "Doris", "PostgreSQL", "PyMySQL", "Python"]
+tags: ["資料庫", "安全", "最小權限", "TLS", "稽核", "MySQL", "Apache Doris", "PostgreSQL", "PyMySQL", "Python"]
 categories: ["工程實踐"]
 description: "安全存取資料庫，關鍵不是換一套用戶端，而是先把憑證來源、帳號權限、傳輸加密、網路邊界、稽核和結果集邊界設計對。本文以 MySQL 協定相容的 Doris 為主要實例，附一個 Python 3 + PyMySQL 的輕量互動式用戶端，並對照 MySQL 與 PostgreSQL 的官方做法。依據官方文件整理，沒有對特定叢集做連線實測。"
 summary: "從一條把密碼寫在命令列的連線命令出發，整理安全存取資料庫的六條邊界：憑證、權限、TLS、網路、稽核、結果集，再補上輪換與離職處理，最後給出不依賴 mysql 命令列工具與 JDBC 的輕量 Python 用戶端。資料查核：2026-11-28（Asia/Singapore）。"

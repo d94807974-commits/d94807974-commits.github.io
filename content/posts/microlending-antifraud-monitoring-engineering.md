@@ -3,7 +3,7 @@ title: "小額信貸自動化風控的反詐欺監控：從環節攔截、Flink 
 date: 2026-11-13T15:13:00+08:00
 lastmod: 2026-11-13T15:13:00+08:00
 draft: false
-tags: ["風控", "反詐欺", "小額信貸", "Flink", "CEP", "PSI", "Prometheus", "Evidently", "開源授權", "模型監控"]
+tags: ["風控", "反詐欺", "小額信貸", "Apache Flink", "CEP", "PSI", "Prometheus", "Evidently", "開源授權", "模型監控"]
 categories: ["工程實踐"]
 description: "把小額信貸的反詐欺拆成兩條線：按業務環節攔截，以及持續監控規則、模型與資料是否失效。本文給出參考架構、Flink CEP 與 Flink SQL 的即時特徵範例、PSI 計算與 Prometheus 告警設定，並逐一核對各開源元件的授權。程式碼在本機實跑，法規條文逐條對照官方文本。"
 summary: "反詐欺不是裝一套元件，而是把『環節攔截』和『持續監控』兩條線做成可驗證的工程資產：事件流、特徵、決策、標籤回流。本文附實跑的 Flink CEP / SQL 範例、PSI 程式與 promtool 驗證過的告警規則，以及元件授權查核表。資料核查：2026-11-13（Asia/Singapore）。"
