@@ -11,6 +11,8 @@ ShowToc: true
 TocOpen: true
 ---
 
+> 📊 **圖解版**：[地圖與路徑，以及工程團隊裡的用法](/visual/obliquity-mit-essential-thinking-reading-notes.html)（單頁 HTML，由 answer-me-with-html 產生）
+
 > [!VIEWPOINT] 核心觀點
 > 平井孝志給你一張地圖，約翰·凱提醒你地圖永遠不完整、路是彎的。目標通常是系統的輸出，而不是能直接擰動的旋鈕，所以要先畫出系統，再迂迴地逼近。
 

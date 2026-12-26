@@ -11,6 +11,8 @@ ShowToc: true
 TocOpen: true
 ---
 
+> 📊 **圖解版**：[兩本書、激勵等於經濟價格加訊號](/visual/mixed-signals-drive-incentives-reading-notes.html)（單頁 HTML，由 answer-me-with-html 產生）
+
 > [!VIEWPOINT] 核心觀點
 > 所有激勵本質上都是訊號，問題出在訊號互相打架。設計獎金、罰款或指標時，先確認它傳遞的訊號與目標一致。
 

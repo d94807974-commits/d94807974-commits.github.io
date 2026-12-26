@@ -11,6 +11,8 @@ ShowToc: true
 TocOpen: true
 ---
 
+> 📊 **圖解版**：[學習觀、程式設計觀、架構觀與職業觀](/visual/engineering-philosophy-from-coolshell.html)（單頁 HTML，由 answer-me-with-html 產生）
+
 > [!VIEWPOINT] 核心觀點
 > 陳皓在 CoolShell 留下的學習觀、程式設計觀、架構觀與職業觀，可以收成一句話：把精力花在本質上，把控制交給系統。
 

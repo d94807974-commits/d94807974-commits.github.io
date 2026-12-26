@@ -11,6 +11,8 @@ ShowToc: true
 TocOpen: true
 ---
 
+> 📊 **圖解版**：[工程師讀書筆記方案：八步閉環與方法來源](/visual/engineer-reading-notes-system.html)（單頁 HTML，由 answer-me-with-html 產生）
+
 > [!VIEWPOINT] 核心觀點
 > 工程師讀書筆記的終點不是收藏，而是能寫進設計文件、復盤、1:1 和部落格的可檢驗主張。本文把「輸入→處理→輸出」、卡片盒的原子化連結與漸進式總結，收成一套可重複使用的流程。
 

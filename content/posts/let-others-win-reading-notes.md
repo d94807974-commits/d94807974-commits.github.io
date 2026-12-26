@@ -11,6 +11,8 @@ ShowToc: true
 TocOpen: true
 ---
 
+> 📊 **圖解版**：[書中例子與工程團隊裡該讓、該堅持的界線](/visual/let-others-win-reading-notes.html)（單頁 HTML，由 answer-me-with-html 產生）
+
 > [!VIEWPOINT] 核心觀點
 > 《讓別人贏》的中心句是「唯有真心利他，才能真正利己」。放到工程團隊裡，可以讓的是功勞與偏好之爭；正確性、安全與資料一致性的問題必須堅持。
 

@@ -11,6 +11,8 @@ ShowToc: true
 TocOpen: true
 ---
 
+> 📊 **圖解版**：[兩本書的分工、整合順序與工程日常](/visual/essentialism-effortless-integrated-notes.html)（單頁 HTML，由 answer-me-with-html 產生）
+
 > [!VIEWPOINT] 核心觀點
 > 《精要主義》回答「做什麼」，《輕鬆主義》回答「怎麼做」。先只做對的事，再把對的事做得輕鬆。
 

@@ -8,6 +8,8 @@ description: "這是本站的第一篇文章：這裡會記錄技術筆記和生
 summary: "這是本站的第一篇文章：這裡會記錄技術筆記和生活感悟。"
 ---
 
+> 📊 **圖解版**：[本站第一篇文章](/visual/hello-world.html)（單頁 HTML，由 answer-me-with-html 產生）
+
 > [!VIEWPOINT] 核心觀點
 > 這是本站的第一篇文章：這裡會記錄技術筆記和生活感悟。
 
