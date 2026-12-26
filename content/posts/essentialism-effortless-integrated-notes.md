@@ -326,7 +326,7 @@ Innopreneur 的文章引用了原書中的英文："While Nonessentialists tend 
 7. Greg McKeown, "Effortless: Make It Easier to Do What Matters Most"（作者自述 5 個要點），Next Big Idea Club，2021-06-21 <https://nextbigideaclub.com/magazine/effortless-make-easier-matters-bookbite/27845/>
 8. The Jordan Harbinger Show #534：Greg McKeown, How to Make What Matters Effortless（含文字稿），2021-07-14 <https://www.jordanharbinger.com/greg-mckeown-how-to-make-what-matters-effortless/>
 9. Greg McKeown, "The Disciplined Pursuit of Less", *Harvard Business Review*, 2012-08-08 <https://hbr.org/2012/08/the-disciplined-pursuit-of-less>
-10. The Greg McKeown Podcast #82：Greg on the Power of Inversion <https://www.thegoodpodcast.co/episodes/82-what-s-essential-greg-on-the-power-of-inversion-what-if-this-could-be-easy>
+10. The Greg McKeown Podcast #82：Greg on the Power of Inversion （原連結已失效）
 11. Mint Arrow Podcast Ep.118：Greg McKeown on Effortless（節目摘要） <https://www.mintarrow.com/podcast/episode-118-greg-mckeown-on-effortless-what-to-do-when-everything-feels-important-and-nothing-can-be-eliminated/>
 
 **繁體中文資料**

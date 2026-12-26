@@ -275,4 +275,4 @@ func Pay(ctx context.Context, s Store, requestID string, doPay func() (string, e
 - Rob Pike, [Go Concurrency Patterns: Pipelines and cancellation](https://go.dev/blog/pipelines)
 - [haoel 的 GitHub 主頁](https://github.com/haoel)、[haoel/leetcode](https://github.com/haoel/leetcode)、[Easegress](https://github.com/easegress-io/easegress)
 - [CoolShell 全站 Markdown 備份（slan-ning/coolshell-markdown）](https://github.com/slan-ning/coolshell-markdown)
-- 陳皓離世相關報道：[澎湃新聞](https://www.thepaper.cn/newsDetail_forward_23100097)、[央廣網](https://news.cnr.cn/native/gd/20230516/t20230516_526252880.shtml)（2023-05）；[維基百科：左耳朵耗子](https://zh.wikipedia.org/zh-cn/%E5%B7%A6%E8%80%B3%E6%9C%B5%E8%80%97%E5%AD%90)
+- 陳皓離世相關報道：澎湃新聞（原連結已失效）、[央廣網](https://news.cnr.cn/native/gd/20230516/t20230516_526252880.shtml)（2023-05）；[維基百科：左耳朵耗子](https://zh.wikipedia.org/zh-cn/%E5%B7%A6%E8%80%B3%E6%9C%B5%E8%80%97%E5%AD%90)
