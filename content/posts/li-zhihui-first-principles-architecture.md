@@ -59,8 +59,8 @@ TocOpen: true
 解法是把輸入和輸出抽象成 `Reader` 和 `Writer` 介面，`copy` 只依賴介面。有意思的是，用 Go 寫這個例子時，**標準庫已經替你做好了這件事**：
 
 ```go
-// copyChars 只依赖抽象：任何 io.Reader 到任何 io.Writer。
-// 键盘、文件、网络连接、内存缓冲……都不需要改这一行代码。
+// copyChars 只依賴抽象：任何 io.Reader 到任何 io.Writer。
+// 鍵盤、文件、網絡連接、內存緩衝……都不需要改這一行代碼。
 func copyChars(r io.Reader, w io.Writer) error {
 	br, bw := bufio.NewReader(r), bufio.NewWriter(w)
 	defer bw.Flush()
@@ -140,7 +140,7 @@ func copyChars(r io.Reader, w io.Writer) error {
 他給的令牌桶虛擬碼有一個很巧妙的地方：**不需要後臺執行緒往桶裡放令牌，取令牌時按時間差"補算"即可。**下面用 Go 實現這兩種演算法，並把"邊界突發"場景跑一遍：
 
 ```go
-// 固定窗口：窗口切换时计数器清零
+// 固定窗口：窗口切換時計數器清零
 func (f *FixedWindow) Allow(now time.Time) bool {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -155,7 +155,7 @@ func (f *FixedWindow) Allow(now time.Time) bool {
 	return true
 }
 
-// 令牌桶：按距离上次计算的时间差补发令牌，上限为桶容量
+// 令牌桶：按距離上次計算的時間差補發令牌，上限為桶容量
 func (b *TokenBucket) Allow(now time.Time) bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -214,15 +214,15 @@ token bucket, 10ms 內放行: 101
 type MapFunc func(line string) []KV
 type ReduceFunc func(key string, values []int) KV
 
-// "框架"掌握主流程：map -> shuffle -> reduce，用户只提供两个函数
+// "框架"掌握主流程：map -> shuffle -> reduce，用戶只提供兩個函數
 func Run(splits [][]string, m MapFunc, r ReduceFunc) []KV {
 	var mapped []KV
-	for _, split := range splits { // 真实系统中，每个分片在数据所在的节点上计算
+	for _, split := range splits { // 真實系統中，每個分片在數據所在的節點上計算
 		for _, line := range split {
 			mapped = append(mapped, m(line)...)
 		}
 	}
-	groups := map[string][]int{} // shuffle：相同 key 汇聚到一起
+	groups := map[string][]int{} // shuffle：相同 key 匯聚到一起
 	for _, kv := range mapped {
 		groups[kv.Key] = append(groups[kv.Key], kv.Value)
 	}

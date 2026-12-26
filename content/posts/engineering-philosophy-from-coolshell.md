@@ -121,7 +121,7 @@ func Backoff(base, max time.Duration) RetryOption {
 }
 func RetryIf(f func(error) bool) RetryOption { return func(p *retryPolicy) { p.retryable = f } }
 
-// Retry 只关心“怎么重试”（Control），fn 只关心“做什么”（Logic）。
+// Retry 只關心“怎麼重試”（Control），fn 只關心“做什麼”（Logic）。
 func Retry(ctx context.Context, fn func(context.Context) error, opts ...RetryOption) error {
     p := retryPolicy{maxAttempts: 3, baseDelay: 100 * time.Millisecond,
         maxDelay: 2 * time.Second, retryable: func(error) bool { return true }}
@@ -133,11 +133,11 @@ func Retry(ctx context.Context, fn func(context.Context) error, opts ...RetryOpt
         if err = fn(ctx); err == nil || !p.retryable(err) {
             return err
         }
-        d := p.baseDelay << i // 指数退避
+        d := p.baseDelay << i // 指數退避
         if d > p.maxDelay {
             d = p.maxDelay
         }
-        d = d/2 + time.Duration(rand.Int63n(int64(d/2)+1)) // 抖动，避免重试风暴
+        d = d/2 + time.Duration(rand.Int63n(int64(d/2)+1)) // 抖動，避免重試風暴
         select {
         case <-time.After(d):
         case <-ctx.Done():
@@ -167,14 +167,14 @@ func Retry(ctx context.Context, fn func(context.Context) error, opts ...RetryOpt
 - **重試必須配合冪等**。呼叫超時的時候，你不知道對方到底成功沒有，安全的重試前提是「同一個請求執行多少次，結果都一樣」。通常的做法是給每次呼叫一個全域唯一 ID，服務端據此判斷請求是否已處理過：
 
 ```go
-// 用 requestID 做幂等：重复请求直接返回第一次的结果，不会重复扣款
+// 用 requestID 做冪等：重複請求直接返回第一次的結果，不會重複扣款
 func Pay(ctx context.Context, s Store, requestID string, doPay func() (string, error)) (string, error) {
     if r, loaded, err := s.PutIfAbsent(ctx, requestID, "PROCESSING"); err != nil {
         return "", err
     } else if loaded {
         return r, nil
     }
-    return doPay() // 完成后把最终结果回写到 requestID 对应的记录
+    return doPay() // 完成後把最終結果回寫到 requestID 對應的記錄
 }
 ```
 

@@ -112,7 +112,7 @@ Log4j2 有兩種現成手段可以用：
 +    }
  ...
          newXmlConfTemplate = strSub.replace(newXmlConfTemplate);
-+        // 在 ${} 替换之后、用 String.replace（不是 replaceAll）注入，正则里的反斜杠原样保留
++        // 在 ${} 替換之後、用 String.replace（不是 replaceAll）注入，正則裡的反斜槓原樣保留
 +        newXmlConfTemplate = newXmlConfTemplate.replace(AUDIT_LOG_MESSAGE_PLACEHOLDER, auditMessagePattern());
 +        newXmlConfTemplate = newXmlConfTemplate.replace(AUDIT_LOG_FILTER_PLACEHOLDER, auditFilterElement());
  ...
@@ -134,10 +134,10 @@ Log4j2 有兩種現成手段可以用：
 <!-- 原版 / none -->
 <Pattern><!--REPLACED BY AUDIT LOG MARKER-->%d{yyyy-MM-dd HH:mm:ss,SSS} [%c{1}] %m%n</Pattern>
 
-<!-- strip（默认） -->
+<!-- strip（默認） -->
 <Pattern><!--REPLACED BY AUDIT LOG MARKER-->%d{yyyy-MM-dd HH:mm:ss,SSS} [%c{1}] %replace{%m}{[\p{IsHan}\p{InCJKSymbolsAndPunctuation}\p{InHalfwidthAndFullwidthForms}\p{InCJKCompatibilityForms}\p{InBopomofo}]+}{}%n</Pattern>
 
-<!-- drop：appender 内多一行 -->
+<!-- drop：appender 內多一行 -->
 <RegexFilter regex="(?s).*(?:[\p{IsHan}\p{InCJKSymbolsAndPunctuation}\p{InHalfwidthAndFullwidthForms}\p{InCJKCompatibilityForms}\p{InBopomofo}]+).*" useRawMsg="false" onMatch="DENY" onMismatch="NEUTRAL"/>
 ```
 
@@ -166,7 +166,7 @@ Log4j2 有兩種現成手段可以用：
 可複用的命令（以 2.1.6-rc04 為例）：
 
 ```bash
-# 0) 源码：只需要这一个文件
+# 0) 源碼：只需要這一個文件
 git clone --filter=blob:none --no-checkout https://github.com/apache/doris.git ./src
 cd ./src && git fetch --depth 1 origin tag 2.1.6-rc04
 mkdir -p ../work/orig/org/apache/doris/common
@@ -174,11 +174,11 @@ git show 2.1.6-rc04:fe/fe-core/src/main/java/org/apache/doris/common/Log4jConfig
   > ../work/orig/org/apache/doris/common/Log4jConfig.java
 cd ..
 
-# 1) 官方二进制包解压后的 fe/lib 作为 classpath（这里记为 ./work/apache-doris-2.1.6-bin-x64）
+# 1) 官方二進制包解壓後的 fe/lib 作為 classpath（這裡記為 ./work/apache-doris-2.1.6-bin-x64）
 LIB=./work/apache-doris-2.1.6-bin-x64/fe/lib
 export PATH=$JAVA_HOME/bin:$PATH     # JDK 8
 
-# 2) 自证：未改动源码 → 与官方 class 逐字节一致（注意 -g，否则调试信息不同）
+# 2) 自證：未改動源碼 → 與官方 class 逐字節一致（注意 -g，否則調試信息不同）
 javac -g -source 8 -target 8 -nowarn -cp "$LIB/*" -d ./work/cls/orig \
   ./work/orig/org/apache/doris/common/Log4jConfig.java
 mkdir -p ./work/official && (cd ./work/official && unzip -qo "../../$LIB/doris-fe.jar" 'org/apache/doris/common/Log4jConfig*')
@@ -187,11 +187,11 @@ for f in ./work/official/org/apache/doris/common/Log4jConfig*.class; do
 done
 javap -v ./work/cls/orig/org/apache/doris/common/Log4jConfig.class | grep major   # major version: 52
 
-# 3) 编译改过的源码（./work/new/... 是打过 patch 的 Log4jConfig.java）
+# 3) 編譯改過的源碼（./work/new/... 是打過 patch 的 Log4jConfig.java）
 javac -g -source 8 -target 8 -nowarn -cp "$LIB/*" -d ./work/cls/new \
   ./work/new/org/apache/doris/common/Log4jConfig.java
 
-# 4) 复制一份官方 jar，只更新 Log4jConfig.class
+# 4) 複製一份官方 jar，只更新 Log4jConfig.class
 cp "$LIB/doris-fe.jar" ./work/doris-fe.jar
 (cd ./work/cls/new && jar uf ../../doris-fe.jar org/apache/doris/common/Log4jConfig.class)
 ```
@@ -238,9 +238,9 @@ select '你好，世界！abc' as `中文别名` /* 注释：测试 */;
 
 ```bash
 grep "audit log chinese filter" ${DORIS_HOME}/fe/log/fe.out | tail -1
-ls -l ${DORIS_HOME}/fe/conf/log4j2-spring.xml          # mtime 应该是本次启动时间
+ls -l ${DORIS_HOME}/fe/conf/log4j2-spring.xml          # mtime 應該是本次啟動時間
 grep -n 'replace{%m}\|RegexFilter' ${DORIS_HOME}/fe/conf/log4j2-spring.xml
-tail -n 3 ${DORIS_HOME}/fe/log/fe.audit.log           # 以 fe.conf 里实际的审计日志目录为准
+tail -n 3 ${DORIS_HOME}/fe/log/fe.audit.log           # 以 fe.conf 裡實際的審計日誌目錄為準
 ```
 
 ## 六、交付前的防錯
@@ -274,14 +274,14 @@ print(len(da), len(db), set(da) ^ set(db), [k for k in da if k in db and da[k] !
 
 ```bash
 cd ${DORIS_HOME}/fe
-sha256sum lib/doris-fe.jar                 # 必须等于上表中对应版本的官方值
+sha256sum lib/doris-fe.jar                 # 必須等於上表中對應版本的官方值
 ./bin/stop_fe.sh
-cp -p lib/doris-fe.jar ./backup/doris-fe.jar.orig   # 备份到 lib 目录以外
+cp -p lib/doris-fe.jar ./backup/doris-fe.jar.orig   # 備份到 lib 目錄以外
 cp ./patch/doris-fe.jar lib/doris-fe.jar
-echo "audit_log_filter_chinese = strip" >> conf/fe.conf   # 可选，默认就是 strip
+echo "audit_log_filter_chinese = strip" >> conf/fe.conf   # 可選，默認就是 strip
 ./bin/start_fe.sh --daemon
 
-# 回滚
+# 回滾
 ./bin/stop_fe.sh && cp -p ./backup/doris-fe.jar.orig lib/doris-fe.jar && ./bin/start_fe.sh --daemon
 ```
 

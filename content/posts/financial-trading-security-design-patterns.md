@@ -155,7 +155,7 @@ iThome 還記錄了金管會的一段解釋：遠銀為何沒有人工稽核每�
 **方案。** 對"方法 + 路徑 + 時間戳 + 隨機數 nonce + 報文體摘要"做 HMAC 簽名。服務端做三件事：校驗時間戳在視窗內、以常量時間比較簽名、確認 nonce 在視窗內未出現過。AWS 的 SigV4 就是這一思路的成熟範例，其文件明確：請求必須在請求中時間戳的五分鐘之內到達 AWS，否則會被拒絕。
 
 ```go
-// ---------- 1. HMAC 请求签名 + 防重放 ----------
+// ---------- 1. HMAC 請求簽名 + 防重放 ----------
 
 const maxSkew = 5 * time.Minute
 
@@ -182,7 +182,7 @@ func Sign(key []byte, r *Request) string {
 type Verifier struct {
 	key   []byte
 	mu    sync.Mutex
-	seen  map[string]time.Time // nonce -> 过期时间（生产中用 Redis SETNX + TTL）
+	seen  map[string]time.Time // nonce -> 過期時間（生產中用 Redis SETNX + TTL）
 	clock func() time.Time
 }
 
@@ -203,7 +203,7 @@ func (v *Verifier) Verify(r *Request) error {
 		return err
 	}
 	got, err := hex.DecodeString(r.Signature)
-	if err != nil || !hmac.Equal(want, got) { // 常量时间比较
+	if err != nil || !hmac.Equal(want, got) { // 常量時間比較
 		return ErrSig
 	}
 	v.mu.Lock()
@@ -216,7 +216,7 @@ func (v *Verifier) Verify(r *Request) error {
 	if _, dup := v.seen[r.Nonce]; dup {
 		return ErrReplay
 	}
-	v.seen[r.Nonce] = now.Add(2 * maxSkew) // 窗口外的请求已被时间戳拦下
+	v.seen[r.Nonce] = now.Add(2 * maxSkew) // 窗口外的請求已被時間戳攔下
 	return nil
 }
 ```
@@ -234,18 +234,18 @@ func (v *Verifier) Verify(r *Request) error {
 **方案。** Stripe 的工程部落格把這個問題講得很透：網路失敗是模糊的，客戶端應該重試直到成功，而冪等鍵保證了"恰好一次"的語義；重試應使用帶隨機抖動的指數退避。其 API 文件進一步規定：服務端儲存首次請求的結果，相同冪等鍵的後續請求直接返回這個結果；如果同一個鍵攜帶了不同的參數，會返回錯誤；鍵在至少 24 小時後才會被清理。
 
 ```go
-// ---------- 2. 幂等记账（复式、只追加） ----------
+// ---------- 2. 冪等記帳（複式、只追加） ----------
 
 type Entry struct {
 	Account string
-	Amount  int64 // 最小货币单位；借为正，贷为负
+	Amount  int64 // 最小貨幣單位；借為正，貸為負
 }
 
 type Ledger struct {
 	mu      sync.Mutex
-	journal []Entry           // 只追加，从不修改
-	idem    map[string]string // 幂等键 -> 请求摘要
-	results map[string]int    // 幂等键 -> 首次记账的流水号
+	journal []Entry           // 只追加，從不修改
+	idem    map[string]string // 冪等鍵 -> 請求摘要
+	results map[string]int    // 冪等鍵 -> 首次記帳的流水號
 }
 
 var ErrUnbalanced = errors.New("entries do not sum to zero")
@@ -259,7 +259,7 @@ func digest(es []Entry) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
-// Post 返回流水起始序号；同一幂等键的重试返回同一结果，不会重复入账。
+// Post 返回流水起始序號；同一冪等鍵的重試返回同一結果，不會重複入帳。
 func (l *Ledger) Post(key string, es []Entry) (int, error) {
 	var sum int64
 	for _, e := range es {
@@ -269,7 +269,7 @@ func (l *Ledger) Post(key string, es []Entry) (int, error) {
 		return 0, ErrUnbalanced
 	}
 	d := digest(es)
-	l.mu.Lock() // 生产中：同一数据库事务 + 幂等键唯一约束
+	l.mu.Lock() // 生產中：同一數據庫事務 + 冪等鍵唯一約束
 	defer l.mu.Unlock()
 	if old, ok := l.idem[key]; ok {
 		if old != d {
@@ -283,7 +283,7 @@ func (l *Ledger) Post(key string, es []Entry) (int, error) {
 	return seq, nil
 }
 
-func (l *Ledger) Balance(acct string) int64 { // 余额由流水推导
+func (l *Ledger) Balance(acct string) int64 { // 餘額由流水推導
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	var b int64
@@ -321,10 +321,10 @@ func (l *Ledger) Balance(acct string) int64 { // 余额由流水推导
 遠銀事件給這個模式補了一個反面註腳：SWIFT 交易"均由系統自動處理完成"，沒有人工再次稽核。自動化本身沒錯，錯在**自動化路徑上沒有任何一個不依賴同一組憑證的複核點**。四眼原則不一定要靠兩個人，也可以是一個獨立的、拿不到 SWIFT 操作員憑證的規則引擎，比如對大額、新收款行、非營業時間的報文二次核對。
 
 ```go
-// ---------- 4. Maker-Checker：审批绑定内容摘要 ----------
+// ---------- 4. Maker-Checker：審批綁定內容摘要 ----------
 
 type Pending struct {
-	ID, Maker, Hash string // Hash = sha256(规范化后的指令全文)
+	ID, Maker, Hash string // Hash = sha256(規範化後的指令全文)
 	Approved        bool
 }
 
@@ -382,14 +382,14 @@ func Approve(p *Pending, checker, hashShownToChecker string) error {
 **方案。** SEC Rule 15c3-5 要求有市場準入的券商具備系統化的風險管理控制，合理設計以**防止錯誤訂單的進入**，以及防止超過預設信用和資本閾值的訂單——這些閾值要**按每個客戶和券商自身彙總**計算。關鍵詞是"事前"和"彙總"。Knight 的處罰令指出，其 9.5% 的價格區間控制不覆蓋開盤前的訂單；出問題的帳戶也沒有與公司層面的資本閾值掛鉤；而它的監控工具只在成交後顯示頭寸，完全依賴人工盯盤，也不顯示限額。
 
 ```go
-// ---------- 3. 事前风控 + 熔断开关 ----------
+// ---------- 3. 事前風控 + 熔斷開關 ----------
 
 type RiskGate struct {
 	killed       atomic.Bool
 	mu           sync.Mutex
-	maxOrder     int64 // 单笔名义金额上限
-	maxExposure  int64 // 全公司总敞口上限（含未成交挂单）
-	exposure     int64 // 已成交持仓 + 在途订单
+	maxOrder     int64 // 單筆名義金額上限
+	maxExposure  int64 // 全公司總敞口上限（含未成交掛單）
+	exposure     int64 // 已成交持倉 + 在途訂單
 	maxPerSecond int
 	window       time.Time
 	count        int
@@ -415,11 +415,11 @@ func (g *RiskGate) Check(notional int64, now time.Time) error {
 		return errors.New("order rate limit")
 	}
 	if g.exposure+notional > g.maxExposure {
-		g.killed.Store(true) // 触及总阈值：自动熔断，而不是等人盯屏
+		g.killed.Store(true) // 觸及總閾值：自動熔斷，而不是等人盯屏
 		return ErrKilled
 	}
 	g.count++
-	g.exposure += notional // 订单发出即计入敞口，不等成交回报
+	g.exposure += notional // 訂單發出即計入敞口，不等成交回報
 	return nil
 }
 ```
