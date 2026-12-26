@@ -4,6 +4,7 @@ date: 2026-11-05T13:52:00+08:00
 lastmod: 2026-11-05T14:45:00+08:00
 draft: false
 tags: ["CDC", "資料同步", "SeaTunnel", "Flink CDC", "InLong", "Doris", "ClickHouse", "Kafka", "DBSyncer", "開源選型", "資料整合"]
+categories: ["工程實踐"]
 description: "按「Web 可配 + MySQL/SQL Server 源 + Kafka/Doris/ClickHouse 目標 + 全量+增量 + star>1k + 開源」條件核實候選；對比 SeaTunnel(+Web)、InLong、Flink CDC(+Dinky/StreamPark)、TIS，並特別原始碼走讀 DBSyncer 2.1.6（star 954，功能匹配但未過 1k 門檻）及衍生倉 Zhh9126/DBSYNC。資料核實：2026-11-05（Asia/Singapore）。"
 summary: "按「Web 可配 + MySQL/SQL Server 源 + Kafka/Doris/ClickHouse 目標 + 全量+增量 + star>1k + 開源」條件核實候選；對比 SeaTunnel(+Web)、InLong、Flink CDC(+Dinky/StreamPark)、TIS，並特別原始碼走讀 DBSyncer 2.1.6（star 954，功能匹配但未過 1k 門檻）及衍生倉 Zhh9126/DBSYNC。資料核實：2026-11-05（Asia/Singapore）。"
 ShowToc: true
