@@ -300,13 +300,13 @@ TocOpen: true
 
 6. 黃冠華：〈前一天偷竊被抓的同事，今天來擁抱我…黃冠華：管理＝邏輯＋常識〉，商周專欄，2022-05-25 <https://www.businessweekly.com.tw/management/blog/3009832>
 7. 黃冠華：〈疫情期間，美甲店的獲客關鍵》最有溫度的問候：您會不會對酒精過敏？〉，商周專欄，2022-05-31 <https://www.businessweekly.com.tw/management/blog/3009878>
-8. 黃冠華：〈讓別人贏！〉，商業週刊第 1801 期 <https://www.businessweekly.com.tw/archive/article?strid=7005893>
-9. 黃冠華：〈All the other shits〉，商業週刊第 1813 期，2022-08-11 <https://www.businessweekly.com.tw/archive/article?strid=7006378>
+8. 黃冠華：〈讓別人贏！〉，商業週刊第 1801 期 <https://www.businessweekly.com.tw/Archive/Article?StrId=7005893>
+9. 黃冠華：〈All the other shits〉，商業週刊第 1813 期，2022-08-11 <https://www.businessweekly.com.tw/Archive/Article?StrId=7006378>
 
 **媒體報道與訪談**
 
 10. 郭奕伶專欄：〈讓別人贏，不代表自己輸〉 <https://www.businessweekly.com.tw/business/blog/3009848>
-11. 商業週刊第 1803 期：〈最快樂二代企業家黃冠華：讓別人贏，不代表讓自己輸〉 <https://www.businessweekly.com.tw/archive/article?strid=7006007>
+11. 商業週刊第 1803 期：〈最快樂二代企業家黃冠華：讓別人贏，不代表讓自己輸〉 <https://www.businessweekly.com.tw/Archive/Article?StrId=7006007>
 12. 商業週刊線上課程：〈讓別人贏！百億跨國企業家的利他領導學〉 <https://campaign.businessweekly.com.tw/bw/309>
 13. 經理人：〈從 30 億成長到 300 億！連 17 年營收成長，紡織大廠旭榮的兩大成功關鍵〉，2019-11-13 <https://www.managertoday.com.tw/articles/view/58698>
 14. 理財週刊（經濟日報轉載）：〈20多歲擺攤遇流氓，讓他領略跨國生意之道！紡織業隱形冠軍 旭榮「讓別人贏」營收成長10倍〉，2025-04-05 <https://money.udn.com/money/story/5612/8647716>
