@@ -8,6 +8,7 @@ categories: ["工程實踐"]
 description: "把多個 MySQL 的每一行變更（INSERT/UPDATE/DELETE）即時推到 Kafka：為什麼用 binlog CDC、為什麼選零程式碼的 Debezium、Kafka Connect 分散式部署的完整步驟（MySQL 參數、最小權限、內部 topic、外掛、密碼不落明文、systemd、多源 connector、表到 topic 路由），以及上線後真正會遇到的工程問題：重複與冪等、順序與分區、快照壓力、binlog 過期、新增表、schema history、型別精度與時區、server_id 衝突、主從切換。"
 summary: "多個 MySQL → Kafka 行級 CDC 的落地筆記：場景與選型、Kafka Connect + Debezium 的部署流程（含多源、表級路由、密碼檔案化），以及至少一次投遞、保序、快照、binlog 保留、新增表、型別精度、主從切換等工程問題的現象、原因與做法。"
 ShowToc: true
+TocOpen: true
 ---
 
 > 📊 **圖解版**：[架構圖、事件流、部署形態對比與工程問題清單](/visual/debezium-mysql-multi-source-kafka.html)（單頁 HTML，由 answer-me-with-html 產生）

@@ -4,8 +4,10 @@ date: 2026-11-04T14:36:21+08:00
 lastmod: 2026-11-05T13:25:00+08:00
 draft: false
 tags: ["安全架構", "金融科技", "設計模式", "支付", "交易系統", "Go"]
+description: "從孟加拉國央行、Knight Capital、Capital One，以及臺灣第一銀行 ATM 盜領與遠東商銀 SWIFT 遭駭五起事故出發，提出資金動作的六個不變數，並整理 SCA、所見即所簽、簽名防重放、冪等記帳、複式帳本、Maker-Checker、HSM/信封加密、事前風控與熔斷等 13 個安全設計模式，並對照臺灣金管會、銀行公會、證交所與香港金管局、證監會的繁體中文監管檔案，附可編譯 Go 範例與落地清單。"
 summary: "從孟加拉國央行、Knight Capital、Capital One，以及臺灣第一銀行 ATM 盜領與遠東商銀 SWIFT 遭駭五起事故出發，提出資金動作的六個不變數，並整理 SCA、所見即所簽、簽名防重放、冪等記帳、複式帳本、Maker-Checker、HSM/信封加密、事前風控與熔斷等 13 個安全設計模式，並對照臺灣金管會、銀行公會、證交所與香港金管局、證監會的繁體中文監管檔案，附可編譯 Go 範例與落地清單。"
 ShowToc: true
+TocOpen: true
 ---
 
 > 📊 **圖解版**：[六個不變量、轉帳路徑、冪等記帳與 STRIDE 對照](/visual/financial-trading-security-design-patterns.html)（單頁 HTML，由 answer-me-with-html 產生）

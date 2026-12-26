@@ -8,6 +8,7 @@ categories: ["工程實踐"]
 description: "私有化 Apache Doris 的 fe.audit.log 需要去掉中文，但 conf/log4j2-spring.xml 是 FE 啟動時程式碼生成的，手改會被覆蓋。本文記錄和 AI 協作的完整過程：定位 Log4jConfig、只改一個類、用官方二進位制包做 classpath 單類編譯、逐位元組自證一致、jar uf 替換，並給出 2.1.6-rc04 與 2.1.2-rc04 兩個版本的測試結果、免換 jar 方案及其侷限。"
 summary: "私有化 Doris 的 fe.audit.log 要去中文，可日誌配置是 FE 每次啟動程式碼生成的。記錄如何與 AI 協作：讀原始碼定位 Log4jConfig、最小改動加 %replace / RegexFilter、只編譯一個類並逐位元組自證、jar uf 替換，兩個版本（2.1.6-rc04、2.1.2-rc04）實測四種模式。"
 ShowToc: true
+TocOpen: true
 ---
 
 > 📊 **圖解版**：[設定生成流程、補丁驗證順序與三種模式](/visual/doris-audit-log-strip-chinese-with-ai.html)（單頁 HTML，由 answer-me-with-html 產生）

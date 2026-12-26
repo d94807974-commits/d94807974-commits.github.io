@@ -8,6 +8,7 @@ categories: ["工程實踐"]
 description: "把 Python 報表、監控和補數指令碼從 crontab 遷到任務平臺時，如何比較 Dagu、Windmill 和 Kestra：先分清 AI 建立任務與任務執行呼叫 AI，再定義執行契約、業務時間視窗、冪等重試、重疊策略，最後按現有資產選型。依據官方文件整理，不含部署實測或效能排名。"
 summary: "AI 能幫你生成任務設定，但任務能否可靠重跑，取決於執行契約、固定的時間視窗、冪等寫入和併發策略。本文依官方文件比較 Dagu、Windmill、Kestra 三條路徑，並給出遷移步驟、AI 請求模板和試點驗收清單。資料核查：2026-11-12（Asia/Singapore）。"
 ShowToc: true
+TocOpen: true
 ---
 
 > 📊 **圖解版**：[三個平臺的定位、執行契約與遷移步驟](/visual/python-scheduler-dagu-windmill-kestra-selection.html)（單頁 HTML，由 answer-me-with-html 產生）
