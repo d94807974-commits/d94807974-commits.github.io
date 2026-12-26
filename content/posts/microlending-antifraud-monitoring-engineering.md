@@ -81,7 +81,7 @@ TocOpen: true
 
 資料流按四步走：
 
-1. **事件進入**：App 與決策服務把註冊、登入、改卡、提現等事件寫進 `risk.events`，欄位用 `user_id`、`device_id`、`event_type`、`event_time`，不放明文證件號與手機號。
+1. **事件進入**：App 與決策服務把註冊、登入、改卡、提現等事件寫進 `risk.events`，欄位用 `account_id`、`device_id`、`event_type`、`event_time`，不放明文證件號與手機號。
 2. **即時特徵**：Flink 以事件時間算視窗特徵與序列命中，結果寫到另一個 Kafka 主題，再由消費端寫入線上特徵庫。
 3. **決策與留痕**：決策服務讀取特徵，串行執行規則、模型和圖譜查詢，輸出通過、拒絕或轉人工，並把分數、命中規則和特徵快照落庫。
 4. **標籤回流**：貸後與催收結果回流成標籤，區分詐欺與信用違約，供規則復盤和模型訓練使用。
@@ -166,7 +166,7 @@ SELECT * FROM risk_events MATCH_RECOGNIZE (
 
 ```sql
 CREATE TABLE risk_events (
-  user_id STRING, device_id STRING, event_type STRING, event_time TIMESTAMP_LTZ(3),
+  account_id STRING, device_id STRING, event_type STRING, event_time TIMESTAMP_LTZ(3),
   WATERMARK FOR event_time AS event_time - INTERVAL '5' SECOND
 ) WITH (
   'connector' = 'kafka', 'topic' = 'risk.events',
