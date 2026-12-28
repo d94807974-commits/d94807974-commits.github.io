@@ -31,10 +31,14 @@
 
 ## 五、圖解版
 
-1. 每篇技術文章附一頁**圖解版**：用 [answer-me-with-html](https://github.com/QingYunA/answer-me-with-html) 從簡短 Markdown 草稿產生單頁 HTML。
+1. 每篇文章附一頁**完整圖解版**：用 [answer-me-with-html](https://github.com/QingYunA/answer-me-with-html) 從 Markdown 草稿產生單頁 HTML。圖解版不是簡短摘要。
 2. 圖解版放在 `static/visual/<slug>.html`，文章開頭放一行連結。
-3. 圖解版至少包含：結論（callout）、架構（flow）、流程（sequence）、對比（table）、警示（callout）中合適的幾項。
-4. 圖解版同樣使用繁體中文並去識別化；產生時關閉版本檢查（`AM_NO_UPDATE_CHECK=1`），頁面不得有外部指令碼或統計。
+3. **完整覆蓋**：原文的每個 H2 章節，在圖解版中都要有對應的章節或面板。關鍵 H3 的案例、失效邊界、清單與表格逐項保留。表格保留原文的全部欄與列。
+4. 長文使用 `template: doc`（單欄加目錄，沒有面板數上限）。不要為了配合 3 到 8 個面板而刪減章節。
+5. 程式碼區塊與範本：完整放入圖解版；若不放入，必須註明「見原文第 X 節」，並連結回原文對應小節。確實省略的部分，用一個 callout 列出省略了哪些內容。
+6. 圖解版至少包含：結論（callout）、架構（flow）、流程（sequence）、對比（table）、警示（callout）中合適的幾項。
+7. **flow 語法**：節點文字含 `:` 或 `：` 時，必須用方括號包住，例如 `[節點名稱：說明] -> [下一節點：說明]`。否則冒號後面的內容會被當成連線標籤，後續節點會被靜默截斷，而且 `am render` 不會警告。
+8. 圖解版同樣使用繁體中文並去識別化；產生時關閉版本檢查（`AM_NO_UPDATE_CHECK=1`），頁面不得有外部指令碼或統計。
 
 ## 六、句子與用詞（參考 STE）
 
@@ -56,6 +60,9 @@
 - [ ] 去識別化：grep 檢查 IP、主機名、電子郵件、真實路徑與帳號。
 - [ ] 建置：`hugo --minify` 無錯誤，文章出現在輸出中（注意 date 不可晚於現在）。
 - [ ] 圖解版：`am render` 無 STE 與程式碼警告，頁面無外部請求。
+- [ ] 圖解版覆蓋：逐節核對原文每個 H2 與關鍵 H3 都出現在圖解版中，表格欄列完整，程式碼與範本已放入或已連結回原文。
+- [ ] 圖解版流程圖：核對每個 `flow` 實際渲染的節點數與草稿中的節點數一致，沒有被冒號截斷。
+- [ ] 圖解版文字：同樣用 OpenCC 比對，無簡體字。
 - [ ] 核心觀點：正文開頭有 `> [!VIEWPOINT] 核心觀點` 區塊，一兩句話，與正文一致。
 - [ ] AI 友善輸出：建置後 `public/posts/<slug>/index.md` 存在且含 front matter；`public/llms.txt` 列出新文章、`public/llms-full.txt` 含其全文、`public/feed.json` 可被 JSON 解析。這些檔案由 Hugo 範本自動產生，不手寫。
 - [ ] 連結：部署後文章、圖解版、`index.md`、`llms.txt`、`llms-full.txt`、`feed.json` 與參考連結回應 200。
