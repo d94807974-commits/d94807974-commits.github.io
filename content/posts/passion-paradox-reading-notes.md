@@ -1,6 +1,7 @@
 ---
 title: "《一流的人如何駕馭自我》讀書筆記：熱情的背面不是冷漠，而是把自我認同綁死在單一執念上"
 date: 2027-01-01T02:26:00+08:00
+lastmod: 2027-01-01T07:15:00+08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["讀書筆記", "一流的人如何駕馭自我", "The Passion Paradox", "Brad Stulberg", "熱情", "職業倦怠"]
@@ -73,7 +74,22 @@ Vallerand 將熱情定義為對某項「你喜歡、覺得重要、並持續投�
 2. **生存壓力優先於熱情探索**：當事人如果連基本財務安全墊都沒有，高談「從內在動機慢慢培養和諧熱情」會顯得不切實際；先靠可交換的技能站穩生存底線，往往才是換取自主選擇權的前提。
 3. **執念熱情的短期爆發力確實存在**：不可否認，歷史上不少極端成就伴隨著高度執念；本書並不是說執念熱情「產不出成果」，而是提醒你必須看清它附帶的**長期心理與關係代價**，不要在不知情的情況下簽下賣身契。
 
-## 七、留給讀者的幾個問題
+## 七、十年統合分析檢視、工程算例與四週驗證實驗
+
+### 7.1 雙元熱情模型的十年統合分析（Curran et al., 2015）
+Vallerand (2003) 提出雙元熱情模型十餘年後，Curran, Hill, Appleton, Vallerand & Standage (2015) 在 *Motivation and Emotion* 發表了一項涵蓋 **94 篇研究、27 個結果變數**的統合分析（已核對 Springer 官方頁面），檢驗年齡、性別、領域與文化是否調節熱情與心理結果的關係。這項大型回顧一方面確認了和諧熱情與正向適應、執念熱情與負向情緒／僵化堅持的穩定分化，另一方面也提醒我們：**現實中的個體往往同時混雜一定程度的和諧與執念成分**，而非純粹非黑即白；且不同職業領域與文化脈絡下（例如高競爭的科技業與學術界），外部激勵很容易把原本的和諧熱情緩慢推向執念區間。
+
+### 7.2 工程實戰算例：一位「熱愛技術」架構師的去耦合調整（示意場景與假設數字）
+假設某資深後端工程師原本每週投入 **65 小時**在主業＋深夜研究新框架，週末若不寫程式碼就焦慮（執念熱情訊號），一次專案被高層取消後陷入兩週嚴重低潮（以下為**假設示範**）：
+- **去耦合動作**：把每週深度技術投入設上限為 **45 小時**（保留週一到週四的階段性專注），強制在週六安排 3 小時完全與科技無關的固定活動（例如長跑或木工），並在下一次架構評審前刻意寫下「如果這個提案被否決，我依然學到了什麼、它不否定我的哪三項既有能力」。
+- **觀察重點**：不是靠「降低專業標準」換鬆弛，而是切斷「單一專案成敗 ＝ 我這個人有無價值」的緊耦合。
+
+### 7.3 給讀者的 4 週自我驗證實驗（含通過／失敗判據）
+- **動作**：連續 4 週，每週末固定執行一次 **24 小時完全離線停機**（不看工作群組、不寫工作程式碼、不刷技術焦慮動態），並每週日晚上對「停機期間的焦慮感（1–10 分）」與「週一上午的專注度（1–10 分）」打分。
+- **通過判據**：到第 4 週時，停機期間的罪惡感／落後焦慮顯著下降（例如從 7 分降到 3 分以下），且週一的真實產出品質持平甚至更高——代表你正在把控制權從活動奪回自己手裡。
+- **失敗判據**：連續 4 週都無法完成任何一次 24 小時離線，或一離線就陷入強烈恐慌——這是一個明確警訊，說明你的熱情已高度執念化，或所處團隊存在不健康的全天候待命文化，需要結構性介入。
+
+## 八、留給讀者的幾個問題
 
 1. 你現在投入最多時間的工作或專案，如果老實拆解動機，有幾成是出於「這件事本身讓我著迷」（和諧熱情），又有幾成是出於「停下來我會焦慮、會落後、會失去認同」（執念熱情）？
 2. 如果明天你現在最引以為傲的頭銜或專案突然消失，你還有哪兩三個與它無關的支點，能撐住你對自己的基本尊重？
@@ -84,3 +100,4 @@ Vallerand 將熱情定義為對某項「你喜歡、覺得重要、並持續投�
 - Penguin Random House, *The Passion Paradox: A Guide to Going All In, Finding Success, and Discovering the Benefits of an Unbalanced Life* (Brad Stulberg & Steve Magness, Rodale Books, Mar 19, 2019, ISBN 9781635653434) 官方介紹：https://www.penguinrandomhouse.com/books/592250/the-passion-paradox-by-brad-stulberg-and-steve-magness/
 - Robert J. Vallerand, Céline Blanchard, Geneviève A. Mageau, Richard Koestner, Catherine Ratelle, Maude Léonard, Marylène Gagné, & Josée Marsolais, "Les passions de l'âme: on obsessive and harmonious passion", *Journal of Personality and Social Psychology*, 2003; 85(4):756–767（PubMed 摘要）：https://pubmed.ncbi.nlm.nih.gov/14561128/
 - 繁體中文版公開書評核對（《一流的人如何駕馭自我》，天下雜誌出版）：https://evolvingvillage.com/passion-paradox/
+- Thomas Curran, Andrew P. Hill, Paul R. Appleton, Robert J. Vallerand, & Martyn Standage, "The psychology of passion: A meta-analytical review of a decade of research on intrapersonal outcomes", *Motivation and Emotion*, 2015; 39:631–655（Springer 官方頁面，94 篇研究統合分析）：https://link.springer.com/article/10.1007/s11031-015-9503-0

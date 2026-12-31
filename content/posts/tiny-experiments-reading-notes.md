@@ -1,6 +1,7 @@
 ---
 title: "《微小實驗》讀書筆記：當目標從「一定要達成的終點」變成「10 天可驗證的假設」"
 date: 2027-01-01T02:24:00+08:00
+lastmod: 2027-01-01T07:15:00+08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["讀書筆記", "微小實驗", "Anne-Laure Le Cunff", "實驗思維", "個人成長", "決策"]
@@ -88,7 +89,18 @@ Penguin Random House 的官方簡介點出全書的出發點：
 3. **生存與合規底線**：有些事不是用來探索喜不喜歡的（例如資安合規、醫療遵囑、財務安全墊），必須用硬性規範與清單守住，而不是用好奇心去測邊界。
 4. **過度紀錄本身成為新形式拖延**：如果花兩小時整理精美的 Notion 實驗看板與 Plus-Minus-Next 模板，卻只花十分鐘做真正的行動，那就只是把「目標焦慮」換成了「實驗方法論焦慮」。
 
-## 六、留給讀者的幾個問題
+## 六、習慣形成實證反證與三週 PACT 驗證實驗
+
+### 6.1 時間窗口的實證修正：10 天夠不夠「養成習慣」？
+許多讀者看到《微小實驗》裡的短期 PACT（例如 10 天或 14 天），容易誤以為「做完 10 天就能養成新習慣」。這裡必須核對行為科學的實證基準：Lally et al. (2010) 在 *European Journal of Social Psychology* 追蹤 96 名受試者在真實生活中的習慣養成曲線，發現一個新行為達到自動化高原（asymptote of automaticity）所需時間的**中位數是 66 天**，且個體與行為複雜度差異極大（範圍從 **18 天到 254 天**）。換句話說，**10–14 天的微小實驗，科學上能驗證的是「這個方向值不值得繼續投入（探索資訊）」與「執行阻力在哪裡」，遠不足以完成自動化習慣的固化**——驗證通過後，仍須切換為至少 2–3 個月的持續累積（利用階段）。
+
+### 6.2 給讀者的 2–3 週自我驗證實驗（含通過／失敗判據）
+挑一個你已經拖延超過兩個月、卻一直覺得「應該做」的個人或技術方向：
+- **動作**：寫下一句標準 PACT（「接下來 14 天，我每天固定在 [時段] 執行 [100% 可控的最小動作 30 分鐘]」），每晚只記錄 Yes/No 與 3 行 Plus / Minus / Next，不看外部點閱、不問最終成敗。
+- **通過判據**：14 天內完成率 ≥ **70%（至少 10 天）**，且在第 14 天能寫出至少 3 條「只有親手做過才知道的一手觀察」，據此理性決定繼續（升級為 60 天深耕）、轉向或果斷放棄。
+- **失敗判據**：14 天完成率低於 40%，或你花在設計紀錄工具的時間超過實際執行時間——這通常代表你的 PACT 切得太大、觸發時段沒固定，或是你其實並不在意這件事（只是受「討好／史詩腳本」驅動）。
+
+## 七、留給讀者的幾個問題
 
 1. 你目前卡住最久、一直想做卻還沒開始的那件事，是因為它真的很難，還是因為你心裡默默綁了「史詩腳本」，覺得一開始就得做得夠大夠完美？
 2. 如果把你現在最焦慮的一個年度目標，改寫成一個「未來 14 天、只看行動不看結果」的 PACT，那句話會怎麼寫？
@@ -102,3 +114,4 @@ Penguin Random House 的官方簡介點出全書的出發點：
 - Anne-Laure Le Cunff, "SMART goals are not so smart: make a PACT instead", Ness Labs：https://nesslabs.com/smart-goals-pact
 - Anne-Laure Le Cunff, "How to overwrite your cognitive scripts", Ness Labs：https://nesslabs.com/cognitive-scripts
 - Anne-Laure Le Cunff, "Plus Minus Next journaling", Ness Labs：https://nesslabs.com/plus-minus-next
+- Phillippa Lally, Cornelia H. M. van Jaarsveld, Henry W. W. Potts, & Jane Wardle, "How are habits formed: Modelling habit formation in the real world", *European Journal of Social Psychology*, 2010; 40(6):998–1009（Wiley DOI）：https://doi.org/10.1002/ejsp.674

@@ -1,6 +1,7 @@
 ---
 title: "《巨人的方法》讀書筆記：讀一百位成功者的建議前，先算清楚「倖存者偏差」的折扣"
 date: 2027-01-01T02:32:00+08:00
+lastmod: 2027-01-01T07:15:00+08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["讀書筆記", "巨人的方法", "Tribe of Mentors", "Tim Ferriss", "倖存者偏差", "刻意練習"]
@@ -71,7 +72,19 @@ K. Anders Ericsson、Ralf Krampe 與 Clemens Tesch-Römer 在 1993 年《心理�
 1. **碎片化與淺層化**：百餘位受訪者每人只有短短幾頁，註定只能提供「啟發火花」與「書單／名詞索引」，不可能像單一主題專著那樣把任何一個機制講透。
 2. **高度偏向歐美菁英與創投／媒體圈樣本**：受訪者大多是英語世界的知名創業者、作家、運動員、藝人與投資人，對普通體制內工作者、非英語文化圈或資源受限環境的適配度，需要讀者主動做情境轉換。
 
-## 六、留給讀者的幾個問題
+## 六、刻意練習的統合分析反證與三週驗證實驗
+
+### 6.1 連「刻意練習」本身都有極大邊界（Macnamara et al., 2014）
+前面引用了 Ericsson et al. (1993) 提醒讀者不要把名人的表層作息誤當成核心因果；但為了讓證據鏈完整，我們還必須補上對 Ericsson 理論本身的重大反證。Macnamara, Hambrick & Oswald (2014) 在 *Psychological Science* 發表了一項涵蓋五大領域的統合分析（已核對 PubMed 摘要），檢驗刻意練習究竟能解釋多少個人表現差異。結果令人震驚：刻意練習在**棋類／遊戲**可解釋 **26%** 變異、**音樂 21%**、**運動 18%**，但在**教育領域僅佔 4%**，而在**真實職場專業領域（Professions）竟然不到 1%！**
+
+這個數字的啟發極深：在規則固定、回饋即時的封閉領域（如鋼琴、西洋棋、百米短跑），結構化刻意練習占比很高；但在規則不斷變動、充滿運氣、時機、人脈與環境紅利的開放職場世界（恰恰是《巨人的方法》多數受訪者所處的商業與創作領域），**「可複製的個人練習法」能解釋的成功變異極其有限**。這更進一步印證：讀這類訪談集時，絕不能把成功者的建議當成「照做必成」的決定論配方，只能當作**擴充選項庫的靈感來源**。
+
+### 6.2 給讀者的 3 週自我驗證實驗（含通過／失敗判據）
+- **動作**：從《巨人的方法》或任何你最近讀過的專家訪談中，挑出 **1 條**讓你最心動的具體建議，先用本文第四節的四步過濾表寫出它的「前提約束」與「底層機制」，再轉成一個 21 天的可逆小實驗（搭配 Plus / Minus / Next 紀錄）。
+- **通過判據**：21 天後，你能用自己記錄的客觀數據判斷這條建議在**你的約束條件下**究竟有效還是無效（無論留下或淘汰，只要是基於一手證據做的決定，實驗就通過）。
+- **失敗判據**：你一口氣抄了 5 位名人的晨間儀式想同時照做，結果第 4 天就全部中斷並怪自己沒毅力——這正是跳過前提約束直接盲抄的典型失敗。
+
+## 七、留給讀者的幾個問題
 
 1. 你過去曾經模仿過某位名人或大廠的某個「成功習慣」或「架構做法」，結果完全水土不服嗎？回頭看，當時漏掉了哪個關鍵的前提約束？
 2. 如果把《巨人的方法》裡的 11 個問題拿來問你自己——例如「當你感到不堪負荷或失焦時，你最有效的第一步是什麼？」——你現在寫得出來嗎？
@@ -83,3 +96,4 @@ K. Anders Ericsson、Ralf Krampe 與 Clemens Tesch-Römer 在 1993 年《心理�
 - 豆瓣圖書：《巨人的方法》（Tim Ferriss, *Tribe of Mentors*，中信出版社，ISBN 9787521734775）：https://book.douban.com/subject/35651857/
 - Jerker Denrell, "Vicarious Learning, Undersampling of Failure, and the Myths of Management", *Management Science*, 2003; 49(3):227–243（JSTOR）：https://www.jstor.org/stable/4135134
 - K. Anders Ericsson, Ralf Th. Krampe, & Clemens Tesch-Römer, "The Role of Deliberate Practice in the Acquisition of Expert Performance", *Psychological Review*, 1993; 100(3):363–406（Ovid / APA 論文頁面）：https://www.ovid.com/journals/plrev/fulltext/00006832-199307000-00003~the-role-of-deliberate-practice-in-the-acquisition-of-expert
+- Brooke N. Macnamara, David Z. Hambrick, & Frederick L. Oswald, "Deliberate practice and performance in music, games, sports, education, and professions: a meta-analysis", *Psychological Science*, 2014; 25(8):1608–1618（PubMed 摘要，職業領域 <1%）：https://pubmed.ncbi.nlm.nih.gov/24986855/
