@@ -14,6 +14,7 @@
 2. 每個工程問題按「**現象 / 原因 / 做法**」三段寫。
 3. **結論先行，開頭點明核心觀點**：每篇正文最開頭（有圖解版時放在圖解版連結之後）放一個「核心觀點」區塊，用一兩句話點明本文立場或結論；寫法固定為 `> [!VIEWPOINT] 核心觀點`，下一行接 `> 觀點句`。只提煉正文已有的內容，不新增事實。正文負責提供證據。
 4. 先寫取捨與邊界，再寫優點；不寫沒有邊界的推薦。
+5. **共同作者**：每篇文章（含小說與讀書筆記）的 front matter 都寫 `author: ["Donald", "Grok Bot"]`，把 Donald 與 Grok Bot 列為共同作者。PaperMod 會在文章頁的作者欄與 `<meta name="author">` 中顯示為「Donald, Grok Bot」。
 
 ## 三、事實與來源
 
@@ -64,6 +65,7 @@
 - [ ] 圖解版流程圖：核對每個 `flow` 實際渲染的節點數與草稿中的節點數一致，沒有被冒號截斷。
 - [ ] 圖解版文字：同樣用 OpenCC 比對，無簡體字。
 - [ ] 核心觀點：正文開頭有 `> [!VIEWPOINT] 核心觀點` 區塊，一兩句話，與正文一致。
+- [ ] 共同作者：front matter 含 `author: ["Donald", "Grok Bot"]`，建置後文章頁的作者 meta 顯示「Donald, Grok Bot」。
 - [ ] AI 友善輸出：建置後 `public/posts/<slug>/index.md` 存在且含 front matter；`public/llms.txt` 列出新文章、`public/llms-full.txt` 含其全文、`public/feed.json` 可被 JSON 解析。這些檔案由 Hugo 範本自動產生，不手寫。
 - [ ] 連結：部署後文章、圖解版、`index.md`、`llms.txt`、`llms-full.txt`、`feed.json` 與參考連結回應 200。
 - [ ] 提交：一般 commit 推送 main，不用 force push。

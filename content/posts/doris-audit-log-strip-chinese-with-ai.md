@@ -1,8 +1,9 @@
 ---
 title: "用 AI 給私有化 Doris 打補丁：重新編譯 FE 讓審計日誌去中文（2.1.6 / 2.1.2 實戰）"
 date: 2026-11-05T23:45:00+08:00
-lastmod: 2026-11-05T23:45:00+08:00
+lastmod: 2026-12-31T19:32:48+08:00
 draft: false
+author: ["Donald", "Grok Bot"]
 tags: ["Apache Doris", "審計日誌", "Log4j2", "FE", "私有化部署", "AI 協作", "Java", "維運"]
 categories: ["工程實踐"]
 description: "私有化 Apache Doris 的 fe.audit.log 需要去掉中文，但 conf/log4j2-spring.xml 是 FE 啟動時程式碼生成的，手改會被覆蓋。本文記錄和 AI 協作的完整過程：定位 Log4jConfig、只改一個類、用官方二進位制包做 classpath 單類編譯、逐位元組自證一致、jar uf 替換，並給出 2.1.6-rc04 與 2.1.2-rc04 兩個版本的測試結果、免換 jar 方案及其侷限。"

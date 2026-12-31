@@ -1,8 +1,9 @@
 ---
 title: "從 crontab 到 AI 驅動的任務平臺：Python 定時任務的開源選型與工程實踐（Dagu / Windmill / Kestra）"
 date: 2026-11-12T11:58:00+08:00
-lastmod: 2026-11-12T11:58:00+08:00
+lastmod: 2026-12-31T19:32:48+08:00
 draft: false
+author: ["Donald", "Grok Bot"]
 tags: ["定時任務", "任務排程", "工作流編排", "Dagu", "Windmill", "Kestra", "Python", "冪等", "MCP", "開源選型"]
 categories: ["工程實踐"]
 description: "把 Python 報表、監控和補數指令碼從 crontab 遷到任務平臺時，如何比較 Dagu、Windmill 和 Kestra：先分清 AI 建立任務與任務執行呼叫 AI，再定義執行契約、業務時間視窗、冪等重試、重疊策略，最後按現有資產選型。依據官方文件整理，不含部署實測或效能排名。"

@@ -1,8 +1,9 @@
 ---
 title: "AI 時代，如何充分利用 AI 提升個人能力與自身價值：看優秀使用者怎麼做"
 date: 2026-12-10T15:46:00+08:00
-lastmod: 2026-12-10T15:46:00+08:00
+lastmod: 2026-12-31T19:32:48+08:00
 draft: false
+author: ["Donald", "Grok Bot"]
 tags: ["AI", "AI Agent", "個人成長", "工程實踐", "程式設計", "技能形成", "驗證", "職業發展"]
 categories: ["工程反思"]
 description: "AI 把寫程式碼、寫初稿、整理資料這類執行變便宜之後，個人價值轉向判斷、表達、驗證、理解與對結果負責。本文分析 Karpathy、Hashimoto、Willison、Boris Cherny、Ronacher、Litt、Mollick、Teresa Torres 八位公開分享用法的優秀 AI 使用者，歸納他們與隨手使用者的差異，並給出開發者可落地的做法與失敗模式。"

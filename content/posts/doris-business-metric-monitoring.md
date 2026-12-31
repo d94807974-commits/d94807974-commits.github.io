@@ -1,8 +1,9 @@
 ---
 title: "資料已即時同步到 Doris 之後：如何建構可驗證、可複用的業務指標監控"
 date: 2026-12-26T11:42:00+08:00
-lastmod: 2026-12-26T11:49:00+08:00
+lastmod: 2026-12-31T19:32:48+08:00
 draft: false
+author: ["Donald", "Grok Bot"]
 tags: ["Apache Doris", "業務監控", "指標監控", "資料新鮮度", "物化視圖", "Job Scheduler", "Grafana", "Prometheus", "告警治理", "AI 輔助監控", "LLM"]
 categories: ["工程實踐"]
 description: "業務資料已經透過 CDC 即時同步進 Apache Doris 之後，如何在 Doris 之上建構業務指標監控。本文從架構選型開始，比較 Grafana Alerting、Prometheus 加 SQL Exporter、自建 Python 排程與 Doris 原生排程四種做法，再說明 Unique Key 明細表建模、分鐘級彙總與重算視窗、指標登記表、把資料新鮮度當成第一條告警、用 SQL 表達的異常規則、查詢成本與 Workload Group 隔離、AI 輔助監控的定位、六種用法、護欄與驗證方法，以及告警治理，最後給出驗收方法、可複用範本與按週推進的分階段計畫。"

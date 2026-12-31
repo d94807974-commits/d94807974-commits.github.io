@@ -1,8 +1,9 @@
 ---
 title: "你好，世界"
 date: 2026-11-04T14:06:59+08:00
-lastmod: 2026-11-04T14:06:59+08:00
+lastmod: 2026-12-31T19:32:48+08:00
 draft: false
+author: ["Donald", "Grok Bot"]
 categories: ["工程反思"]
 description: "這是本站的第一篇文章：這裡會記錄技術筆記和生活感悟。"
 summary: "這是本站的第一篇文章：這裡會記錄技術筆記和生活感悟。"

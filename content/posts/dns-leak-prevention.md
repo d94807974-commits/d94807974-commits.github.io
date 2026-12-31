@@ -1,8 +1,9 @@
 ---
 title: "避免 DNS 洩漏：先管住誰能看到內網名稱"
 date: 2026-11-30T15:51:00+08:00
-lastmod: 2026-11-30T15:51:00+08:00
+lastmod: 2026-12-31T19:32:48+08:00
 draft: false
+author: ["Donald", "Grok Bot"]
 tags: ["DNS", "安全", "AdGuard Home", "Windows", "macOS", "隱私"]
 categories: ["工程實踐"]
 description: "避免 DNS 洩漏，關鍵是管住誰能看到內網名稱。名稱一旦送到不受信任的解析器，即使對方回 NXDOMAIN，服務拓撲與主機命名也已經離開信任邊界；傳輸加密擋不住解析器本身。本文整理威脅模型、本機 AdGuard Home 分流與後備，以及 DHCP、瀏覽器 DoH、LLMNR 和 Private Relay 等旁路。依據官方文件整理，沒有做解析實測。"

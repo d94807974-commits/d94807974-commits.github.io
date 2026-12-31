@@ -1,8 +1,9 @@
 ---
 title: "資料庫透過 HTTP 提供存取：先分清遠端 SQL、指標 API 與業務 API"
 date: 2026-12-10T10:49:32+08:00
-lastmod: 2026-12-10T10:49:32+08:00
+lastmod: 2026-12-31T19:32:48+08:00
 draft: false
+author: ["Donald", "Grok Bot"]
 tags: ["Apache Avatica", "HTTP", "JDBC", "資料 API", "Apache Doris", "Trino", "SQLREST", "資料庫存取"]
 categories: ["工程實踐"]
 description: "資料庫透過 HTTP 提供存取可分成遠端 SQL 連線、參數化查詢服務與業務資料 API。Avatica 主要解決第一類。本文按跨網路 JDBC、統一入口身分、跨區域分析、查詢平臺、看板指標、第三方開放、聯邦查詢與非同步匯出等場景，說明約束、取捨、失敗模式與驗證點。"
