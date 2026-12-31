@@ -1,7 +1,7 @@
 ---
 title: "醫生的「三不治」：三個門檻之外，生前預囑真正要解決的是什麼"
 date: 2026-12-26T10:40:00+08:00
-lastmod: 2026-12-31T19:32:48+08:00
+lastmod: 2026-12-31T21:55:00+08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["生前預囑", "預立醫療決定", "預立醫療照護計畫", "病人自主", "無效醫療", "安寧療護", "災難性醫療支出", "生命倫理"]
@@ -288,6 +288,20 @@ TocOpen: true
 
 ---
 
+## 十二、與決定代理人溝通的範例問題
+
+美國國立衛生研究院 MedlinePlus（引用 NIH 國家癌症研究所說明）將預立醫療決定分為兩類核心文件：一是生前預囑（living will），用於在瀕臨死亡或永久無意識時說明希望接受或拒絕哪些醫療處置（如心肺復甦、呼吸器、透析、管灌營養等）；二是醫療決定代理人授權（durable power of attorney for health care），指定一位你信任的人在你無法表達時替你做醫療決定。文件寫完之後，和代理人事先把「怎麼解讀」談清楚，往往比條文本身更關鍵。
+
+以下為依公開權威衛教資料整理的**溝通問題範例（僅供討論參考，非醫療或法律建議）**：
+
+| 討論主題 | 可以這樣問代理人 | 希望對齊的共識 |
+|---|---|---|
+| 特定處置偏好 | 「如果我已無法自行呼吸或進食，你理解我對呼吸器、心肺復甦與管灌營養的態度嗎？」 | 區分「短期嘗試後再評估」與「明確不希望啟用」 |
+| 無法溝通時的優先序 | 「當『延長生命』與『減輕痛苦、保持尊嚴』衝突時，你知道我更看重哪一邊嗎？」 | 讓代理人知道取捨原則，而不只記住幾個數字門檻 |
+| 預後高度不確定時 | 「如果醫師說恢復機率說不準，你願不願意在這種模糊情況下替我做決定？」 | 確認代理人是否願意承擔不確定下的裁量壓力 |
+| 家屬意見分歧時 | 「如果其他家人到時候反對我的書面意願，你能堅持以我生前表達為準嗎？」 | 提早暴露家庭張力，避免把衝突留到急診室 |
+| 文件與更新機制 | 「你知道正本放在哪裡、我常看的醫師是誰嗎？我們每年要不要重看一次？」 | 確保文件在需要時找得到，且反映最新意願 |
+
 ## 參考
 
 1. 搜狐健康，科普專家說慢病·精編｜這三種情況請不要搶救我！醫生父親與孩子的「不治之約」（2025-10-21）：https://www.sohu.com/a/945697891_359980
@@ -313,6 +327,8 @@ TocOpen: true
 21. WHO, Palliative care fact sheet（2020-08-05）：https://www.who.int/news-room/fact-sheets/detail/palliative-care
 22. 光明網（轉載新華社），三批國家級安寧療護試點已覆蓋全國185個市（區）（2023-07-16）：https://politics.gmw.cn/2023-07/16/content_36698825.htm
 23. Blame-Shifting or Sharing Responsibility? Children's Role in Chinese Older Adults' End-of-Life Medical Decisions. PMC11691146：https://pmc.ncbi.nlm.nih.gov/articles/PMC11691146/
+
+24. MedlinePlus (U.S. National Library of Medicine / NIH), Advance Directives：https://medlineplus.gov/advancedirectives.html
 
 ## 資料不足
 
