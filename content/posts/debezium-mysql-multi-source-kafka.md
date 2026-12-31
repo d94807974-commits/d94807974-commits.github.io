@@ -1,7 +1,7 @@
 ---
 title: "用 Debezium 把多個 MySQL 的行級變更同步到 Kafka：場景、部署與工程問題"
 date: 2026-11-09T15:00:00+08:00
-lastmod: 2026-12-31T19:32:48+08:00
+lastmod: 2026-12-31T20:40:00+08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["CDC", "Debezium", "Kafka Connect", "MySQL", "binlog", "Kafka", "GTID", "資料同步", "維運"]
@@ -46,7 +46,7 @@ TocOpen: true
 
 ### 1.3 為什麼是 binlog
 
-MySQL 的 binlog 在 `ROW` 格式下記錄了每一行的前後映像，而且是**交易提交後**才寫入的。基於 binlog 的 CDC 相當於把自己偽裝成一個從庫：
+MySQL 的 binlog 在 `ROW` 格式下記錄了每一行的前後映像。這些記錄是在**交易提交後**才寫入的。基於 binlog 的 CDC 相當於把自己偽裝成一個從庫：
 
 - 每一行變更都有一條記錄，刪除也有；
 - 回滾的交易不會出現；
@@ -93,7 +93,7 @@ Debezium 的 MySQL Connector 有兩種常見跑法：
 | 高可用 | 多個 worker 用同一個 `group.id` 組成叢集，task 自動漂移 | 需要外部程序管理和持久卷 |
 | 適合 | 多個源、需要統一維運 | 單源、輕量、或者不想維護 Connect 叢集 |
 
-**多源的場景推薦 Kafka Connect**：源越多，統一的 REST 管理和集中存放的位點就越省心，接手的人也只需要掌握一套操作。下面的部署流程以它為主，Debezium Server 的單源設定放在附錄。
+**多源的場景推薦 Kafka Connect**。源越多，統一的 REST 管理和集中存放的位點就越省心。接手的人也只需要掌握一套操作。下面的部署流程以它為主，Debezium Server 的單源設定放在附錄。
 
 整體架構（圖形版見[圖解版](/visual/debezium-mysql-multi-source-kafka.html)的「整體架構」面板）：
 
@@ -148,7 +148,7 @@ SHOW VARIABLES WHERE Variable_name IN
 - `binlog_format=ROW` 和 `binlog_row_image=FULL` 是行級 CDC 的前提，否則拿不到完整的前後映像。
 - 開啟 GTID 不是必須的，但強烈建議：位點會帶上 GTID 集合，主從切換後可以續傳。
 - `binlog_expire_logs_seconds` 至少保留 **3～7 天**，要大於「同步鏈路最長可能停機時間 + 追平時間」。保留太短，停機一個長假回來位點已經被清理，就只能重新快照。
-- 如果從**只讀副本**採集（推薦，避開主庫壓力），副本必須開啟 `log_replica_updates=ON`（8.0.26 之前叫 `log_slave_updates`），否則副本自己的 binlog 裡沒有複製過來的變更。
+- 如果從**只讀副本**採集（推薦，避開主庫壓力），副本必須開啟 `log_replica_updates=ON`。8.0.26 之前這個參數叫 `log_slave_updates`。否則副本自己的 binlog 裡沒有複製過來的變更。
 
 建立專用帳號：
 
@@ -317,7 +317,7 @@ curl -s http://<內網IP>:8083/connector-plugins | grep -i mysql
 
 關鍵項：
 
-- `database.server.id`：這個 connector 偽裝成從庫時使用的 server id，**在整個 MySQL 複製拓撲裡必須全域唯一**，不能和任何真實從庫或其它 CDC 實例重複。
+- `database.server.id`：這個 connector 偽裝成從庫時使用的 server id。它**在整個 MySQL 複製拓撲裡必須全域唯一**。不能和任何真實從庫或其它 CDC 實例重複。
 - `topic.prefix`：邏輯名稱，會出現在預設 topic 名（`<prefix>.<db>.<table>`）、訊息的 `source.name` 和指標裡。**上線後不要改**，改了會被視為一個新的源。
 - `database.include.list` / `table.include.list`：都是**正規表示式**，按「庫名\\.表名」匹配。JSON 裡反斜槓本身要轉義，所以寫成 `shop\\.orders`，實際生效的正則是 `shop\.orders`。
 - 預設 topic 名是 `src1.shop.orders`，`RegexRouter` 把它改成 `cdc.shop.orders`。這裡 `$1`、`$2` 是正則捕獲組，不是設定佔位符。
@@ -402,7 +402,7 @@ kafka-console-consumer.sh --bootstrap-server <kafka>:9092 \
 2. 一條 `UPDATE` 命中 1000 行，產生 1000 條訊息，主鍵集合與預期一致。
 3. `BEGIN; ...; ROLLBACK;` 不產生任何訊息。
 4. 白名單外的表寫入後沒有訊息。
-5. 同一主鍵的多次修改落在同一分區且順序正確。
+5. 同一主鍵的連續修改落在同一分區且順序正確。
 6. 強制重啟 Connect 程序後，不丟訊息（允許重複）。
 
 預設情況下，刪除事件後面還會跟一條 value 為 `null` 的墓碑（tombstone）訊息，用於 compact topic 的清理。消費端要能正確處理 `null` value。
@@ -444,7 +444,7 @@ debezium.transforms.users.replacement=topic_users
 ```
 
 - 一個程序一個源；多個源就多個目錄、多個程序，`server.id`、`topic.prefix`、offset 檔案、schema history 檔案全部獨立。
-- `${MYSQL1_CDC_PASSWORD}` 由 Quarkus 在啟動時從環境變數展開。上面說過環境變數的風險，更穩妥的做法是由啟動指令碼從 0400 的金鑰檔案讀取後再注入，並用專用帳號執行。
+- `${MYSQL1_CDC_PASSWORD}` 由 Quarkus 在啟動時從環境變數展開。上面說過環境變數的風險。更穩妥的做法是由啟動指令碼從權限為 0400 的金鑰檔案讀取後再注入，並用專用帳號執行。
 - offset 和 schema history 檔案必須放在持久化儲存上，丟了就等於丟了位點。
 
 ## 五、工程問題（重點）
@@ -457,7 +457,7 @@ debezium.transforms.users.replacement=topic_users
 - **原因**：Debezium 把訊息發到 Kafka 後，位點是**週期性**提交的（`offset.flush.interval.ms`，預設 60 秒）。崩潰時最後一次提交之後已經發出的訊息，重啟後會再發一遍。這是設計上的 at-least-once。
 - **做法**：
   - 消費端必須冪等。最常見的是**按主鍵 upsert**；需要嚴格去重時，用「主鍵 + GTID（或 binlog file/pos/row）」判斷是否處理過。
-  - 落 OLAP 時使用支援主鍵覆蓋的表模型（如 Doris 的 Unique Key、ClickHouse 的 ReplacingMergeTree），天然吸收重複。
+  - 落 OLAP 時使用支援主鍵覆蓋的表模型，天然吸收重複。例如 Doris 的 Unique Key、ClickHouse 的 ReplacingMergeTree。
   - 新版 Kafka Connect 支援 source connector 的 exactly-once（`exactly.once.source.support`），但需要 Kafka 和 connector 兩邊都滿足條件，不要預設依賴它，消費端冪等仍然是底線。
 
 ### 5.2 順序與分區
@@ -564,17 +564,70 @@ VALUES ('snapshot-orders-2024', 'execute-snapshot',
 **上線順序建議**：
 
 1. 測試環境用一個源、一兩張表跑通，按 4.9 的清單逐項驗證，包括強殺重啟。
-2. 在接近生產的資料量上觀察首次快照的耗時和對源庫的影響，確定快照策略。
+2. 在接近生產的資料量上，觀察首次快照耗時，以及它對源庫的影響程度。據此確定快照策略。
 3. 消費端完成冪等與墓碑訊息處理，並在重複注入的情況下驗證結果正確。
 4. 逐個接入生產源，每接一個觀察一段時間的延遲與錯誤率。
 5. 把 server_id 號段、topic 命名規則、金鑰檔案位置、告警項寫進維運文件，方便交接。
 
 ## 七、小結
 
-- 行級 CDC 解決的是「每一行變更都不漏、刪除也能感知、對源庫壓力小」的問題，binlog 是 MySQL 上最可靠的來源。
-- 多源 MySQL → Kafka，**Kafka Connect + Debezium** 是寫程式碼最少、最好交接的組合：每個源一個 connector，白名單 + `RegexRouter` 決定哪些表進哪個 topic，`FileConfigProvider` 讓密碼不出現在設定裡。
-- 部署按清單走並不難，真正需要提前設計的是：**消費端冪等、按主鍵保序、快照策略、binlog 保留、schema history 保護、型別精度、server_id 管理和 GTID 主從切換**。
+- 行級 CDC 解決三件事：每一行變更都不漏、刪除也能感知、對源庫壓力小。binlog 是 MySQL 上最可靠的來源。
+- 多源 MySQL → Kafka，**Kafka Connect + Debezium** 是寫程式碼最少、最好交接的組合。每個源一個 connector。白名單 + `RegexRouter` 決定哪些表進哪個 topic。`FileConfigProvider` 讓密碼不出現在設定裡。
+- 部署按清單走並不難。真正需要提前設計的是：**消費端冪等、按主鍵保序、快照策略、binlog 保留、schema history 保護、型別精度、server_id 管理和 GTID 主從切換**。
 - 這些問題想清楚之後，加一個新源通常只是「複製一份 JSON、改五六個欄位、POST 一下」。
+
+## 八、從複製日誌看一致性
+
+前面把 binlog CDC 說成「把自己偽裝成一個從庫」。這一節把這個說法拆開，看兩邊真正共享什麼，以及哪裡不能類推。
+
+MySQL 複製與 Debezium 讀的是同一類東西：已提交交易寫入的 binlog。Debezium 官方說明，MySQL connector 會做一次初始一致快照，再從快照當下的 binlog 位點繼續讀取。[Debezium MySQL Connector](https://debezium.io/documentation/reference/stable/connectors/mysql.html)
+
+預設的全域讀鎖流程裡，一致性來自三步的先後關係：
+
+1. 取得全域讀鎖，擋住其他用戶端寫入。
+2. 以可重複讀（repeatable read）開啟交易，並讀取當下的 binlog 位點。
+3. 釋放全域讀鎖後，從該位點掃描表，每一筆快照事件都帶同一個 binlog 位點。快照完成後，再從這個位點繼續串流，避免漏掉更新。
+
+所以「快照」和「增量」不是兩套互不相干的資料。它們靠同一個 binlog 位點接起來。從庫也是先拿到一份一致的資料，再從記錄的位點追日誌。兩者結構相同。日誌是已提交變更的順序來源。位點標出「這份狀態對應日誌的哪裡」。
+
+類比的邊界：
+
+- 從庫會把日誌套用回 MySQL，並維持資料庫自己的交易語意。Debezium 把變更發成 Kafka 訊息，不在 Kafka 裡重建 MySQL 交易。
+- Kafka 只保證單一分區內有序。跨表、跨主鍵的全域順序，不能從「binlog 本身有順序」直接推到消費端。
+- 至少一次投遞會產生重複。日誌沒有丟，不等於下游只看到一次。消費端冪等仍然是底線。
+- 快照期間若被中斷，官方說明重啟後會重新做快照。不能假設中斷前的快照進度可以接著用。
+
+因此，跨領域能借用的只有這一點：用一份有序的已提交日誌，加上一個位點，把「當時的狀態」和「之後的變更」接起來。不能借用的是從庫的套用語意、交易隔離，以及全域順序。
+
+## 九、容量估算示例
+
+下面是估算方法，不是實測。數字全部是假設，用來說明怎麼把事件率換成儲存與快照時間。實際值要以源庫的 binlog 增長和訊息大小為準。
+
+假設：
+
+- 3 個源，每個源平均每秒 200 行變更。
+- 平均每條 Kafka 訊息 1 KiB。這裡的 1 KiB 只是示例，不是 Debezium 的預設大小。
+- 業務 topic 保留 7 天，副本數 3。
+- 一張待快照的表有 10,000,000 行，快照掃描速度假設為每秒 20,000 行。
+
+估算：
+
+| 項目 | 算法 | 示例結果 |
+|---|---|---|
+| 總事件率 | 3 × 200 | 每秒 600 條 |
+| 每日訊息量 | 600 × 86,400 | 51,840,000 條 |
+| 每日原始大小 | 51,840,000 × 1 KiB | 約 49.4 GiB |
+| 保留 7 天、3 副本 | 49.4 × 7 × 3 | 約 1,038 GiB |
+| 單表快照時間 | 10,000,000 ÷ 20,000 | 500 秒，約 8.3 分鐘 |
+
+怎樣使用這張表：
+
+- 先用源庫一段時間內的 binlog 增長，反推平均事件率。不要直接套用上面的 200。
+- 訊息大小要抽樣實際 topic，因為 before/after、schema 和欄位型別都會改變大小。
+- 副本數和保留天數按叢集設定計算。schema history topic 不按業務保留期清理，不能算進「7 天後會刪掉」的容量。
+- 快照時間只說明掃描本身。鎖範圍、對源庫的影響，以及快照期間產生的增量，都要另外觀察。官方也指出，可重複讀可能讓快照變慢；太慢時可以考慮其他隔離設定，或改用增量快照。
+
+這個估算不能推出生產延遲，也不能推出磁碟一定夠用。它只能檢查：在寫明的假設下，保留空間和快照窗口是否落在可接受範圍。
 
 ## 參考
 

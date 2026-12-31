@@ -1,7 +1,7 @@
 ---
 title: "資料庫透過 HTTP 提供存取：先分清遠端 SQL、指標 API 與業務 API"
 date: 2026-12-10T10:49:32+08:00
-lastmod: 2026-12-31T19:32:48+08:00
+lastmod: 2026-12-31T20:40:00+08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["Apache Avatica", "HTTP", "JDBC", "資料 API", "Apache Doris", "Trino", "SQLREST", "資料庫存取"]
@@ -15,9 +15,13 @@ TocOpen: true
 > 📊 **圖解版**：[三類能力、場景取捨與落地前四個問題](/visual/http-database-access-three-capabilities.html)（單頁 HTML，由 answer-me-with-html 產生）
 
 > [!VIEWPOINT] 核心觀點
-> 「資料庫透過 HTTP 提供存取」不是一種架構，而是三類能力：遠端 SQL 連線、參數化資料查詢服務，以及業務資料 API。Apache Calcite Avatica 主要解決第一類——讓既有 JDBC 程式改走 HTTPS，同時保留 `Connection / PreparedStatement / ResultSet`。看板指標、對外合作與大批量匯出，通常不該再走自由 SQL 通道。真正的專家判斷，是先看場景裡的網路邊界、身分粒度、結果集大小與失敗語義，再決定誰負責計算、誰負責契約、誰允許寫任意 SQL。
+> 「資料庫透過 HTTP 提供存取」不是一種架構，而是三類能力：遠端 SQL 連線、參數化資料查詢服務，以及業務資料 API。Apache Calcite Avatica 主要解決第一類——讓既有 JDBC 程式改走 HTTPS，同時保留 `Connection / PreparedStatement / ResultSet`。看板指標、對外合作與大批量匯出，通常不該再走自由 SQL 通道。
 
-> **適用對象與邊界**：面向需要把資料庫能力接到 HTTP 的後端與資料平臺工程師。文中的網域、表名、路徑與數字都是範例。Avatica Docker、用戶端參數、認證與 TLS 依據 Apache Calcite Avatica 官方文件；會話黏滯依據 Apache Druid Avatica 與 Phoenix Query Server 文件；Trino JDBC、Doris `EXPORT` / `SELECT INTO OUTFILE`、SQLREST、PostgREST 亦依據各專案官方說明整理。查核日期：2026-12-10（Asia/Singapore）。標為「建議」或「推論」的內容是工程判斷，不是官方規定。本文沒有在真實叢集上部署 Avatica，也沒有做延遲或相容性實測。
+真正的專家判斷，是先看場景裡的網路邊界、身分粒度、結果集大小與失敗語義。再決定誰負責計算、誰負責契約、誰允許寫任意 SQL。
+
+> **適用對象與邊界**：面向需要把資料庫能力接到 HTTP 的後端與資料平臺工程師。文中的網域、表名、路徑與數字都是範例。Avatica Docker、用戶端參數、認證與 TLS 依據 Apache Calcite Avatica 官方文件；會話黏滯依據 Apache Druid Avatica 與 Phoenix Query Server 文件。
+
+Trino JDBC、Doris `EXPORT` / `SELECT INTO OUTFILE`、SQLREST、PostgREST 亦依據各專案官方說明整理。查核日期：2026-12-10（Asia/Singapore）。標為「建議」或「推論」的內容是工程判斷，不是官方規定。本文沒有在真實叢集上部署 Avatica，也沒有做延遲或相容性實測。
 
 ## 一、先分清三類能力，再談產品
 
@@ -29,7 +33,9 @@ TocOpen: true
 | 資料查詢服務 | 固定指標口徑，參數進、JSON 出 | 參數化 REST | SQLREST 或自建服務 |
 | 業務資料 API | 穩定業務契約與權限邊界 | 資源導向 REST | API 閘道 + 應用服務 |
 
-這三類能力共用「HTTP」這個傳輸層，約束完全不同。遠端 SQL 要處理連線狀態、陳述式、結果分批與取消；指標服務要處理口徑版本、快取鍵與時間視窗；業務 API 要處理租戶範圍、冪等與契約演進。把第二類或第三類硬塞進第一類，最後常見的結果是：表面上「統一了入口」，實際上把自由 SQL、共享帳號和大結果集一起推到了公網邊界。
+這三類能力共用「HTTP」這個傳輸層，約束完全不同。遠端 SQL 要處理連線狀態、陳述式、結果分批與取消；指標服務要處理口徑版本、快取鍵與時間視窗；業務 API 要處理租戶範圍、冪等與契約演進。
+
+把第二類或第三類硬塞進第一類，最後常見的結果如下。表面上「統一了入口」。實際上把自由 SQL、共享帳號和大結果集一起推到了公網邊界。
 
 Avatica 的定位很清楚：它是一個透過 HTTP 工作的 JDBC 參考實作，讓用戶端繼續用 JDBC，伺服器代管後端連線並執行 SQL。[1][2] 它不是查詢引擎，也不會把 MySQL SQL 自動翻譯成 PostgreSQL SQL。跨庫規劃與 JOIN 需要 Trino 這類引擎；固定指標需要查詢服務；對外合作需要業務 API。
 
@@ -115,7 +121,7 @@ Avatica 官方提供 Basic、Digest、Kerberos/SPNEGO 等認證；**預設沒有
 
 **建議先採用「每個應用獨立資料庫帳號」。** 共享帳號看起來省事，出事時你只能證明「某個閘道帳號執行了這條 SQL」，證明不了是哪個業務系統、哪次發佈引入的查詢。直接上「每人一帳號」則常把連線數與憑證輪替拖垮。
 
-還有一條容易漏掉：**HTTP 請求限流不等於 SQL 併發控制。** 一次 JDBC 查詢可能包含建立連線、執行、多次 fetch。限制每秒請求數，不能直接限制「正在跑的 SQL 條數」。併發與排隊要按「查詢」計，而不是只按 HTTP QPS 計。
+還有一條容易漏掉：**HTTP 請求限流不等於 SQL 併發控制。** 一次 JDBC 查詢可能包含建立連線、執行，以及不止一次 fetch。限制每秒請求數，不能直接限制「正在跑的 SQL 條數」。併發與排隊要按「查詢」計，而不是只按 HTTP QPS 計。
 
 ### 3.3 失敗模式
 
@@ -302,11 +308,11 @@ Doris 文件區分得很清楚：`EXPORT` 適合表級、可帶簡單過濾的�
 
 ## 十、自研引擎與「輕量遠端驅動」
 
-若你自研資料虛擬化引擎，或某個資料庫用戶端依賴過重、希望集中部署，可以用 Avatica 做遠端存取層，由後端負責 SQL 執行。Apache Phoenix Query Server 是實際案例：基於 Avatica，服務端代管 Phoenix 連線，應用透過較輕的用戶端存取；其文件也要求負載平衡器支援 sticky session，因為會話狀態在服務端。[8]
+若你自研資料虛擬化引擎，或某個資料庫用戶端依賴過重、希望集中部署，可以用 Avatica 做遠端存取層。後端負責 SQL 執行。Apache Phoenix Query Server 是實際案例：基於 Avatica，服務端代管 Phoenix 連線，應用透過較輕的用戶端存取；其文件也要求負載平衡器支援 sticky session，因為會話狀態在服務端。[8]
 
 這條路線適合平台研發，成本高於「設定幾條 SQL 發佈 API」。
 
-若後端是 PostgreSQL，且目標是把表、視圖與資料庫操作直接開放成 REST，可評估 [PostgREST](https://docs.postgrest.org/en/stable/)：它依資料庫結構與權限產生 API，把資料庫當作單一事實來源。[9] 這屬於「業務/資料 API」方向，不是遠端 JDBC。
+若後端是 PostgreSQL，且目標是把表、視圖與資料庫操作直接開放成 REST，可評估 [PostgREST](https://docs.postgrest.org/en/stable/)。它依資料庫結構與權限產生 API，把資料庫當作單一事實來源。[9] 這屬於「業務/資料 API」方向，不是遠端 JDBC。
 
 ## 十一、Avatica 投產前最容易踩的四個問題
 
@@ -316,7 +322,7 @@ Avatica 後端可能保存連線、Statement 與結果集狀態。多實例不�
 
 Apache Druid 的 Avatica 實作寫得很直白：Broker 之間不共享連線狀態；帶同一 connection ID 的請求必須路由到同一 Broker。Router 可依 connection ID 做黏滯路由；官方甚至建議優先考慮不需要黏滯的 Druid JDBC 驅動。[10] Phoenix Query Server 同樣要求負載平衡器支援 sticky session。[8]
 
-因此，選 Avatica 路線時，要先設計：會話路由、連線過期、實例下線時用戶端如何重建會話。Avatica 用戶端從 1.21.0 起預設關閉 `transparent_reconnection`；1.5.0 到 1.20.0 曾在伺服器快取過期時於用戶端透明重建 `Connection`，官方認為這破壞 JDBC 語意，可能造成交易寫入資料遺失。[2]
+因此，選 Avatica 路線時，要先設計：會話路由、連線過期、實例下線時用戶端如何重建會話。Avatica 用戶端從 1.21.0 起預設關閉 `transparent_reconnection`；1.5.0 到 1.20.0 曾在伺服器快取過期時，於用戶端透明重建 `Connection`。官方認為這破壞 JDBC 語意，可能造成交易寫入資料遺失。[2]
 
 ### 11.2 網路失敗後的重試，不是資料庫操作的重試
 
@@ -357,10 +363,76 @@ Apache Druid 的 Avatica 實作寫得很直白：Broker 之間不共享連線狀
 ## 十三、邊界與未驗證項
 
 - 本文依據各專案官方文件整理，沒有部署 Avatica Server，也沒有對 Doris、MySQL、PostgreSQL 做協定相容性或效能實測。
-- Avatica Docker 頁面列出的資料庫專用映像驅動版本（如 MySQL Client 5.1.41）是文件記載，不代表你目標資料庫版本的相容性結論；生產應使用自行驗證過的驅動。
+- Avatica Docker 頁面列出的資料庫專用映像驅動版本（如 MySQL Client 5.1.41）是文件記載。它不代表你目標資料庫版本的相容性結論。生產應使用自行驗證過的驅動。
 - 「`EXPORT` 多檔是否對應同一業務時點」需按具體匯出方式與一致性參數驗證；本文只提醒不要假設。
 - SQLREST、PostgREST、Trino、Phoenix Query Server 的能力邊界以各自文件為準；文中的適用判斷是工程建議。
 - Druid 的會話黏滯說明用來理解 Avatica 有狀態協議的通用風險；自建 Avatica Server 的路由策略仍要按自己的部署驗證。
+
+## 十四、會話狀態與重試語義的時序示例
+
+第十一節說明會話黏滯、重試和逾時。這裡用時序把失敗點寫出來。下面是示意，不是抓包紀錄。
+
+### 14.1 會話落到錯誤實例
+
+```text
+Client          Gateway         Avatica A       Avatica B
+  |-- open connection ---------->|               |
+  |<--------- connection id -----|               |
+  |-- execute, same connection id -------------->|
+  |<--------- unknown connection ----------------|
+```
+
+若負載平衡沒有按連線識別碼黏滯，後續請求可能到達沒有這條會話的實例。Druid 的說明是：Broker 之間不共享連線狀態，同一 connection ID 的請求必須到同一 Broker。[10] Phoenix Query Server 也要求 sticky session。[8]
+
+預期驗證：連續的 execute 與 fetch 都成功，且服務端日誌顯示同一連線落在同一實例。若偶發「連線不存在」，先查路由，而不是先改 SQL。
+
+### 14.2 回應丟失後的重試
+
+```text
+Client                         Server                    Database
+  |-- UPDATE request ------------>|-- execute ----------->|
+  |                               |<-- committed ---------|
+  |<-- response lost -------------|                       |
+  |-- retry same UPDATE --------->|-- execute again ----->|
+```
+
+用戶端看不到第一次是否成功。只讀查詢可以按業務重試，但結果可能已變化。寫操作若沒有冪等鍵、唯一約束或狀態確認，重試可能再寫一次。連線恢復也不代表原交易恢復。
+
+不要把 HTTP 用戶端或負載平衡器的自動重試，直接當成「這條 SQL 可以再執行一次」。
+
+### 14.3 用戶端逾時
+
+```text
+Client                         Server                    Database
+  |-- long query --------------->|-- execute ----------->|
+  |-- timeout, stop waiting -----|                       |
+  |                               |   query may continue  |
+```
+
+用戶端收到逾時，只代表這一側放棄等待。要另外驗證取消是否傳到 Avatica Server 和後端資料庫。Avatica 用戶端的 `http_connection_timeout` 與 `http_response_timeout` 預設都是 180000 毫秒。[2] 這個預設不表示資料庫會在 3 分鐘後停止查詢。
+
+## 十五、選型決策樹的邊界
+
+第十二節給了分工表。這裡把它收成決策順序，並寫出每一步何時不成立。
+
+1. 呼叫方是否必須保留 JDBC，而且不能直接連到資料庫埠？
+   - 是：才進入 Avatica 的候選範圍。
+   - 否：若伺服器已在資料庫網路內，直接 JDBC 通常更簡單。
+2. 需要的是固定指標，而不是自由 SQL？
+   - 是：用參數化 HTTP 資料服務。不要為了統一入口，把自由 SQL 交給看板。
+3. 呼叫方是外部合作方？
+   - 是：用固定業務 API，按身分限制能做什麼。
+4. 需要跨庫關聯？
+   - 是：評估 Trino 這類查詢引擎。Avatica 不負責聯邦規劃。
+5. 結果是大批明細？
+   - 是：用非同步任務和檔案。不要讓單次回應同步帶走全部資料。
+
+決策樹的邊界：
+
+- 「必須保留 JDBC」不代表 Avatica 已經可用。序列化、元資料、取消和會話路由仍要驗證。
+- 多實例且無法做會話黏滯時，遠端 SQL 通道的前提不成立。
+- 共享資料庫帳號時，即使入口統一，也不能按應用區分責任。
+- 決策樹不能代替容量與權限設計。它只決定能力類型。
 
 ## 參考資料
 
