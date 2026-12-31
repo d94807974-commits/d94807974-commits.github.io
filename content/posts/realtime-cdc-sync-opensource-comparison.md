@@ -1,7 +1,7 @@
 ---
 title: "開源即時 CDC 同步選型：帶 Web 設定、MySQL/SQL Server→Kafka/Doris/ClickHouse、全量+增量（2026-11 核實）"
 date: 2026-11-05T13:52:00+08:00
-lastmod: 2026-12-31T19:32:48+08:00
+lastmod: 2026-12-31T20:30:00+08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["CDC", "資料同步", "SeaTunnel", "Flink CDC", "InLong", "Apache Doris", "ClickHouse", "Kafka", "DBSyncer", "開源選型", "資料整合"]
@@ -15,9 +15,22 @@ TocOpen: true
 > 📊 **圖解版**：[目標鏈路、全量切增量流程與橫向對比](/visual/realtime-cdc-sync-opensource-comparison.html)（單頁 HTML，由 answer-me-with-html 產生）
 
 > [!VIEWPOINT] 核心觀點
-> 要用一條帶 Web 設定的鏈路把 MySQL 與 SQL Server 全量加增量同步到 Kafka、Doris、ClickHouse，優先選 SeaTunnel 加 SeaTunnel Web；已有 Flink 平臺就選 Flink CDC 搭配 Dinky 或 StreamPark。DBSyncer 功能吻合但 star 未過 1k，只適合能接受自行加固的單機場景。
+> 要用一條帶 Web 設定的鏈路，把 MySQL 與 SQL Server 全量加增量同步到 Kafka、Doris、ClickHouse，優先選 SeaTunnel 加 SeaTunnel Web。已有 Flink 平臺，就選 Flink CDC 搭配 Dinky 或 StreamPark。DBSyncer 功能吻合，但 star 未過 1k，只適合能接受自行加固的單機場景。
+>
+> 選型之後，資料是否正確取決於位點、快照與增量的銜接、重複事件處理和結構變更。這些要按官方文件確認，並用端到端驗收檢查。
 
-> **調研邊界（請先讀）**：本文只討論同時滿足下列條件的開源專案——① 有 Web 頁面可配置任務；② 源端至少覆蓋 **MySQL 與 SQL Server**；③ 目標端覆蓋 **Kafka、Apache Doris、ClickHouse**（或可明確組合達成）；④ 支援 **全量 + 增量**（CDC / binlog / CDC 日誌類，而非僅定時 JDBC 批抽）；⑤ GitHub **stargazers_count > 1000**；⑥ OSI/ASF 友好開源許可（Apache-2.0 等）。Star、license、最近 push 一律以 `gh api repos/<owner>/<repo>` 在 **2026-11-05** 拉取為準；功能以官方文件頁面為準，**不憑記憶斷言**。未能開啟或無法交叉驗證的點，會在文末「未能核實」列出。
+**調研邊界（請先讀）**：本文只討論同時滿足下列條件的開源專案：
+
+1. 有 Web 頁面可配置任務。
+2. 源端至少覆蓋 **MySQL 與 SQL Server**。
+3. 目標端覆蓋 **Kafka、Apache Doris、ClickHouse**，或可明確組合達成。
+4. 支援 **全量 + 增量**。增量指 CDC、binlog、CDC 日誌這類方式，不是僅定時 JDBC 批抽。
+5. GitHub **stargazers_count > 1000**。
+6. OSI/ASF 友好開源許可，例如 Apache-2.0。
+
+Star、license、最近 push 一律以 `gh api repos/<owner>/<repo>` 在 **2026-11-05** 拉取為準。功能以官方文件頁面為準，**不憑記憶斷言**。
+
+未能開啟或無法交叉驗證的點，會在文末「未能核實」列出。
 
 <figure>
 <img src="/images/realtime-cdc-sync-opensource-comparison/seatunnel-website-logo.jpg" alt="Apache SeaTunnel 官網 Logo" loading="lazy" width="720">
@@ -47,7 +60,7 @@ TocOpen: true
 4. **全量切增量是否平滑**：`startup.mode=initial`、checkpoint、exactly-once、DDL。
 5. **許可證與 star**：商業分發、二次開發、社群活躍度。
 
-跨地域補充一句：若同步鏈路兩端跨大洲（例如控制面/作業在新加坡、Doris 在墨西哥），RTT 與跨洋頻寬會放大 checkpoint 與 Stream Load 延遲；選型時優先選**可把 sink 寫路徑貼近目標叢集**、或**中間以同區域 Kafka 解耦**的架構，而不是只看功能 checklist。
+跨地域補充一句：若同步鏈路兩端跨大洲，RTT 與跨洋頻寬會放大 checkpoint 與 Stream Load 延遲。例如控制面或作業在新加坡、Doris 在墨西哥。選型時優先選**可把 sink 寫路徑貼近目標叢集**、或**中間以同區域 Kafka 解耦**的架構，而不是只看功能 checklist。
 
 ## 二、入選專案（滿足或「組合滿足」）
 
@@ -190,7 +203,11 @@ Browser ──► SeaTunnel Web (8801)
 
 ## 四附、特別分析：DBSyncer 2.1.6（功能匹配，star 未過 1k）
 
-> **口徑**：仍列在「未入選」——本文硬門檻是 GitHub **stars > 1000**；2026-11-05 核實 [86dbs/dbsyncer](https://github.com/86dbs/dbsyncer) 為 **954★ / 156 forks / Apache-2.0**，最新 tag **`v2.1.6`**（annotated tag → commit `d0aa992e`，提交說明 `!621 pg增量调整`，UTC 2026-11-03 11:04；換算 Asia/Singapore = 2026-11-03 19:04）。`master` 在 tag 之後仍有數個「外掛增加刪除」提交（分析以 **v2.1.6** 檢出為準）。GitHub **Releases 列表為空**（發版靠 tag）；**無 `.github/workflows` CI**。貢獻者 API 前列：`86dbs`(2210)、`Pengnd`(519)、`lifejwang11`(66) 等。官網 [dbsyncer.cn](https://dbsyncer.cn)。
+> **口徑**：仍列在「未入選」。本文硬門檻是 GitHub **stars > 1000**。2026-11-05 核實 [86dbs/dbsyncer](https://github.com/86dbs/dbsyncer) 為 **954★ / 156 forks / Apache-2.0**。
+
+> 最新 tag 是 **`v2.1.6`**。它是 annotated tag，指向 commit `d0aa992e`，提交說明 `!621 pg增量调整`。時間為 UTC 2026-11-03 11:04，換算 Asia/Singapore 為 2026-11-03 19:04。`master` 在 tag 之後仍有數個「外掛增加刪除」提交。本分析以 **v2.1.6** 檢出為準。
+
+> GitHub **Releases 列表為空**，發版靠 tag。倉庫**無 `.github/workflows` CI**。貢獻者 API 前列有 `86dbs`(2210)、`Pengnd`(519)、`lifejwang11`(66)。官網 [dbsyncer.cn](https://dbsyncer.cn)。
 
 ### 為何單獨寫一節
 
@@ -326,6 +343,114 @@ Browser ──► dbsyncer-web (Thymeleaf, 預設 :18686, README: admin/admin)
 - DBSyncer：**多節點叢集**（`cluster.enabled=true` + MySQL storage）與 **DDL→Doris/Kafka/CH** 端到端未在本環境拉起驗證；Kafka `acks`/冪等以業務配置為準，倉庫測試樣例可見 `acks=1`、`enable.idempotence=false`。  
 - DBSyncer `master` 相對 `v2.1.6` 的後續提交未逐條迴歸。
 
+## 八、CDC 正確性的三個機制：位點、快照與增量的銜接、結構變更
+
+選型表能回答「有沒有這個功能」。上線後資料對不對，取決於三個機制。下面只引用官方文件寫明的行為，本文沒有執行基準測試。
+
+### 8.1 位點：增量從哪裡繼續
+
+CDC 的增量讀取依賴一個位點。MySQL 的位點是 binlog 檔名加位置，或 GTID。SQL Server 的位點是 CDC 的 LSN。
+
+位點決定兩件事：
+
+- 作業重啟後，從哪裡繼續讀。
+- 全量結束後，增量從哪裡開始。
+
+位點如果沒有持久化，重啟後只能重新開始，或者從錯誤的位置繼續。位點如果早於源庫保留的日誌，增量就無法接上。Debezium 文件把這種情況列為啟動失敗的原因之一。如果連接器嘗試從 MySQL 已經不再保留的 binlog 位置重啟，就會報錯並停止（文件依據）。
+
+所以要確認兩件事：位點存在哪裡，以及源庫日誌保留多久。停機時間如果超過日誌保留時間，就需要重新做全量。
+
+### 8.2 快照與增量的銜接
+
+全量讀取需要時間。這段時間裡，源庫仍在寫入。銜接要解決一個問題：全量讀到的資料，和增量開始的位置，必須對應同一個時刻。
+
+Debezium MySQL 連接器的初始快照流程如下（文件依據）：
+
+1. 取得全域讀鎖，阻止其他用戶端寫入。
+2. 開啟具有可重複讀語義的交易，讓後續讀取看到一致的快照。
+3. 讀取目前的 binlog 位置。
+4. 記錄表結構。
+5. 釋放全域讀鎖。
+6. 在這個一致快照上掃描表，每一筆讀取事件都帶有第 3 步的 binlog 位置。
+7. 快照完成後，從第 3 步讀到的 binlog 位置繼續串流。
+
+文件也寫明：如果快照中途因為故障而中斷，連接器重啟後會重新開始快照。
+
+Flink CDC 的 MySQL 來源使用增量快照。文件列出它的特點：快照階段可以按分片（chunk）做檢查點；快照前不需要取得全域讀鎖（文件依據）。它的銜接方式是：所有快照分片完成後，要等到一次完整的檢查點，確認快照資料已被下游處理，binlog 讀取才開始。文件說明，這樣做是為了保證快照記錄和 binlog 記錄的全域順序（文件依據）。
+
+兩種做法的共同結構是：**先確定一個位點，再讀取對應這個位點的歷史資料，最後從這個位點開始讀增量。**差別在於怎樣取得一致的歷史資料：一種靠鎖和一致快照，一種靠分片讀取加檢查點。
+
+SeaTunnel 的 MySQL-CDC 文件寫明，`startup.mode` 為 `initial` 時，啟動時先同步歷史資料，再同步增量資料（文件依據）。
+
+### 8.3 重複事件與「至少一次」
+
+銜接和故障恢復都可能產生重複事件。
+
+Debezium 文件說明：系統正常運作時，可以做到每筆變更事件恰好一次送達。發生故障並恢復時，不會遺失事件，但可能重複部分事件。這種情況下，送達語義是至少一次（文件依據）。文件舉的例子是 Kafka Connect 行程崩潰。任務重啟後，從上一次記錄的位點繼續。因此可能重新產生崩潰前已處理的事件。
+
+所以，目標端要能處理重複事件。常見做法是按主鍵覆蓋，或用唯一鍵去重。如果目標是 Kafka，下游消費者也要能處理重複。
+
+SeaTunnel MySQL-CDC 的 `exactly_once` 選項預設為 `false`（文件依據）。是否開啟、以及開啟後對目標端的要求，要按所用版本的文件確認。
+
+### 8.4 結構變更（DDL）
+
+源表結構改變時，同步作業要知道新的結構，才能正確解析後續的行變更。
+
+Debezium 文件說明，MySQL 連接器會把 DDL 語句和它在 binlog 中的位置記錄下來，用來重建某個 binlog 位置當時的表結構（文件依據）。
+
+SeaTunnel MySQL-CDC 的 `schema-changes.enabled` 預設為 `false`。文件寫明，目前支援的結構變更是新增欄、刪除欄、重新命名欄和修改欄（文件依據）。
+
+這說明兩件事：
+
+- 結構變更同步通常要顯式開啟，而且支援範圍有限。
+- 改主鍵、改分區這類變更，不能假定會自動同步。要按版本文件逐項確認。
+
+## 九、端到端驗收示例（示意）
+
+下面是**示意**流程，用來驗收一條 `shop.orders` 從 MySQL 同步到目標庫的鏈路。本文沒有實際執行這些步驟。
+
+1. **準備**：在源表準備已知資料。記錄開始前的行數和主鍵範圍。
+2. **全量**：啟動同步，等待全量完成。比對源表和目標表的行數，並抽樣比對 10 個主鍵的欄位值。
+3. **全量期間的變更**：如果可以控制全量時長，在全量進行中插入、更新、刪除各一筆。全量切到增量後，確認這三筆在目標端都正確。
+4. **增量**：插入、更新、刪除各 3 筆。等待延遲回落後，再比對一次。
+5. **重啟**：停止同步作業，在停止期間寫入 3 筆變更，再啟動作業。確認作業從保存的位點繼續，目標端沒有漏資料。如果出現重複事件，確認目標端按主鍵覆蓋後結果仍然正確。
+6. **結構變更**：新增一個欄位，再寫入包含新欄位的資料。確認新欄位同步到目標端，或者確認有告警並進入事先約定的人工流程。
+7. **日誌保留**：確認源庫日誌保留時間大於允許的最長停機時間。
+
+驗收通過的標準：
+
+- 每個步驟後，源表和目標表的主鍵集合一致。
+- 抽樣欄位值一致。
+- 重啟後沒有漏資料。
+- 結構變更的結果符合事先約定：自動同步，或告警加人工處理。
+
+## 十、成本與運維負擔的取捨
+
+本文沒有各方案的資源用量或人力成本數字。下面只比較負擔來自哪裡。
+
+| 方案類型 | 運維負擔主要來自 | 換來的能力 | 適合的情況 |
+|---|---|---|---|
+| 單機同步工具，例如 DBSyncer | 元件少，但高可用、安全加固和依賴升級要自己負責 | 部署簡單，上手快 | 中小規模，團隊能接受自行加固 |
+| 同步引擎加 Web，例如 SeaTunnel 加 SeaTunnel Web | 引擎叢集、外掛和 Web 與引擎的版本配套 | 一個引擎覆蓋多種來源和目標 | 希望少疊平臺 |
+| 流處理平臺組合，例如 Flink CDC 加 Dinky 或 StreamPark | Flink 叢集、作業平臺和版本矩陣 | 檢查點、複雜轉換和流處理能力 | 已有 Flink 平臺 |
+| 資料接入平臺，例如 InLong | 多個元件的部署和維護 | 接入、同步、訂閱一體 | 需要平臺化管理 |
+
+取捨的原則：運維負擔較輕的方案，往往把一部分可靠性責任留給使用者。運維負擔較重的方案，通常提供更多內建機制，但也增加了要維護的元件。選擇時要把「誰負責恢復」寫清楚。
+
+## 十一、一致性語義要按整條鏈路判斷
+
+資料整合裡常說至少一次、恰好一次。這兩個詞描述資料被處理和寫入的次數。判斷時要看整條鏈路，不能只看某一個元件的標籤。
+
+一條 CDC 鏈路至少有三段：來源讀取、同步引擎處理、目標寫入。如果來源在故障恢復後重發事件，而目標寫入不是冪等的，目標端仍可能出現重複。即使中間引擎內部有檢查點，也一樣。
+
+所以驗收時要問三個問題：
+
+1. 故障恢復後，來源會不會重發事件？
+2. 同步引擎在什麼範圍內保證恰好一次？
+3. 目標寫入是否冪等，或者是否參與同一個交易？
+
+只有三段合起來，才能說明目標端看到的結果。本文沒有對各方案做端到端的一致性測試。
+
 ## 參考資料
 
 1. GitHub API 快照（2026-11-05）：`gh api repos/apache/seatunnel` 等，本文表格 star/license/pushed_at 來源。  
@@ -339,6 +464,8 @@ Browser ──► dbsyncer-web (Thymeleaf, 預設 :18686, README: admin/admin)
 9. 繁中 CDC 概念：[iT邦幫忙 - 變更資料擷取](https://ithelp.ithome.com.tw/articles/10362458)  
 10. [86dbs/dbsyncer](https://github.com/86dbs/dbsyncer) · tag [v2.1.6](https://github.com/86dbs/dbsyncer/releases/tag/v2.1.6) · [dbsyncer.cn](https://dbsyncer.cn) · [LICENSE (Apache-2.0)](https://github.com/86dbs/dbsyncer/blob/master/LICENSE)  
 11. 衍生倉對照（不推薦生產）：[Zhh9126/DBSYNC](https://github.com/Zhh9126/DBSYNC) · [issue #1 Linux 編譯大小寫](https://github.com/Zhh9126/DBSYNC/issues/1)
+12. [Debezium MySQL Connector 文件](https://debezium.io/documentation/reference/stable/connectors/mysql.html)（初始快照流程、故障恢復與至少一次送達、結構歷史；2026-12-31 查閱）  
+13. [Flink CDC MySQL Source 文件](https://nightlies.apache.org/flink/flink-cdc-docs-stable/docs/connectors/flink-sources/mysql-cdc/)（增量快照、分片檢查點、快照與 binlog 的銜接；2026-12-31 查閱）  
 
 ---
 
