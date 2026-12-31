@@ -1,7 +1,7 @@
 ---
 title: "「學生思維」的五個慣性：從解題到面對真實問題，哪些要換、哪些要留"
 date: 2026-11-12T13:05:00+08:00
-lastmod: 2026-12-31T19:32:48+08:00
+lastmod: 2026-12-31T20:00:23+08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["學生思維", "職場", "思維模式", "Goodhart 定律", "問題類型", "回饋迴路", "小步實驗", "技術成長", "文章分析"]
@@ -309,7 +309,7 @@ Stop/Undo:   the condition to stop, and how to roll back
 公司與方法論：
 
 - Amazon, 2016 Letter to Shareholders（Resist Proxies；High-Velocity Decision Making）：<https://www.aboutamazon.com/news/company-news/2016-letter-to-shareholders>
-- The Lean Startup, Methodology：<https://theleanstartup.com/principles>
+- The Lean Startup, Methodology：<https://theleanstartup.com/principles>（原連結｜[存檔](https://web.archive.org/web/20261201072415/https://theleanstartup.com/principles)）
 
 本站相關文章：
 

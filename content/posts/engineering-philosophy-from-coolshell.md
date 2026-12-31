@@ -1,7 +1,7 @@
 ---
 title: "技術人的底層修養：從左耳朵耗子的文章裡讀出的工程哲學"
 date: 2026-11-04T14:20:00+08:00
-lastmod: 2026-12-31T19:32:48+08:00
+lastmod: 2026-12-31T20:00:23+08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["左耳朵耗子", "工程哲學", "架構", "程式設計師成長", "CoolShell"]
@@ -258,19 +258,19 @@ func Pay(ctx context.Context, s Store, requestID string, doPay func() (string, e
 
 ## 參考資料
 
-- 陳皓，[《程式設計師技術練級攻略》](https://coolshell.cn/articles/4990.html)，CoolShell，2011
-- 陳皓，[《程式設計師練級攻略（2018) 與我的專欄》](https://coolshell.cn/articles/18360.html)，CoolShell，2018
-- 陳皓，[《如何超過大多數人》](https://coolshell.cn/articles/19464.html)，CoolShell，2019
-- 陳皓，[《別讓自己「牆」了自己》](https://coolshell.cn/articles/20276.html)，CoolShell，2019
-- 陳皓，[《Go 程式設計模式：Functional Options》](https://coolshell.cn/articles/21146.html)，CoolShell，2020
+- 陳皓，[《程式設計師技術練級攻略》](https://coolshell.cn/articles/4990.html)（原連結｜[存檔](https://web.archive.org/web/20260807213808/https://coolshell.cn/articles/4990.html)），CoolShell，2011
+- 陳皓，[《程式設計師練級攻略（2018) 與我的專欄》](https://coolshell.cn/articles/18360.html)（原連結｜[存檔](https://web.archive.org/web/20260722204512/https://coolshell.cn/articles/18360.html)），CoolShell，2018
+- 陳皓，[《如何超過大多數人》](https://coolshell.cn/articles/19464.html)（原連結｜[存檔](https://web.archive.org/web/20260824001815/https://coolshell.cn/articles/19464.html)），CoolShell，2019
+- 陳皓，[《別讓自己「牆」了自己》](https://coolshell.cn/articles/20276.html)（原連結｜[存檔](https://web.archive.org/web/20260812092425/https://coolshell.cn/articles/20276.html)），CoolShell，2019
+- 陳皓，[《Go 程式設計模式：Functional Options》](https://coolshell.cn/articles/21146.html)（原連結｜[存檔](https://web.archive.org/web/20260820081344/https://coolshell.cn/articles/21146.html)），CoolShell，2020
 - 陳皓，《Go 程式設計模式：Pipeline》，CoolShell，2020（[極客時間版](https://time.geekbang.org/column/article/332610)）
-- 陳皓，[《如何重構「箭頭型」程式碼》](https://coolshell.cn/articles/17757.html)，CoolShell，2017
-- 陳皓，[《我做系統架構的一些原則》](https://coolshell.cn/articles/21672.html)，CoolShell，2021
-- 陳皓，[《效能調優攻略》](https://coolshell.cn/articles/7490.html)，CoolShell，2012
-- 陳皓，[《加班與效率》](https://coolshell.cn/articles/10217.html)，CoolShell，2013
-- 陳皓，[《什麼是工程師文化？》](https://coolshell.cn/articles/17497.html)，CoolShell，2016
-- 陳皓，[《技術人員的發展之路》](https://coolshell.cn/articles/17583.html)，CoolShell，2016
-- 陳皓，[《程式設計師如何把控自己的職業》](https://coolshell.cn/articles/20977.html)，CoolShell，2020
+- 陳皓，[《如何重構「箭頭型」程式碼》](https://coolshell.cn/articles/17757.html)（原連結｜[存檔](https://web.archive.org/web/20260716083743/https://coolshell.cn/articles/17757.html)），CoolShell，2017
+- 陳皓，[《我做系統架構的一些原則》](https://coolshell.cn/articles/21672.html)（原連結｜[存檔](https://web.archive.org/web/20261008033837/https://coolshell.cn/articles/21672.html)），CoolShell，2021
+- 陳皓，[《效能調優攻略》](https://coolshell.cn/articles/7490.html)（原連結｜[存檔](https://web.archive.org/web/20260807223512/https://coolshell.cn/articles/7490.html)），CoolShell，2012
+- 陳皓，[《加班與效率》](https://coolshell.cn/articles/10217.html)（原連結｜[存檔](https://web.archive.org/web/20260812091244/https://coolshell.cn/articles/10217.html)），CoolShell，2013
+- 陳皓，[《什麼是工程師文化？》](https://coolshell.cn/articles/17497.html)（原連結｜[存檔](https://web.archive.org/web/20260520042935/https://coolshell.cn/articles/17497.html)），CoolShell，2016
+- 陳皓，[《技術人員的發展之路》](https://coolshell.cn/articles/17583.html)（原連結｜[存檔](https://web.archive.org/web/20260513153311/https://coolshell.cn/articles/17583.html)），CoolShell，2016
+- 陳皓，[《程式設計師如何把控自己的職業》](https://coolshell.cn/articles/20977.html)（原連結｜[存檔](https://web.archive.org/web/20260613124741/https://coolshell.cn/articles/20977.html)），CoolShell，2020
 - 陳皓，[《左耳聽風》專欄](https://time.geekbang.org/column/48)，極客時間：[《彈力設計：認識故障和彈力設計》](https://time.geekbang.org/column/article/3912)、[《彈力設計：隔離設計》](https://time.geekbang.org/column/article/3917)、[《程式設計範式遊記（9）：程式設計的本質》](https://learn.lianglianglee.com/%e4%b8%93%e6%a0%8f/%e5%b7%a6%e8%80%b3%e5%90%ac%e9%a3%8e/038%20%20%e7%bc%96%e7%a8%8b%e8%8c%83%e5%bc%8f%e6%b8%b8%e8%ae%b0%ef%bc%889%ef%bc%89-%20%e7%bc%96%e7%a8%8b%e7%9a%84%e6%9c%ac%e8%b4%a8.md)、[《彈力設計總結》](https://www.lianglianglee.com/%E4%B8%93%E6%A0%8F/%E5%B7%A6%E8%80%B3%E5%90%AC%E9%A3%8E/051%20%20%E5%BC%B9%E5%8A%9B%E8%AE%BE%E8%AE%A1%E7%AF%87%E4%B9%8B%E2%80%9C%E5%BC%B9%E5%8A%9B%E8%AE%BE%E8%AE%A1%E6%80%BB%E7%BB%93%E2%80%9D.md)、[《降級設計》](https://learn.lianglianglee.com/%E4%B8%93%E6%A0%8F/%E5%B7%A6%E8%80%B3%E5%90%AC%E9%A3%8E/050%20%20%E5%BC%B9%E5%8A%9B%E8%AE%BE%E8%AE%A1%E7%AF%87%E4%B9%8B%E2%80%9C%E9%99%8D%E7%BA%A7%E8%AE%BE%E8%AE%A1%E2%80%9D.md)（後三篇為第三方存檔）
 - Robert Kowalski, *Algorithm = Logic + Control*, Communications of the ACM, 1979
 - Rob Pike, [Go Concurrency Patterns: Pipelines and cancellation](https://go.dev/blog/pipelines)

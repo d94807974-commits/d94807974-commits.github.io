@@ -9,8 +9,13 @@ markdown_url: {{ with .OutputFormats.Get "markdown" }}{{ .Permalink }}{{ end }}
 {{- if not .Date.IsZero }}
 date: {{ .Date.Format "2006-01-02T15:04:05-07:00" }}
 lastmod: {{ .Lastmod.Format "2006-01-02T15:04:05-07:00" }}
+{{- end }}{{"\n" | safeHTML }}{{ $author := .Params.author | default site.Params.author -}}
+{{- if (or (eq (printf "%T" $author) "[]string") (eq (printf "%T" $author) "[]interface {}")) -}}
+author: {{ delimit $author ", " | jsonify }}
+authors: {{ $author | jsonify }}
+{{- else -}}
+author: {{ $author | jsonify }}
 {{- end }}
-author: {{ site.Params.author | jsonify }}
 language: zh-TW
 {{- with .Params.description }}
 description: {{ . | jsonify }}

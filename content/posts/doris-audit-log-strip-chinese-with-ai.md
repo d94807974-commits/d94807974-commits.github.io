@@ -1,7 +1,7 @@
 ---
 title: "用 AI 給私有化 Doris 打補丁：重新編譯 FE 讓審計日誌去中文（2.1.6 / 2.1.2 實戰）"
 date: 2026-11-05T23:45:00+08:00
-lastmod: 2026-12-31T19:32:48+08:00
+lastmod: 2026-12-31T20:00:23+08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["Apache Doris", "審計日誌", "Log4j2", "FE", "私有化部署", "AI 協作", "Java", "維運"]
@@ -15,7 +15,9 @@ TocOpen: true
 > 📊 **圖解版**：[設定生成流程、補丁驗證順序與三種模式](/visual/doris-audit-log-strip-chinese-with-ai.html)（單頁 HTML，由 answer-me-with-html 產生）
 
 > [!VIEWPOINT] 核心觀點
-> Doris 審計日誌的 log4j2 設定是 FE 啟動時由 `Log4jConfig` 產生的，要抗重啟就得改這個產生器本身。整個補丁只替換 `doris-fe.jar` 裡的一個 class，用官方二進位包做 classpath 單獨編譯，不必全量編譯 Doris。
+> Doris 審計日誌的 log4j2 設定，是 FE 啟動時由 `Log4jConfig` 產生的。要抗重啟，就得改這個產生器本身。不要只改它每次都會重寫的產物。整個補丁只替換 `doris-fe.jar` 裡的一個 class。它用官方二進位包做 classpath 單獨編譯，不必全量編譯 Doris。
+
+補丁是否可信，要靠一條驗證鏈來證明。這條鏈包括版本、來源、編譯一致性、改動範圍與行為測試。
 
 > 本文所有數字都來自這次的真實操作記錄。伺服器地址、主機名、叢集 ID、真實安裝路徑都已脫敏，命令裡統一用 `${DORIS_HOME}`、`./work`、`./src`、`$JAVA_HOME` 這類佔位符。
 
@@ -50,7 +52,9 @@ FE **每次啟動都會重新生成並覆蓋它**，手改審計 appender 的 pa
 | 線上 `doris-fe.jar` 的 sha256 | 改程式碼、單類編譯、證明「未改動原始碼編譯結果 = 官方 class」 |
 | 最終決定和上線操作 | 起測試 FE，跑四種模式 + 重啟 + 執行時改日誌級別，生成 README / diff / 校驗和 |
 
-**一個真實的教訓：版本號拿錯過。**一開始對話裡給的版本是 2.1.2，AI 就照著 2.1.2 改了。後來使用者貼出線上生成的 XML，裡面有 `AuditFile`、`AuditConsole` 和 `<!--REPLACED BY AUDIT LOG MARKER-->`。AI 一核對原始碼發現：**2.1.2 根本沒有這些結構**（它只有一個叫 `Auditfile` 的審計 appender，小寫 f），這個 marker 要到 2.1.4 之後才出現。再跑一次 `SHOW FRONTENDS`，確認線上其實是 2.1.6-rc04，於是 2.1.2 的產物全部作廢重做。
+**一個真實的教訓：版本號拿錯過。**
+
+一開始對話裡給的版本是 2.1.2，AI 就照著 2.1.2 改了。後來使用者貼出線上生成的 XML，裡面有 `AuditFile`、`AuditConsole` 和 `<!--REPLACED BY AUDIT LOG MARKER-->`。AI 一核對原始碼發現：**2.1.2 根本沒有這些結構**。它只有一個叫 `Auditfile` 的審計 appender，小寫 f。這個 marker 要到 2.1.4 之後才出現。再跑一次 `SHOW FRONTENDS`，確認線上其實是 2.1.6-rc04，於是 2.1.2 的產物全部作廢重做。
 
 所以第一步永遠是：
 
@@ -76,7 +80,7 @@ SHOW FRONTENDS\G   -- 只看 Version 字段，例如 doris-2.1.6-rc04-653e315ba5
 
 另外，通過 HTTP `POST /rest/v1/log` 在執行時改日誌級別，會呼叫 `Log4jConfig.updateLogging()` → `reconfig()`，把整套流程再走一遍。
 
-結論很直接：**過濾規則只要寫進這個生成器，無論是重啟、Spring 重新載入，還是執行時 reconfig，生成出來的配置都會帶上它。**
+結論很直接：**過濾規則只要寫進這個生成器，生成出來的配置都會帶上它。**重啟、Spring 重新載入、執行時 reconfig，都一樣。
 
 Log4j2 有兩種現成手段可以用：
 
@@ -159,7 +163,7 @@ Log4j2 有兩種現成手段可以用：
 
 1. 拿**同版本官方二進位制包**裡的 `fe/lib/*` 做 classpath；
 2. 用 JDK 8 只編譯 `Log4jConfig.java`；
-3. **先編譯未改動的原始碼，證明結果和官方 jar 裡的 class 逐位元組一致**，再編譯改過的版本；
+3. **先編譯未改動的原始碼**。證明結果和官方 jar 裡的 class 逐位元組一致。然後再編譯改過的版本；
 4. 用 `jar uf` 只替換這一個條目。
 
 官方 jar 是 JDK 8 編譯的：`Version` 類裡記錄的編譯器分別是 1.8.0_352（2.1.6）和 1.8.0_312（2.1.2）；class 檔案 major version 為 52（Java 8，見 [JVM 規範第 4 章](https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html)）。補丁 class 也必須是 52，這樣在 JDK 8/11/17 上都能載入。
@@ -296,7 +300,7 @@ echo "audit_log_filter_chinese = strip" >> conf/fe.conf   # 可選，默認就�
 
 讓 Spring Boot 載入一份放在 conf 目錄之外、不會被覆蓋的靜態 log4j2 配置。在 2.1.6 上用**官方原版 jar** 實測，審計日誌裡的中文確實被刪掉了，但侷限也很明顯：
 
-1. **執行時一改日誌級別就失效。**通過 `/rest/v1/log` 修改日誌級別會觸發 `reconfig()`，切回程式碼生成的配置，審計日誌馬上又出現中文，直到下次重啟。這一點已實測復現。
+1. **執行時一改日誌級別就失效。**通過 `/rest/v1/log` 修改日誌級別，會觸發 `reconfig()`。配置會切回程式碼生成的版本。審計日誌馬上又出現中文，直到下次重啟。這一點已實測復現。
 2. 靜態 XML 不再跟隨 fe.conf 裡 `sys_log_*` / `audit_log_*` 的變化，需要手工維護。
 3. 從 FE 啟動到 HTTP 服務起來之前，用的仍是原配置。這段時間還沒有查詢，所以基本不影響審計日誌。
 
@@ -310,10 +314,75 @@ echo "audit_log_filter_chinese = strip" >> conf/fe.conf   # 可選，默認就�
 - **jar 和版本強繫結**：2.1.6 和 2.1.2 的 jar 不能混用；升級 Doris 後必須基於新版本原始碼重新打補丁。
 - 測試只覆蓋了 JDK 8 執行時和單 FE。多 FE 時每個 FE 都要替換。
 
-## 九、小結：用 AI 做私有化補丁的幾條經驗
+## 九、從第一性原理看這次補丁：改「產生規則」，不要改「產物」
 
-1. **給足上下文，尤其是準確版本號。**`SHOW FRONTENDS` 的 Version、線上生成的配置檔案、線上 jar 的 sha256，比任何口頭描述都可靠。這次走過的唯一一段彎路，就是版本號拿錯了。
-2. **讓 AI 自證一致性。**不要只要一個「編譯好的 jar」，而是要它證明：未改動原始碼編譯出的 class 與官方逐位元組一致，補丁 jar 與官方 jar 只差目標 class。這兩條證據成立，替換的風險就很可控。
+這次問題可以抽象成一個更一般的結構：
+
+- **產物**：`conf/log4j2-spring.xml`。它是 FE 每次啟動時寫出來的檔案。
+- **產生規則**：`Log4jConfig` 裡拼出 XML 的程式碼。
+- **觸發時機**：FE 啟動、Spring Boot 載入，以及執行時透過 `/rest/v1/log` 觸發的 `reconfig()`。
+
+如果一個檔案會被某個產生器反覆重寫，那麼對這個檔案的手工修改，只在下一次重寫之前有效。要讓修改長期有效，只有三條路：
+
+1. 改產生器，讓它每次都產出帶修改的結果。這次補丁走這條路。
+2. 讓載入方改讀另一份不會被重寫的檔案。`-Dlogging.config` 走這條路，但它只接管 Spring Boot 那一次載入，執行時 `reconfig()` 仍會切回產生器的結果。
+3. 關掉或繞開產生器。這次沒有這樣做，因為會牽動更多程式碼。
+
+這個判斷不依賴 Doris。任何「啟動時重新產生設定」的系統，都適用同一個問題：**你改的是產物，還是產生規則？修改要撐過哪些重新產生的時機？**（分析）
+
+### 補丁的驗證鏈
+
+這次交付可以看成一條驗證鏈。每一環都回答一個問題：
+
+| 環節 | 要回答的問題 | 證據 |
+|---|---|---|
+| 版本確認 | 線上到底是哪個版本？ | `SHOW FRONTENDS` 的 Version，加上線上生成 XML 的結構 |
+| 來源確認 | 線上 jar 是不是官方原版？ | 線上 `doris-fe.jar` 的 sha256 與官方值比對 |
+| 編譯環境確認 | 本地編譯能不能重現官方 class？ | 未改動原始碼編譯出的 class 與官方逐位元組一致 |
+| 改動範圍確認 | 補丁 jar 是否只改了目標 class？ | 逐條目比對 CRC，差異只有 `Log4jConfig.class` |
+| 行為確認 | 過濾是否在重啟與 reconfig 後仍生效？ | 四種模式的審計輸出、重啟、執行時改日誌級別 |
+| 失敗方式確認 | 設定錯誤時會不會悄悄失效？ | 非法設定值時 FE 拒絕啟動 |
+
+少任何一環，風險都會變大。例如跳過「來源確認」，可能把別人先前的修改覆蓋掉；跳過「編譯環境確認」，就無法判斷位元組差異來自補丁還是來自編譯器差異。
+
+### 和可重現建置的關係：相同點與邊界
+
+可重現建置（Reproducible Builds）有一個定義。給定相同的原始碼、建置環境與建置指令，任何一方都能重建出位元組完全相同的產物（文件依據）。SLSA 則是一套指南，用來提升軟體供應鏈的安全性。它用來降低產物被竄改的風險（文件依據）。
+
+這次先編譯未改動原始碼，證明與官方 class 逐位元組一致。這個做法和可重現建置共用一個核心性質：**獨立重做一次，再用結果檢查手上的產物是否等於宣稱的來源**。
+
+但兩者不能畫等號：
+
+- 可重現建置要求完整記錄建置環境，並能由第三方重做整個產物。這次只重現了一個 class，而且依賴官方二進位包提供的 classpath。
+- 這次沒有產生 SLSA 意義上的建置證明，也沒有簽章。sha256 與 CRC 比對只能證明內容一致，不能證明補丁 jar 在傳遞過程中由誰保管。
+- 逐位元組一致說明「編譯結果相同」，不說明「補丁邏輯正確」。邏輯正確仍要靠行為測試。
+
+所以，這次的做法借用了可重現建置的驗證思路。但它不是完整的供應鏈保證（分析）。
+
+## 十、升級與維運時的檢查
+
+補丁和版本強繫結，升級時最容易出問題。建議把下面幾項寫進升級步驟：
+
+1. 升級前記錄目前 `doris-fe.jar` 的 sha256，確認它是補丁版還是官方版。
+2. 升級後確認新版本的 `Log4jConfig` 結構是否改變。2.1.2 與 2.1.6 的差異說明，同一個需求在不同版本可能要重新移植。
+3. 不要把舊版本的補丁 jar 直接複製到新版本。
+4. 升級後重新執行上線驗證命令，確認生成的 `log4j2-spring.xml` 仍帶有 `%replace` 或 `RegexFilter`。
+5. 如果升級後暫時沒有補丁，要明確記錄一件事：審計日誌會恢復成含中文的狀態。這樣可以避免誤以為過濾仍在生效。
+
+### strip 與 drop 的取捨
+
+| 模式 | 保留什麼 | 失去什麼 | 適合情況 |
+|---|---|---|---|
+| none | 完整 SQL | 不滿足去中文需求 | 需要完整還原查詢內容 |
+| strip | 查詢結構、英文與數字部分 | 中文字面值與中文註釋，SQL 可能無法直接複製執行 | 需要保留審計軌跡，同時去掉中文 |
+| drop | 不含中文的審計記錄 | 含中文的整條記錄 | 只有在明確接受記錄缺失時才考慮 |
+
+審計日誌的價值在於事後能追溯「誰在什麼時候做了什麼」。drop 會讓一部分操作從檔案裡消失，所以一般建議 strip。如果審計要求是「記錄必須完整」，那麼 strip 也要先確認：刪掉中文後，剩下的內容是否仍足以識別這次操作（分析）。
+
+## 十一、小結：用 AI 做私有化補丁的幾條經驗
+
+1. **給足上下文，尤其是準確版本號。**有三項資訊比任何口頭描述都可靠：Version（`SHOW FRONTENDS` 輸出）、線上生成的配置檔案，以及 sha256（線上 jar）。這次走過的唯一一段彎路，就是版本號拿錯了。
+2. **讓 AI 自證一致性。**不要只要一個「編譯好的 jar」，而是要它證明兩件事。第一，未改動原始碼編譯出的 class 與官方逐位元組一致。第二，補丁 jar 與官方 jar 只差目標 class。這兩條證據成立，替換的風險就很可控。
 3. **最小改動。**只改生成器一個類；配置項由補丁自己讀取，不碰 `Config.java`；生成檔案的結構保持不變；配置非法時 FE 拒絕啟動，不讓過濾悄悄失效。
 4. **先找免改程式碼的方案，並把侷限講清楚。**`-Dlogging.config` 能用，但一次執行時 reconfig 就會失效。這類邊界一定要實測，不能只靠推斷。
 5. **人來做最後一步。**停 FE、備份、替換、回滾這些生產操作，由人按 README 執行；AI 負責準備好材料，並給出可核對的證據。
@@ -325,3 +394,5 @@ echo "audit_log_filter_chinese = strip" >> conf/fe.conf   # 可選，默認就�
 - Apache Doris 文件：[審計日誌](https://doris.apache.org/zh-CN/docs/3.x/admin-manual/audit-plugin/) ｜ [FE 日誌管理](https://doris.apache.org/zh-CN/docs/3.x/admin-manual/log-management/fe-log/)（2.1 文件已歸檔，連結為當前版本）｜ [下載](https://doris.apache.org/download)
 - Log4j2：[Pattern Layout（%replace）](https://logging.apache.org/log4j/2.x/manual/pattern-layout.html) ｜ [Filters（RegexFilter）](https://logging.apache.org/log4j/2.x/manual/filters.html)
 - [JVM 規範第 4 章：class 檔案格式（major version）](https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html)
+- [Reproducible Builds：定義](https://reproducible-builds.org/docs/definition/)
+- [SLSA：Supply-chain Levels for Software Artifacts](https://slsa.dev/spec/v1.0/about)

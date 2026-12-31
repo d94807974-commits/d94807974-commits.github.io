@@ -14,6 +14,14 @@
       "language" "zh-TW"
       "_markdown_url" $md
   -}}
+  {{- $a := .Params.author | default site.Params.author -}}
+  {{- $authors := slice -}}
+  {{- if (or (eq (printf "%T" $a) "[]string") (eq (printf "%T" $a) "[]interface {}")) -}}
+    {{- range $a }}{{ $authors = $authors | append (dict "name" .) }}{{ end -}}
+  {{- else if $a -}}
+    {{- $authors = slice (dict "name" $a) -}}
+  {{- end -}}
+  {{- $item = merge $item (dict "authors" $authors) -}}
   {{- $items = $items | append $item -}}
 {{- end -}}
 {{- $feed := dict

@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="zh-TW" data-theme="blueprint" data-mode="auto" data-style="80">
+<html lang="zh-TW" data-theme="paper" data-mode="auto" data-style="80">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-COhqkbaPOF+O1MeXzrrqyxS5JHiLZTzpFZpBTV1Hy4A=' 'sha256-lPqFPx9oza8AmRj6iqQLqEVdDcwxhxzQ3yQnVhy8ZDM='; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="Answer me with HTML 0.5.11">
-<title>圖解：Doris FE 審計日誌去中文補丁</title>
+<title>圖解：用 AI 給私有化 Doris 打補丁</title>
 <style>
 html[data-theme="blueprint"], html[data-theme="blueprint"][data-mode="light"] {
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -883,6 +883,32 @@ table.am-mark { background: none; }
 @media print { .am-remark-pop { display: none !important; } }
 
 
+/* Diff block (only on pages that have one): red and green lines, a hunk row, and two gutters, old and new, drawn from data-o / data-n.
+   The hues are fixed and mixed into the theme's own --fill and --ink, so they read as green and red in every theme, light and dark. */
+.am-codeblock--diff { --diff-add: #1f9d4d; --diff-del: #d1344a; }
+.am-code-stat { display: inline-flex; gap: 6px; flex: none; font: var(--am-fs-small)/1.3 var(--font-mono); }
+.am-code-stat-add { color: color-mix(in srgb, var(--diff-add) 75%, var(--ink)); }
+.am-code-stat-del { color: color-mix(in srgb, var(--diff-del) 75%, var(--ink)); }
+.am-code--diff .am-ln { display: flex; padding: 0 14px 0 0; }
+.am-code--diff:not(.am-code--dnum) .am-ln { padding-left: 14px; }
+.am-code--dnum .am-ln::before, .am-code--dnum .am-ln::after {
+  flex: none; box-sizing: content-box; width: 3.5ch; padding: 0 6px; text-align: right; color: var(--ink-3);
+  user-select: none; -webkit-user-select: none;
+}
+.am-code--dnum .am-ln::before { content: attr(data-o); order: -2; }
+.am-code--dnum .am-ln::after { content: attr(data-n); order: -1; margin-right: 10px; }
+.am-ln--add { background: color-mix(in srgb, var(--diff-add) 14%, var(--fill)); }
+.am-ln--del { background: color-mix(in srgb, var(--diff-del) 14%, var(--fill)); }
+.am-ln--add::before, .am-ln--add::after { background: color-mix(in srgb, var(--diff-add) 28%, var(--fill)); }
+.am-ln--del::before, .am-ln--del::after { background: color-mix(in srgb, var(--diff-del) 28%, var(--fill)); }
+.am-code--diff .am-ln--hl { box-shadow: none; }
+.am-code--diff .am-ln--hl::before { box-shadow: inset 3px 0 0 var(--accent); }
+.am-code--diff .am-ln--ctx.am-ln--hl { background: var(--accent-bg); }
+.am-code--diff .am-ln--hunk { display: block; min-height: 0; padding: 1px 14px; font-size: var(--am-fs-fine); color: var(--ink-3); background: color-mix(in srgb, var(--accent) 8%, var(--fill)); }
+.am-code--dnum .am-ln--hunk::before, .am-code--dnum .am-ln--hunk::after { content: none; }
+.am-code--diff .am-ln--meta { display: none; }
+
+
 html[data-theme="blueprint"] .am-frame { border: 1px solid var(--line); padding: 30px; }
 html[data-theme="blueprint"] .am-frame::before {
   content: ""; position: absolute; inset: 18px; border: 1px solid var(--line); pointer-events: none;
@@ -910,148 +936,832 @@ html[data-theme="paper"] .am-md table { font-family: var(--font-sans); }
 </style>
 </head>
 <body>
-<div class="am-toolbar" data-am-root-lang="zh-TW" data-am-root-theme="blueprint" data-am-root-mode="auto" data-am-root-style="80">
-<label class="am-pick">主題<select data-am="theme"><option value="blueprint" selected>圖紙</option><option value="shadcn">卡片</option><option value="paper">紙張</option></select></label>
+<div class="am-toolbar" data-am-root-lang="zh-TW" data-am-root-theme="paper" data-am-root-mode="auto" data-am-root-style="80">
+<label class="am-pick">主題<select data-am="theme"><option value="blueprint">圖紙</option><option value="shadcn">卡片</option><option value="paper" selected>紙張</option></select></label>
 <label class="am-pick">明暗<select data-am="mode"><option value="auto" selected>跟隨系統</option><option value="light">淺色</option><option value="dark">深色</option></select></label>
 <button class="am-btn" type="button" data-am="scale-down" data-min="0.8" data-max="1.5" data-step="0.05" aria-label="縮小文字" title="縮小文字" hidden>A−</button><button class="am-btn" type="button" data-am="scale-up" data-min="0.8" data-max="1.5" data-step="0.05" aria-label="放大文字" title="放大文字" hidden>A+</button>
 <button class="am-btn am-btn--reply" type="button" data-am="reply" data-ui="{&quot;button&quot;:&quot;回覆&quot;,&quot;comment&quot;:&quot;評論&quot;,&quot;commentHint&quot;:&quot;對這個面板的意見&quot;,&quot;title&quot;:&quot;你的回覆&quot;,&quot;hint&quot;:&quot;複製後貼回和 Agent 的對話，它會按你的選擇和意見繼續。&quot;,&quot;copy&quot;:&quot;複製回覆&quot;,&quot;copyFailed&quot;:&quot;複製失敗 — 請按 Cmd/Ctrl+C&quot;,&quot;close&quot;:&quot;關閉&quot;,&quot;suggested&quot;:&quot;建議&quot;,&quot;empty&quot;:&quot;先選擇選項，或在面板上寫評論。&quot;,&quot;decisions&quot;:&quot;決定&quot;,&quot;comments&quot;:&quot;評論&quot;,&quot;confirmed&quot;:&quot;確認了建議&quot;,&quot;untouched&quot;:&quot;未作答，建議&quot;,&quot;was&quot;:&quot;原為&quot;,&quot;typed&quot;:&quot;以 \&quot;&gt;\&quot; 開頭的行是讀者輸入的文字。&quot;,&quot;raw&quot;:&quot;查看將複製的文字&quot;,&quot;preview&quot;:&quot;預覽&quot;,&quot;count&quot;:{&quot;answered&quot;:&quot;已作答 {n} 項&quot;,&quot;comments&quot;:&quot;評論 {n} 則&quot;,&quot;remarks&quot;:&quot;標註 {n} 處&quot;},&quot;done&quot;:&quot;已複製 ✓&quot;,&quot;remarks&quot;:&quot;標註&quot;,&quot;kinds&quot;:{&quot;suggestion&quot;:&quot;建議&quot;,&quot;keep&quot;:&quot;保留&quot;,&quot;question&quot;:&quot;疑問&quot;,&quot;concern&quot;:&quot;關注&quot;}}">回覆</button>
 <button class="am-btn am-btn--remark" type="button" data-am="remark" data-ui="{&quot;button&quot;:&quot;標註&quot;,&quot;need&quot;:&quot;選擇標籤後才能儲存&quot;,&quot;hint&quot;:&quot;批註（可選）&quot;,&quot;save&quot;:&quot;儲存&quot;,&quot;remove&quot;:&quot;刪除&quot;,&quot;clear&quot;:&quot;清除所有標註&quot;,&quot;clearConfirm&quot;:&quot;再次點擊以清除 {n} 處標註&quot;,&quot;section&quot;:&quot;標註&quot;,&quot;kinds&quot;:{&quot;suggestion&quot;:&quot;建議&quot;,&quot;keep&quot;:&quot;保留&quot;,&quot;question&quot;:&quot;疑問&quot;,&quot;concern&quot;:&quot;關注&quot;}}">標註</button>
 <button class="am-btn" type="button" data-am="copy" data-done="已複製 ✓">複製源稿</button>
 </div>
-<main class="am-sheet">
-<header class="am-head"><p class="am-colophon">Generated by <a href="https://github.com/QingYunA/answer-me-with-html" target="_blank" rel="noopener">Answer me with HTML</a> 0.5.11 · 2026-11-09 15:59 · <a href="https://github.com/QingYunA/answer-me-with-html" target="_blank" rel="noopener">★ Star on GitHub</a></p><h1>圖解：Doris FE 審計日誌去中文補丁</h1><p class="am-sub">改生成器，只換一個 class</p><div class="am-intro am-md"><div class="am-md"><p>log4j2 設定由 Log4jConfig 在 FE 啟動時生成。把過濾規則寫進生成器，重啟和執行時 reconfig 都會帶上它。</p>
+<main class="am-doc">
+<header class="am-head"><p class="am-colophon">Generated by <a href="https://github.com/QingYunA/answer-me-with-html" target="_blank" rel="noopener">Answer me with HTML</a> 0.5.11 · 2026-12-31 20:02 · <a href="https://github.com/QingYunA/answer-me-with-html" target="_blank" rel="noopener">★ Star on GitHub</a></p><h1>圖解：用 AI 給私有化 Doris 打補丁</h1><p class="am-sub">重新編譯 FE 讓審計日誌去中文（完整圖解版）</p><div class="am-intro am-md"><div class="am-md"><p>共同作者：Donald、Grok Bot。原文：<a href="/posts/doris-audit-log-strip-chinese-with-ai/">閱讀原文</a> 。本頁按原文順序保留每個 H2、H3、案例、失效邊界與完整表格。</p>
+</div>
+<div class="am-callout am-callout--ok" role="note"><div class="am-callout-title">核心觀點</div><div class="am-callout-body am-md"><p>Doris 審計日誌的 log4j2 設定，是 FE 啟動時由 <code>Log4jConfig</code> 產生的。要抗重啟，就得改這個產生器本身。不要只改它每次都會重寫的產物。整個補丁只替換 <code>doris-fe.jar</code> 裡的一個 class。它用官方二進位包做 classpath 單獨編譯，不必全量編譯 Doris。</p>
+<p>補丁是否可信，要靠一條驗證鏈來證明。這條鏈包括版本、來源、編譯一致性、改動範圍與行為測試。</p>
+</div></div>
+<div class="am-md"><blockquote>
+<p>本文所有數字都來自這次的真實操作記錄。伺服器地址、主機名、叢集 ID、真實安裝路徑都已脫敏，命令裡統一用 <code>${DORIS_HOME}</code>、<code>./work</code>、<code>./src</code>、<code>$JAVA_HOME</code> 這類佔位符。</p>
+</blockquote>
 </div></div></header>
-<div class="am-frame">
-<div class="am-ruler am-ruler--top" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div><div class="am-ruler am-ruler--bottom" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div><div class="am-ruler am-ruler--left" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span></div><div class="am-ruler am-ruler--right" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span></div>
-<div class="am-grid" style="--cols: 2">
-<section class="am-panel am-span-wide" id="panel-A" style="grid-column: span 2" data-span="2">
-<header class="am-panel-head"><span class="am-panel-id">A</span><h2>結論</h2></header>
-<div class="am-panel-body"><div class="am-callout am-callout--ok" role="note"><div class="am-callout-title">補丁範圍</div><div class="am-callout-body am-md"><p>只替換 doris-fe.jar 裡的 Log4jConfig.class。用官方二進位制包的 lib 做 classpath，單獨編譯這一個類。</p>
-</div></div></div>
+<div class="am-doc-layout am-doc-layout--rail-end">
+<nav class="am-toc" aria-label="目錄" data-side="end" data-flow="in"><details class="am-outline"><summary aria-label="目錄"><span class="am-ticks" aria-hidden="true"><i class="am-tick" data-id="A" data-title="A · 一、背景與需求"></i><i class="am-tick" data-id="B" data-title="B · 二、和 AI 協作的過程"></i><i class="am-tick" data-id="C" data-title="C · 三、原理：為什麼改生成程式碼就能抗重啟"></i><i class="am-tick" data-id="D" data-title="D · 四、不全量編譯：只編譯一個類"></i><i class="am-tick" data-id="E" data-title="E · 五、配置項與測試結果"></i><i class="am-tick" data-id="F" data-title="F · 六、交付前的防錯"></i><i class="am-tick" data-id="G" data-title="G · 七、免換 jar 的方案：`-Dlogging.config` 及其侷限"></i><i class="am-tick" data-id="H" data-title="H · 八、風險與邊界"></i><i class="am-tick" data-id="I" data-title="I · 九、從第一性原理看這次補丁：改「產生規則」，不要改「產物」"></i><i class="am-tick" data-id="J" data-title="J · 十、升級與維運時的檢查"></i><i class="am-tick" data-id="K" data-title="K · 十一、小結：用 AI 做私有化補丁的幾條經驗"></i><i class="am-tick" data-id="L" data-title="L · 參考"></i></span></summary><ol class="am-outline-list"><li><a href="#panel-A">A · 一、背景與需求</a></li><li><a href="#panel-B">B · 二、和 AI 協作的過程</a></li><li><a href="#panel-C">C · 三、原理：為什麼改生成程式碼就能抗重啟</a></li><li><a href="#panel-D">D · 四、不全量編譯：只編譯一個類</a></li><li><a href="#panel-E">E · 五、配置項與測試結果</a></li><li><a href="#panel-F">F · 六、交付前的防錯</a></li><li><a href="#panel-G">G · 七、免換 jar 的方案：`-Dlogging.config` 及其侷限</a></li><li><a href="#panel-H">H · 八、風險與邊界</a></li><li><a href="#panel-I">I · 九、從第一性原理看這次補丁：改「產生規則」，不要改「產物」</a></li><li><a href="#panel-J">J · 十、升級與維運時的檢查</a></li><li><a href="#panel-K">K · 十一、小結：用 AI 做私有化補丁的幾條經驗</a></li><li><a href="#panel-L">L · 參考</a></li></ol></details></nav>
+<div class="am-doc-body">
+<section class="am-panel" id="panel-A">
+<header class="am-panel-head"><span class="am-panel-id">A</span><h2>一、背景與需求</h2></header>
+<div class="am-panel-body"><div class="am-md"><p>手上有兩套私有化部署的 Apache Doris，都是單 FE（Master）：</p>
+<div class="am-table-wrap"><table>
+<thead>
+<tr>
+<th>叢集</th>
+<th>FE 版本（<code>SHOW FRONTENDS</code> 的 Version）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A</td>
+<td><code>doris-2.1.6-rc04-653e315ba5</code></td>
+</tr>
+<tr>
+<td>B</td>
+<td><code>doris-2.1.2-rc04-b130df2488</code></td>
+</tr>
+</tbody></table></div>
+<p>需求很簡單：<strong>FE 的審計日誌 <code>fe.audit.log</code> 裡不要出現中文</strong>。SQL 裡的中文字串常量、中文別名、中文註釋都算。</p>
+<p>麻煩在於，<code>${DORIS_HOME}/fe/conf/</code> 裡那個 <code>log4j2-spring.xml</code> 頭部寫著：</p>
+</div>
+<figure class="am-codeblock"><figcaption class="am-code-head"><span class="am-code-title"></span><span class="am-code-lang">xml</span><button class="am-code-copy" type="button" data-am="copy-code" data-done="已複製 ✓">複製</button></figcaption><pre class="am-code"><code data-lang="xml"><span class="am-ln">&lt;!-- Auto Generated. DO NOT MODIFY IT! --&gt;</span><span class="am-ln">&lt;Configuration status=&quot;info&quot; packages=&quot;org.apache.doris.common&quot;&gt;</span></code></pre></figure>
+<div class="am-md"><p>FE <strong>每次啟動都會重新生成並覆蓋它</strong>，手改審計 appender 的 pattern 撐不過一次重啟。把檔案設成只讀也不行：FE 寫不進去，直接啟動失敗。</p>
+</div></div>
 </section>
-<section class="am-panel am-span-wide" id="panel-B" style="grid-column: span 2" data-span="2">
-<header class="am-panel-head"><span class="am-panel-id">B</span><h2>設定生成流程</h2></header>
-<div class="am-panel-body"><figure class="am-diagram am-flow"><svg viewBox="0 0 813 148" width="813" height="148" role="img" aria-label="流程圖：FE 啟動、Log4jConfig、XML 模板、log4j2-spring.xml、Log4j 上下文、REST 改日誌級別" xmlns="http://www.w3.org/2000/svg"><defs><marker id="am1-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="am-arrow" d="M0,0 L10,5 L0,10 z"/></marker></defs><g></g><g><g data-step="0"><path class="am-edge" d="M123.9,106 L164.9,106 Q205.9,106 235.6,96.4 L265.4,86.9" marker-end="url(#am1-arrow)"/><g class="am-edge-label"><rect x="170.3" y="97" width="71.2" height="18" rx="3"/><text x="205.9" y="106" text-anchor="middle" dominant-baseline="central">initLogging</text></g></g><g data-step="1"><path class="am-edge" d="M367.3,70.5 L396.2,70.5 Q425,70.5 453.9,70.5 L482.8,70.5" marker-end="url(#am1-arrow)"/><g class="am-edge-label"><rect x="391.3" y="61.5" width="67.5" height="18" rx="3"/><text x="425" y="70.5" text-anchor="middle" dominant-baseline="central">替換佔位符</text></g></g><g data-step="2"><path class="am-edge" d="M566.4,88 L591.1,98.8 Q615.8,109.5 638.9,109.5 L662,109.5" marker-end="url(#am1-arrow)"/><g class="am-edge-label"><rect x="593.5" y="100.5" width="44.5" height="18" rx="3"/><text x="615.8" y="109.5" text-anchor="middle" dominant-baseline="central">寫檔案</text></g></g><g data-step="3"><path class="am-edge" d="M566.4,53 L591.1,42.3 Q615.8,31.5 646.7,31.5 L677.6,31.5" marker-end="url(#am1-arrow)"/><g class="am-edge-label"><rect x="599.3" y="22.5" width="33" height="18" rx="3"/><text x="615.8" y="31.5" text-anchor="middle" dominant-baseline="central">載入</text></g></g><g data-step="4"><path class="am-edge am-edge--dashed" d="M146.3,35 L176.1,35 Q205.9,35 235.6,44.6 L265.4,54.1" marker-end="url(#am1-arrow)"/><g class="am-edge-label"><rect x="179.2" y="26" width="53.2" height="18" rx="3"/><text x="205.9" y="35" text-anchor="middle" dominant-baseline="central">reconfig</text></g></g></g><g><g class="am-node am-node--round" data-key="FE 啟動" data-step="0"><rect class="am-node-shape" x="36.3" y="88.5" width="87.6" height="35" rx="17.5"/><text x="80.1" y="106" text-anchor="middle" dominant-baseline="central" class="am-node-text">FE 啟動</text></g><g class="am-node am-node--rect am-node--hi" data-key="Log4jConfig" data-step="0"><rect class="am-node-shape" x="265.4" y="53" width="101.8" height="35" rx="3"/><text x="316.4" y="70.5" text-anchor="middle" dominant-baseline="central" class="am-node-text">Log4jConfig</text></g><g class="am-node am-node--rect" data-key="XML 模板" data-step="1"><rect class="am-node-shape" x="482.8" y="53" width="86.8" height="35" rx="3"/><text x="526.2" y="70.5" text-anchor="middle" dominant-baseline="central" class="am-node-text">XML 模板</text></g><g class="am-node am-node--db" data-key="log4j2-spring.xml" data-step="2"><path class="am-node-shape" d="M662,92 A68.5,7 0 0 1 799,92 V127 A68.5,7 0 0 1 662,127 Z"/><path class="am-node-shape" d="M662,92 A68.5,7 0 0 0 799,92"/><text x="730.5" y="113.5" text-anchor="middle" dominant-baseline="central" class="am-node-text">log4j2-spring.xml</text></g><g class="am-node am-node--rect" data-key="Log4j 上下文" data-step="3"><rect class="am-node-shape" x="677.6" y="14" width="105.7" height="35" rx="3"/><text x="730.5" y="31.5" text-anchor="middle" dominant-baseline="central" class="am-node-text">Log4j 上下文</text></g><g class="am-node am-node--rect" data-key="REST 改日誌級別" data-step="4"><rect class="am-node-shape" x="14" y="17.5" width="132.3" height="35" rx="3"/><text x="80.1" y="35" text-anchor="middle" dominant-baseline="central" class="am-node-text">REST 改日誌級別</text></g></g></svg></figure></div>
+<section class="am-panel" id="panel-B">
+<header class="am-panel-head"><span class="am-panel-id">B</span><h2>二、和 AI 協作的過程</h2></header>
+<div class="am-panel-body"><div class="am-md"><p>這次的分工大致是這樣的：</p>
+<div class="am-table-wrap"><table>
+<thead>
+<tr>
+<th>人提供</th>
+<th>AI 負責</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>準確版本號（<code>SHOW FRONTENDS\G</code> 的 <code>Version</code> 欄位）</td>
+<td>按 tag 拉對應原始碼，定位生成 XML 的程式碼（<code>Log4jConfig</code>）</td>
+</tr>
+<tr>
+<td>線上自動生成的 <code>log4j2-spring.xml</code> 內容（appender 名、pattern）</td>
+<td>先判斷有沒有<strong>不換 jar</strong> 就能做到的辦法（配置項、自訂模板）</td>
+</tr>
+<tr>
+<td>線上 <code>doris-fe.jar</code> 的 sha256</td>
+<td>改程式碼、單類編譯、證明「未改動原始碼編譯結果 = 官方 class」</td>
+</tr>
+<tr>
+<td>最終決定和上線操作</td>
+<td>起測試 FE，跑四種模式 + 重啟 + 執行時改日誌級別，生成 README / diff / 校驗和</td>
+</tr>
+</tbody></table></div>
+<p><strong>一個真實的教訓：版本號拿錯過。</strong></p>
+<p>一開始對話裡給的版本是 2.1.2，AI 就照著 2.1.2 改了。後來使用者貼出線上生成的 XML，裡面有 <code>AuditFile</code>、<code>AuditConsole</code> 和 <code>&lt;!--REPLACED BY AUDIT LOG MARKER--&gt;</code>。AI 一核對原始碼發現：<strong>2.1.2 根本沒有這些結構</strong>。它只有一個叫 <code>Auditfile</code> 的審計 appender，小寫 f。這個 marker 要到 2.1.4 之後才出現。再跑一次 <code>SHOW FRONTENDS</code>，確認線上其實是 2.1.6-rc04，於是 2.1.2 的產物全部作廢重做。</p>
+<p>所以第一步永遠是：</p>
+</div>
+<figure class="am-codeblock"><figcaption class="am-code-head"><span class="am-code-title"></span><span class="am-code-lang">sql</span><button class="am-code-copy" type="button" data-am="copy-code" data-done="已複製 ✓">複製</button></figcaption><pre class="am-code"><code data-lang="sql"><span class="am-ln">SHOW FRONTENDS\G   -- 只看 Version 字段，例如 doris-2.1.6-rc04-653e315ba5</span></code></pre></figure>
+<div class="am-md"><p>版本號最後那段是 commit 短 hash。拿它和官方二進位制包裡 <code>Version</code> 類記錄的 <code>doris_build_short_hash</code> 對一下，就能確認原始碼 tag 選對了。</p>
+<p>後來 B 叢集（真的是 2.1.2-rc04）也要同樣的補丁。這次 AI 沒有直接套用 2.1.6 的檔案，而是按 2.1.2 的原始碼結構重新移植了一遍（差異見第四節末尾）。</p>
+</div></div>
 </section>
 <section class="am-panel" id="panel-C">
-<header class="am-panel-head"><span class="am-panel-id">C</span><h2>補丁的驗證順序</h2></header>
-<div class="am-panel-body"><figure class="am-diagram am-seq"><svg viewBox="0 0 413 310" width="413" height="310" role="img" aria-label="時序圖：工程師、編譯器、jar" xmlns="http://www.w3.org/2000/svg"><defs><marker id="am2-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="am-arrow" d="M0,0 L10,5 L0,10 z"/></marker></defs><line class="am-lifeline" x1="54" y1="42" x2="54" y2="306"/><g data-key="工程師"><rect class="am-actor" x="12" y="8" width="84" height="34" rx="2"/><text x="54" y="25" text-anchor="middle" dominant-baseline="central" class="am-actor-text" font-weight="600">工程師</text></g><line class="am-lifeline" x1="246.1" y1="42" x2="246.1" y2="306"/><g data-key="編譯器"><rect class="am-actor" x="204.1" y="8" width="84" height="34" rx="2"/><text x="246.1" y="25" text-anchor="middle" dominant-baseline="central" class="am-actor-text" font-weight="600">編譯器</text></g><line class="am-lifeline" x1="358.1" y1="42" x2="358.1" y2="306"/><g data-key="jar"><rect class="am-actor" x="316.1" y="8" width="84" height="34" rx="2"/><text x="358.1" y="25" text-anchor="middle" dominant-baseline="central" class="am-actor-text" font-weight="600">jar</text></g><g data-step="0"><text x="150" y="70" text-anchor="middle">編譯未改動的原始碼</text><path class="am-edge" d="M54,80 L244.1,80" marker-end="url(#am2-arrow)"/><text class="am-step" x="60" y="74" text-anchor="start">1</text></g><g data-step="1"><text x="150" y="110" text-anchor="middle">與官方 class 逐位元組一致</text><path class="am-edge am-edge--dashed" d="M246.1,120 L56,120" marker-end="url(#am2-arrow)"/><text class="am-step" x="240.1" y="114" text-anchor="end">2</text></g><g data-step="2"><text x="150" y="150" text-anchor="middle">編譯改過的原始碼</text><path class="am-edge" d="M54,160 L244.1,160" marker-end="url(#am2-arrow)"/><text class="am-step" x="60" y="154" text-anchor="start">3</text></g><g data-step="3"><text x="206" y="190" text-anchor="middle">jar uf 替換一個條目</text><path class="am-edge" d="M54,200 L356.1,200" marker-end="url(#am2-arrow)"/><text class="am-step" x="60" y="194" text-anchor="start">4</text></g><g data-step="4"><text x="206" y="230" text-anchor="middle">比對每個條目的 CRC</text><path class="am-edge" d="M54,240 L356.1,240" marker-end="url(#am2-arrow)"/><text class="am-step" x="60" y="234" text-anchor="start">5</text></g><g data-step="5"><text x="206" y="270" text-anchor="middle">只差 Log4jConfig.class</text><path class="am-edge am-edge--dashed" d="M358.1,280 L56,280" marker-end="url(#am2-arrow)"/><text class="am-step" x="352.1" y="274" text-anchor="end">6</text></g></svg></figure></div>
+<header class="am-panel-head"><span class="am-panel-id">C</span><h2>三、原理：為什麼改生成程式碼就能抗重啟</h2></header>
+<div class="am-panel-body"><div class="am-md"><figure class="am-figure"><img data-am-src="/workspace/d94807974-commits.github.io/static/images/doris-audit-log-strip-chinese-with-ai/flow.svg" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI3NjAiIGhlaWdodD0iNjE4IiB2aWV3Qm94PSIwIDAgNzYwIDYxOCIgZm9udC1mYW1pbHk9IlBpbmdGYW5nIFNDLE1pY3Jvc29mdCBZYUhlaSxOb3RvIFNhbnMgQ0pLIFNDLHNhbnMtc2VyaWYiPgo8cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZmZmZmZmIi8+CjxkZWZzPjxtYXJrZXIgaWQ9ImEiIG1hcmtlcldpZHRoPSIxMCIgbWFya2VySGVpZ2h0PSIxMCIgcmVmWD0iNSIgcmVmWT0iNSIgb3JpZW50PSJhdXRvIj48cGF0aCBkPSJNMCwwIEwxMCw1IEwwLDEwIHoiIGZpbGw9IiM1NTUiLz48L21hcmtlcj48L2RlZnM+CjxyZWN0IHg9IjEzMCIgeT0iMTUiIHdpZHRoPSI1MDAiIGhlaWdodD0iNTgiIHJ4PSIxMCIgZmlsbD0iI2VlZjRmZiIgc3Ryb2tlPSIjM2I2ZmQ4IiBzdHJva2Utd2lkdGg9IjIiLz4KPHRleHQgeD0iMzgwIiB5PSI0MCIgZm9udC1zaXplPSIxOCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzIyMiIgZm9udC13ZWlnaHQ9ImJvbGQiPkZFIOWQr+WKqCBEb3Jpc0ZFPC90ZXh0Pgo8dGV4dCB4PSIzODAiIHk9IjYxIiBmb250LXNpemU9IjE0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjNTU1Ij5pbml0TG9nZ2luZygpPC90ZXh0Pgo8bGluZSB4MT0iMzgwIiB5MT0iNzMiIHgyPSIzODAiIHkyPSI5NSIgc3Ryb2tlPSIjNTU1IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiLz4KPHJlY3QgeD0iMTMwIiB5PSI5OSIgd2lkdGg9IjUwMCIgaGVpZ2h0PSI1OCIgcng9IjEwIiBmaWxsPSIjZmZmNGU1IiBzdHJva2U9IiNlODg5MGMiIHN0cm9rZS13aWR0aD0iMiIvPgo8dGV4dCB4PSIzODAiIHk9IjEyNCIgZm9udC1zaXplPSIxOCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzIyMiIgZm9udC13ZWlnaHQ9ImJvbGQiPuOAkOihpeS4geOAkeivuyBmZS5jb25mPC90ZXh0Pgo8dGV4dCB4PSIzODAiIHk9IjE0NSIgZm9udC1zaXplPSIxNCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzU1NSI+YXVkaXRfbG9nX2ZpbHRlcl9jaGluZXNlIOetiTwvdGV4dD4KPGxpbmUgeDE9IjM4MCIgeTE9IjE1NyIgeDI9IjM4MCIgeTI9IjE3OSIgc3Ryb2tlPSIjNTU1IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiLz4KPHJlY3QgeD0iMTMwIiB5PSIxODMiIHdpZHRoPSI1MDAiIGhlaWdodD0iNTgiIHJ4PSIxMCIgZmlsbD0iI2VlZjRmZiIgc3Ryb2tlPSIjM2I2ZmQ4IiBzdHJva2Utd2lkdGg9IjIiLz4KPHRleHQgeD0iMzgwIiB5PSIyMDgiIGZvbnQtc2l6ZT0iMTgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMyMjIiIGZvbnQtd2VpZ2h0PSJib2xkIj5Mb2c0akNvbmZpZy5yZWNvbmZpZygpPC90ZXh0Pgo8dGV4dCB4PSIzODAiIHk9IjIyOSIgZm9udC1zaXplPSIxNCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzU1NSI+5ou8IFhNTCDmqKHmnb8gKyDljaDkvY3nrKbmm7/mjaI8L3RleHQ+CjxsaW5lIHgxPSIzODAiIHkxPSIyNDEiIHgyPSIzODAiIHkyPSIyNjMiIHN0cm9rZT0iIzU1NSIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIi8+CjxyZWN0IHg9IjEzMCIgeT0iMjY3IiB3aWR0aD0iNTAwIiBoZWlnaHQ9IjU4IiByeD0iMTAiIGZpbGw9IiNmZmY0ZTUiIHN0cm9rZT0iI2U4ODkwYyIgc3Ryb2tlLXdpZHRoPSIyIi8+Cjx0ZXh0IHg9IjM4MCIgeT0iMjkyIiBmb250LXNpemU9IjE4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMjIyIiBmb250LXdlaWdodD0iYm9sZCI+44CQ6KGl5LiB44CR5rOo5YWl5a6h6K6h6L+H5rukPC90ZXh0Pgo8dGV4dCB4PSIzODAiIHk9IjMxMyIgZm9udC1zaXplPSIxNCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzU1NSI+c3RyaXA6ICVyZXBsYWNlIC8gZHJvcDogUmVnZXhGaWx0ZXI8L3RleHQ+CjxsaW5lIHgxPSIzODAiIHkxPSIzMjUiIHgyPSIzODAiIHkyPSIzNDciIHN0cm9rZT0iIzU1NSIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIi8+CjxyZWN0IHg9IjEzMCIgeT0iMzUxIiB3aWR0aD0iNTAwIiBoZWlnaHQ9IjU4IiByeD0iMTAiIGZpbGw9IiNlZWY0ZmYiIHN0cm9rZT0iIzNiNmZkOCIgc3Ryb2tlLXdpZHRoPSIyIi8+Cjx0ZXh0IHg9IjM4MCIgeT0iMzc2IiBmb250LXNpemU9IjE4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMjIyIiBmb250LXdlaWdodD0iYm9sZCI+5YaZIGNvbmYvbG9nNGoyLXNwcmluZy54bWw8L3RleHQ+Cjx0ZXh0IHg9IjM4MCIgeT0iMzk3IiBmb250LXNpemU9IjE0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjNTU1Ij5BdXRvIEdlbmVyYXRlZO+8jOavj+asoeimhuebljwvdGV4dD4KPGxpbmUgeDE9IjM4MCIgeTE9IjQwOSIgeDI9IjM4MCIgeTI9IjQzMSIgc3Ryb2tlPSIjNTU1IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiLz4KPHJlY3QgeD0iMTMwIiB5PSI0MzUiIHdpZHRoPSI1MDAiIGhlaWdodD0iNTgiIHJ4PSIxMCIgZmlsbD0iI2VlZjRmZiIgc3Ryb2tlPSIjM2I2ZmQ4IiBzdHJva2Utd2lkdGg9IjIiLz4KPHRleHQgeD0iMzgwIiB5PSI0NjAiIGZvbnQtc2l6ZT0iMTgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMyMjIiIGZvbnQtd2VpZ2h0PSJib2xkIj7lhoXlrZjliqDovb0gKyBTcHJpbmcgQm9vdCDlho3liqDovb08L3RleHQ+Cjx0ZXh0IHg9IjM4MCIgeT0iNDgxIiBmb250LXNpemU9IjE0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjNTU1Ij7kuKTmnaHot6/lvoTpg73luKbov4fmu6Q8L3RleHQ+CjxsaW5lIHgxPSIzODAiIHkxPSI0OTMiIHgyPSIzODAiIHkyPSI1MTUiIHN0cm9rZT0iIzU1NSIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIi8+CjxyZWN0IHg9IjEzMCIgeT0iNTE5IiB3aWR0aD0iNTAwIiBoZWlnaHQ9IjU4IiByeD0iMTAiIGZpbGw9IiNlZWY0ZmYiIHN0cm9rZT0iIzNiNmZkOCIgc3Ryb2tlLXdpZHRoPSIyIi8+Cjx0ZXh0IHg9IjM4MCIgeT0iNTQ0IiBmb250LXNpemU9IjE4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMjIyIiBmb250LXdlaWdodD0iYm9sZCI+ZmUuYXVkaXQubG9nPC90ZXh0Pgo8dGV4dCB4PSIzODAiIHk9IjU2NSIgZm9udC1zaXplPSIxNCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzU1NSI+5Lit5paH6KKr5Yig6ZmkIC8g5pW06KGM5Lii5byDPC90ZXh0Pgo8L3N2Zz4=" alt="FE 啟動時審計日誌配置的生成與載入流程（橙色為補丁新增步驟）"><figcaption>FE 啟動時審計日誌配置的生成與載入流程（橙色為補丁新增步驟）</figcaption></figure>
+<p>讀 <a href="https://github.com/apache/doris/blob/2.1.6-rc04/fe/fe-core/src/main/java/org/apache/doris/common/Log4jConfig.java">2.1.6-rc04 的 Log4jConfig.java</a> 可以看到，FE 啟動時 <code>initLogging()</code> → <code>reconfig()</code> 會做這幾件事：</p>
+<ol>
+<li>用程式碼拼出一個 XML 模板，裡面帶各種 <code>&lt;!--REPLACED BY ...--&gt;</code> 佔位符；</li>
+<li>替換佔位符，再用 <code>StrSubstitutor</code> 把 <code>${sys_log_dir}</code> 這類變數填進去；</li>
+<li><code>SpringLog4j2Config.writeSpringLogConf()</code> 把結果寫到 <code>conf/log4j2-spring.xml</code>；</li>
+<li>直接在記憶體裡 <code>context.start(config)</code> 載入這份配置；</li>
+<li>之後 <a href="https://github.com/apache/doris/blob/2.1.6-rc04/fe/fe-core/src/main/java/org/apache/doris/httpv2/HttpServer.java">HttpServer</a> 啟動 Spring Boot 時，通過 <code>logging.config</code> 指向這份檔案，再載入一次。</li>
+</ol>
+<p>另外，通過 HTTP <code>POST /rest/v1/log</code> 在執行時改日誌級別，會呼叫 <code>Log4jConfig.updateLogging()</code> → <code>reconfig()</code>，把整套流程再走一遍。</p>
+<p>結論很直接：**過濾規則只要寫進這個生成器，生成出來的配置都會帶上它。**重啟、Spring 重新載入、執行時 reconfig，都一樣。</p>
+<p>Log4j2 有兩種現成手段可以用：</p>
+<ul>
+<li><strong>strip（刪除中文）</strong>：用 PatternLayout 的 <a href="https://logging.apache.org/log4j/2.x/manual/pattern-layout.html"><code>%replace{pattern}{regex}{substitution}</code></a> 對 <code>%m</code> 做正則替換；</li>
+<li><strong>drop（整行丟棄）</strong>：用 <a href="https://logging.apache.org/log4j/2.x/manual/filters.html"><code>RegexFilter</code></a>，訊息匹配就 <code>DENY</code>。</li>
+</ul>
+<h3>關鍵 diff（2.1.6-rc04，精簡）</h3>
+</div>
+<figure class="am-codeblock am-codeblock--diff"><figcaption class="am-code-head"><span class="am-code-title"></span><span class="am-code-stat"><span class="am-code-stat-add">+2</span> <span class="am-code-stat-del">−1</span></span><span class="am-code-lang">diff</span><button class="am-code-copy" type="button" data-am="copy-code" data-done="已複製 ✓">複製</button></figcaption><pre class="am-code am-code--diff am-code--dnum"><code data-lang="diff"><span class="am-ln am-ln--hunk">@@ -1,2 +1,3 @@</span><span class="am-ln am-ln--ctx" data-o="1" data-n="1">     private static final String AUDIT_LOG_PATTERN</span><span class="am-ln am-ln--del" data-o="2">-            = AUDIT_LOG_MARKER_PLACEHOLDER + &quot;%d{yyyy-MM-dd HH:mm:ss,SSS} [%c{1}] %m%n&quot;;</span><span class="am-ln am-ln--add" data-n="2">+            = AUDIT_LOG_MARKER_PLACEHOLDER + &quot;%d{yyyy-MM-dd HH:mm:ss,SSS} [%c{1}] &quot;</span><span class="am-ln am-ln--add" data-n="3">+            + AUDIT_LOG_MESSAGE_PLACEHOLDER + &quot;%n&quot;;</span></code></pre></figure>
+<figure class="am-codeblock am-codeblock--diff"><figcaption class="am-code-head"><span class="am-code-title"></span><span class="am-code-stat"><span class="am-code-stat-add">+1</span> <span class="am-code-stat-del">−0</span></span><span class="am-code-lang">diff</span><button class="am-code-copy" type="button" data-am="copy-code" data-done="已複製 ✓">複製</button></figcaption><pre class="am-code am-code--diff am-code--dnum"><code data-lang="diff"><span class="am-ln am-ln--hunk">@@ -8,1 +8,2 @@</span><span class="am-ln am-ln--ctx" data-o="8" data-n="8">             .append(&quot;    &lt;Console name=\&quot;&quot; + AUDIT_LOG_CONSOLE_APPENDER + &quot;\&quot; target=\&quot;SYSTEM_OUT\&quot;&gt;\n&quot;)</span><span class="am-ln am-ln--add" data-n="9">+            .append(&quot;      &quot; + AUDIT_LOG_FILTER_PLACEHOLDER + &quot;\n&quot;)</span></code></pre></figure>
+<figure class="am-codeblock am-codeblock--diff"><figcaption class="am-code-head"><span class="am-code-title"></span><span class="am-code-stat"><span class="am-code-stat-add">+1</span> <span class="am-code-stat-del">−0</span></span><span class="am-code-lang">diff</span><button class="am-code-copy" type="button" data-am="copy-code" data-done="已複製 ✓">複製</button></figcaption><pre class="am-code am-code--diff am-code--dnum"><code data-lang="diff"><span class="am-ln am-ln--hunk">@@ -14,1 +14,2 @@</span><span class="am-ln am-ln--ctx" data-o="14" data-n="14">             .append(&quot;    &lt;RollingFile name=\&quot;&quot; + AUDIT_LOG_FILE_APPENDER + &quot;\&quot; fileName=\&quot;${audit_log_dir}/fe.audit.log\&quot; ...&gt;\n&quot;)</span><span class="am-ln am-ln--add" data-n="15">+            .append(&quot;      &quot; + AUDIT_LOG_FILTER_PLACEHOLDER + &quot;\n&quot;)</span></code></pre></figure>
+<figure class="am-codeblock am-codeblock--diff"><figcaption class="am-code-head"><span class="am-code-title"></span><span class="am-code-stat"><span class="am-code-stat-add">+14</span> <span class="am-code-stat-del">−0</span></span><span class="am-code-lang">diff</span><button class="am-code-copy" type="button" data-am="copy-code" data-done="已複製 ✓">複製</button></figcaption><pre class="am-code am-code--diff am-code--dnum"><code data-lang="diff"><span class="am-ln am-ln--hunk">@@ -20,0 +20,14 @@</span><span class="am-ln am-ln--add" data-n="20">+    static String auditMessagePattern() {</span><span class="am-ln am-ln--add" data-n="21">+        if (auditFilterMode.equals(&quot;strip&quot;)) {</span><span class="am-ln am-ln--add" data-n="22">+            return xmlEscape(&quot;%replace{%m}{&quot; + auditChineseRegex + &quot;}{&quot; + auditChineseReplacement + &quot;}&quot;);</span><span class="am-ln am-ln--add" data-n="23">+        }</span><span class="am-ln am-ln--add" data-n="24">+        return &quot;%m&quot;;</span><span class="am-ln am-ln--add" data-n="25">+    }</span><span class="am-ln am-ln--add" data-n="26">+</span><span class="am-ln am-ln--add" data-n="27">+    static String auditFilterElement() {</span><span class="am-ln am-ln--add" data-n="28">+        if (auditFilterMode.equals(&quot;drop&quot;)) {</span><span class="am-ln am-ln--add" data-n="29">+            return &quot;&lt;RegexFilter regex=\&quot;&quot; + xmlEscape(&quot;(?s).*(?:&quot; + auditChineseRegex + &quot;).*&quot;)</span><span class="am-ln am-ln--add" data-n="30">+                    + &quot;\&quot; useRawMsg=\&quot;false\&quot; onMatch=\&quot;DENY\&quot; onMismatch=\&quot;NEUTRAL\&quot;/&gt;&quot;;</span><span class="am-ln am-ln--add" data-n="31">+        }</span><span class="am-ln am-ln--add" data-n="32">+        return &quot;&quot;;</span><span class="am-ln am-ln--add" data-n="33">+    }</span></code></pre></figure>
+<figure class="am-codeblock am-codeblock--diff"><figcaption class="am-code-head"><span class="am-code-title"></span><span class="am-code-stat"><span class="am-code-stat-add">+3</span> <span class="am-code-stat-del">−0</span></span><span class="am-code-lang">diff</span><button class="am-code-copy" type="button" data-am="copy-code" data-done="已複製 ✓">複製</button></figcaption><pre class="am-code am-code--diff am-code--dnum"><code data-lang="diff"><span class="am-ln am-ln--hunk">@@ -25,1 +25,4 @@</span><span class="am-ln am-ln--ctx" data-o="25" data-n="25">         newXmlConfTemplate = strSub.replace(newXmlConfTemplate);</span><span class="am-ln am-ln--add" data-n="26">+        // 在 ${} 替換之後、用 String.replace（不是 replaceAll）注入，正則裡的反斜槓原樣保留</span><span class="am-ln am-ln--add" data-n="27">+        newXmlConfTemplate = newXmlConfTemplate.replace(AUDIT_LOG_MESSAGE_PLACEHOLDER, auditMessagePattern());</span><span class="am-ln am-ln--add" data-n="28">+        newXmlConfTemplate = newXmlConfTemplate.replace(AUDIT_LOG_FILTER_PLACEHOLDER, auditFilterElement());</span></code></pre></figure>
+<figure class="am-codeblock am-codeblock--diff"><figcaption class="am-code-head"><span class="am-code-title"></span><span class="am-code-stat"><span class="am-code-stat-add">+1</span> <span class="am-code-stat-del">−0</span></span><span class="am-code-lang">diff</span><button class="am-code-copy" type="button" data-am="copy-code" data-done="已複製 ✓">複製</button></figcaption><pre class="am-code am-code--diff am-code--dnum"><code data-lang="diff"><span class="am-ln am-ln--hunk">@@ -31,2 +31,3 @@</span><span class="am-ln am-ln--ctx" data-o="31" data-n="31">         customConfDir = Config.custom_config_dir;</span><span class="am-ln am-ln--add" data-n="32">+        loadAuditFilterConf(confDir, customConfDir);</span><span class="am-ln am-ln--ctx" data-o="32" data-n="33">         reconfig();</span></code></pre></figure>
+<div class="am-md"><p>有幾個細節：</p>
+<ul>
+<li><strong>配置項由補丁自己從 <code>fe.conf</code> / <code>fe_custom.conf</code> 讀取</strong>，不用改 <code>Config.java</code>，所以只需要替換一個 class。Doris 的 <code>ConfigBase</code> 會忽略不認識的配置項，回滾到原版 jar 時這些配置項留在 fe.conf 裡也沒影響。</li>
+<li><strong>注入時機放在 <code>${}</code> 替換之後</strong>，並且用 <code>String.replace</code> 而不是 <code>replaceAll</code>。否則 <code>\p{IsHan}</code> 裡的反斜槓會被當成替換串的轉義符吃掉。</li>
+<li><strong>注入的內容會先做 XML 轉義</strong>（<code>&amp; &lt; &gt; &quot;</code>），不會因為正則裡的特殊字元把 XML 寫壞。</li>
+<li><strong>配置值非法時 FE 直接拒絕啟動</strong>，例如 <code>audit_log_filter_chinese = foo</code> 會在 fe.out 裡報 <code>audit_log_filter_chinese config error: foo, must be none/strip/drop</code>。審計配置錯了就該儘早暴露，而不是悄悄失效。</li>
+</ul>
+<h3>生成後的 pattern 對比（AuditFile）</h3>
+</div>
+<figure class="am-codeblock"><figcaption class="am-code-head"><span class="am-code-title"></span><span class="am-code-lang">xml</span><button class="am-code-copy" type="button" data-am="copy-code" data-done="已複製 ✓">複製</button></figcaption><pre class="am-code"><code data-lang="xml"><span class="am-ln">&lt;!-- 原版 / none --&gt;</span><span class="am-ln">&lt;Pattern&gt;&lt;!--REPLACED BY AUDIT LOG MARKER--&gt;%d{yyyy-MM-dd HH:mm:ss,SSS} [%c{1}] %m%n&lt;/Pattern&gt;</span><span class="am-ln"></span><span class="am-ln">&lt;!-- strip（默認） --&gt;</span><span class="am-ln">&lt;Pattern&gt;&lt;!--REPLACED BY AUDIT LOG MARKER--&gt;%d{yyyy-MM-dd HH:mm:ss,SSS} [%c{1}] %replace{%m}{[\p{IsHan}\p{InCJKSymbolsAndPunctuation}\p{InHalfwidthAndFullwidthForms}\p{InCJKCompatibilityForms}\p{InBopomofo}]+}{}%n&lt;/Pattern&gt;</span><span class="am-ln"></span><span class="am-ln">&lt;!-- drop：appender 內多一行 --&gt;</span><span class="am-ln">&lt;RegexFilter regex=&quot;(?s).*(?:[\p{IsHan}\p{InCJKSymbolsAndPunctuation}\p{InHalfwidthAndFullwidthForms}\p{InCJKCompatibilityForms}\p{InBopomofo}]+).*&quot; useRawMsg=&quot;false&quot; onMatch=&quot;DENY&quot; onMismatch=&quot;NEUTRAL&quot;/&gt;</span></code></pre></figure>
+<div class="am-md"><p>除此之外，生成檔案的結構完全不變：logger、路徑、滾動策略、marker 都一樣。在 none / strip 模式下，原來放 filter 的位置會多出一行空白。</p>
+<h3>2.1.2-rc04 的差異</h3>
+<p><a href="https://github.com/apache/doris/blob/2.1.2-rc04/fe/fe-core/src/main/java/org/apache/doris/common/Log4jConfig.java">2.1.2-rc04 的 Log4jConfig.java</a> 結構更老，移植時做了這些調整：</p>
+<ul>
+<li>模板是一整段字串常量 <code>xmlConfTemplate</code>，不是 <code>StringBuilder</code>，所以直接在模板裡加佔位符；</li>
+<li>只有一個審計 appender <code>Auditfile</code>，沒有 <code>AuditConsole</code>，也沒有 AUDIT LOG MARKER；</li>
+<li>沒有 <code>LogUtils</code>，啟動資訊改用 <code>System.out.println</code> 列印（fe.out 裡沒有 <code>StdoutLogger</code> 字首）；</li>
+<li>三個配置項、預設值、校驗規則、注入方式和 2.1.6 版完全一致。</li>
+</ul>
+</div></div>
 </section>
 <section class="am-panel" id="panel-D">
-<header class="am-panel-head"><span class="am-panel-id">D</span><h2>三種模式</h2></header>
+<header class="am-panel-head"><span class="am-panel-id">D</span><h2>四、不全量編譯：只編譯一個類</h2></header>
+<div class="am-panel-body"><div class="am-md"><p>全量編譯 Doris FE 要拉一大堆依賴，耗時長，還可能因為構建環境不同，編出和官方不一樣的位元組碼。這裡只改了一個類，所以完全可以：</p>
+<ol>
+<li>拿<strong>同版本官方二進位制包</strong>裡的 <code>fe/lib/*</code> 做 classpath；</li>
+<li>用 JDK 8 只編譯 <code>Log4jConfig.java</code>；</li>
+<li><strong>先編譯未改動的原始碼</strong>。證明結果和官方 jar 裡的 class 逐位元組一致。然後再編譯改過的版本；</li>
+<li>用 <code>jar uf</code> 只替換這一個條目。</li>
+</ol>
+<p>官方 jar 是 JDK 8 編譯的：<code>Version</code> 類裡記錄的編譯器分別是 1.8.0_352（2.1.6）和 1.8.0_312（2.1.2）；class 檔案 major version 為 52（Java 8，見 <a href="https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html">JVM 規範第 4 章</a>）。補丁 class 也必須是 52，這樣在 JDK 8/11/17 上都能載入。</p>
+<p>可複用的命令（以 2.1.6-rc04 為例）：</p>
+</div>
+<figure class="am-codeblock"><figcaption class="am-code-head"><span class="am-code-title"></span><span class="am-code-lang">bash</span><button class="am-code-copy" type="button" data-am="copy-code" data-done="已複製 ✓">複製</button></figcaption><pre class="am-code"><code data-lang="bash"><span class="am-ln"># 0) 源碼：只需要這一個文件</span><span class="am-ln">git clone --filter=blob:none --no-checkout https://github.com/apache/doris.git ./src</span><span class="am-ln">cd ./src &amp;&amp; git fetch --depth 1 origin tag 2.1.6-rc04</span><span class="am-ln">mkdir -p ../work/orig/org/apache/doris/common</span><span class="am-ln">git show 2.1.6-rc04:fe/fe-core/src/main/java/org/apache/doris/common/Log4jConfig.java \</span><span class="am-ln">  &gt; ../work/orig/org/apache/doris/common/Log4jConfig.java</span><span class="am-ln">cd ..</span><span class="am-ln"></span><span class="am-ln"># 1) 官方二進制包解壓後的 fe/lib 作為 classpath（這裡記為 ./work/apache-doris-2.1.6-bin-x64）</span><span class="am-ln">LIB=./work/apache-doris-2.1.6-bin-x64/fe/lib</span><span class="am-ln">export PATH=$JAVA_HOME/bin:$PATH     # JDK 8</span><span class="am-ln"></span><span class="am-ln"># 2) 自證：未改動源碼 → 與官方 class 逐字節一致（注意 -g，否則調試信息不同）</span><span class="am-ln">javac -g -source 8 -target 8 -nowarn -cp &quot;$LIB/*&quot; -d ./work/cls/orig \</span><span class="am-ln">  ./work/orig/org/apache/doris/common/Log4jConfig.java</span><span class="am-ln">mkdir -p ./work/official &amp;&amp; (cd ./work/official &amp;&amp; unzip -qo &quot;../../$LIB/doris-fe.jar&quot; &#39;org/apache/doris/common/Log4jConfig*&#39;)</span><span class="am-ln">for f in ./work/official/org/apache/doris/common/Log4jConfig*.class; do</span><span class="am-ln">  cmp &quot;$f&quot; &quot;./work/cls/orig/org/apache/doris/common/$(basename &quot;$f&quot;)&quot; &amp;&amp; echo &quot;same $(basename &quot;$f&quot;)&quot;</span><span class="am-ln">done</span><span class="am-ln">javap -v ./work/cls/orig/org/apache/doris/common/Log4jConfig.class | grep major   # major version: 52</span><span class="am-ln"></span><span class="am-ln"># 3) 編譯改過的源碼（./work/new/... 是打過 patch 的 Log4jConfig.java）</span><span class="am-ln">javac -g -source 8 -target 8 -nowarn -cp &quot;$LIB/*&quot; -d ./work/cls/new \</span><span class="am-ln">  ./work/new/org/apache/doris/common/Log4jConfig.java</span><span class="am-ln"></span><span class="am-ln"># 4) 複製一份官方 jar，只更新 Log4jConfig.class</span><span class="am-ln">cp &quot;$LIB/doris-fe.jar&quot; ./work/doris-fe.jar</span><span class="am-ln">(cd ./work/cls/new &amp;&amp; jar uf ../../doris-fe.jar org/apache/doris/common/Log4jConfig.class)</span></code></pre></figure>
+<div class="am-md"><p>兩個踩過的小坑：</p>
+<ul>
+<li>編譯時<strong>不加 <code>-g</code></strong>，內部類 <code>Log4jConfig$Tuple.class</code> 會和官方不一致；加上 <code>-g</code> 後兩個 class 都逐位元組一致。</li>
+<li>2.1.2 版改動後新增了 import，導致行號變化，重新編譯出來的 <code>Tuple.class</code> 只差行號表。所以 <code>jar uf</code> <strong>只更新 <code>Log4jConfig.class</code></strong>，內部類繼續用官方原檔案。</li>
+</ul>
+</div></div>
+</section>
+<section class="am-panel" id="panel-E">
+<header class="am-panel-head"><span class="am-panel-id">E</span><h2>五、配置項與測試結果</h2></header>
 <div class="am-panel-body"><div class="am-md"><div class="am-table-wrap"><table>
 <thead>
 <tr>
+<th>配置項（寫在 <code>${DORIS_HOME}/fe/conf/fe.conf</code>）</th>
+<th>取值</th>
+<th>預設</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>audit_log_filter_chinese</code></td>
+<td>none / strip / drop</td>
+<td><strong>strip</strong></td>
+<td>none=原樣；strip=刪除中文；drop=含中文的審計記錄整行不寫</td>
+</tr>
+<tr>
+<td><code>audit_log_chinese_replacement</code></td>
+<td>字串</td>
+<td>空</td>
+<td>strip 時用來替換中文的串，例如 <code>?</code>；不能包含 <code>{ } % $ \</code></td>
+</tr>
+<tr>
+<td><code>audit_log_chinese_regex</code></td>
+<td>Java 正則</td>
+<td><code>[\p{IsHan}\p{InCJKSymbolsAndPunctuation}\p{InHalfwidthAndFullwidthForms}\p{InCJKCompatibilityForms}\p{InBopomofo}]+</code></td>
+<td>預設覆蓋漢字、中文標點、全形字元和注音；不能包含 <code>$</code>、<code>%</code>，花括號必須成對</td>
+</tr>
+</tbody></table></div>
+<p>讀取順序是 fe.conf → fe_custom.conf（後者覆蓋前者），也可以用 JVM <code>-D</code> 參數覆蓋。<strong>注意：換上補丁 jar 後，即使什麼都不配，預設也是 strip。</strong></p>
+<p>測試 SQL：</p>
+</div>
+<figure class="am-codeblock"><figcaption class="am-code-head"><span class="am-code-title"></span><span class="am-code-lang">sql</span><button class="am-code-copy" type="button" data-am="copy-code" data-done="已複製 ✓">複製</button></figcaption><pre class="am-code"><code data-lang="sql"><span class="am-ln">select &#39;你好，世界！abc&#39; as `中文别名` /* 注释：测试 */;</span></code></pre></figure>
+<div class="am-md"><p>兩個版本分別用「官方二進位制包 + 補丁 jar」起單 FE（JDK 1.8.0_504）測試，fe.audit.log 裡 <code>Stmt=</code> 的實測結果一致：</p>
+<div class="am-table-wrap"><table>
+<thead>
+<tr>
 <th>模式</th>
-<th>審計日誌結果</th>
-<th>判斷</th>
+<th>fe.audit.log 中的 Stmt</th>
 </tr>
 </thead>
 <tbody><tr>
 <td>none</td>
-<td>原樣寫入</td>
-<td><span class="am-status am-status--warn"><span class="am-status-icon" aria-hidden="true">!</span><span class="am-status-text">不過濾</span></span></td>
+<td><code>select &#39;你好，世界！abc&#39; as &#96;中文別名&#96; /&#42; 註釋：測試 &#42;/</code></td>
 </tr>
 <tr>
-<td>strip</td>
-<td>刪除中文字元</td>
-<td><span class="am-status am-status--ok"><span class="am-status-icon" aria-hidden="true">✓</span><span class="am-status-text">預設模式</span></span></td>
+<td>strip（預設，不寫任何配置）</td>
+<td><code>select &#39;abc&#39; as &#96;&#96; /&#42;&nbsp;&nbsp;&#42;/</code></td>
+</tr>
+<tr>
+<td>strip + replacement=<code>?</code></td>
+<td><code>select &#39;?abc&#39; as &#96;?&#96; /&#42; ? &#42;/</code></td>
 </tr>
 <tr>
 <td>drop</td>
-<td>含中文的記錄整行不寫</td>
-<td><span class="am-status am-status--warn"><span class="am-status-icon" aria-hidden="true">!</span><span class="am-status-text">有合規風險</span></span></td>
+<td>這條不寫入；同批的英文 SQL（<code>select &#39;hello world&#39; as en_only</code>）正常寫入</td>
 </tr>
 </tbody></table></div>
+<p>另外還驗證了這些情況（兩個版本都測過）：</p>
+<ul>
+<li>每次重啟後 <code>conf/log4j2-spring.xml</code> 的 mtime 都會變，內容帶 <code>%replace</code> 或 <code>RegexFilter</code>；</li>
+<li><code>POST /rest/v1/log?add_verbose=org.apache.doris.qe</code> 在執行時觸發 reconfig 後，過濾仍然生效；</li>
+<li>跨兩行的 SQL 也能正確處理（Doris 寫審計日誌前會把換行替換成空格）；</li>
+<li>2.1.2 版在 <code>sys_log_mode = ASYNC</code> 下同樣生效；</li>
+<li>配置非法值時 FE 拒絕啟動。</li>
+</ul>
+<p>上線後的驗證命令：</p>
+</div>
+<figure class="am-codeblock"><figcaption class="am-code-head"><span class="am-code-title"></span><span class="am-code-lang">bash</span><button class="am-code-copy" type="button" data-am="copy-code" data-done="已複製 ✓">複製</button></figcaption><pre class="am-code"><code data-lang="bash"><span class="am-ln">grep &quot;audit log chinese filter&quot; ${DORIS_HOME}/fe/log/fe.out | tail -1</span><span class="am-ln">ls -l ${DORIS_HOME}/fe/conf/log4j2-spring.xml          # mtime 應該是本次啟動時間</span><span class="am-ln">grep -n &#39;replace{%m}\|RegexFilter&#39; ${DORIS_HOME}/fe/conf/log4j2-spring.xml</span><span class="am-ln">tail -n 3 ${DORIS_HOME}/fe/log/fe.audit.log           # 以 fe.conf 裡實際的審計日誌目錄為準</span></code></pre></figure></div>
+</section>
+<section class="am-panel" id="panel-F">
+<header class="am-panel-head"><span class="am-panel-id">F</span><h2>六、交付前的防錯</h2></header>
+<div class="am-panel-body"><div class="am-md"><p>**1）線上 jar 必須是官方原版。**如果線上的 <code>doris-fe.jar</code> 被別人改過，拿官方 jar 打補丁再替換上去，就會把那些改動悄悄抹掉。所以先比對 sha256：</p>
+<div class="am-table-wrap"><table>
+<thead>
+<tr>
+<th>版本</th>
+<th>官方 <code>fe/lib/doris-fe.jar</code> sha256</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>2.1.6-rc04</td>
+<td><code>6005bb99e7b13200ff192252d2a07d32a82fd3bf3a23c4cfe1078a33f7e7c937</code></td>
+</tr>
+<tr>
+<td>2.1.2-rc04</td>
+<td><code>608177785eaab4bc3aea3cf9757341aead84d2c29129531acbbf2e489b3a8337</code></td>
+</tr>
+</tbody></table></div>
+<p>這次 2.1.6 叢集線上 jar 的 sha256 和官方一致。</p>
+<p><strong>2）補丁 jar 要逐個條目比對，確認只差一個 class。</strong><code>jar uf</code> 會重新壓縮，jar 的檔案大小會變，所以不能看大小，要比對每個條目的 CRC：</p>
+</div>
+<figure class="am-codeblock"><figcaption class="am-code-head"><span class="am-code-title"></span><span class="am-code-lang">python</span><button class="am-code-copy" type="button" data-am="copy-code" data-done="已複製 ✓">複製</button></figcaption><pre class="am-code"><code data-lang="python"><span class="am-ln">import zipfile</span><span class="am-ln">a = zipfile.ZipFile(&#39;official/doris-fe.jar&#39;)</span><span class="am-ln">b = zipfile.ZipFile(&#39;patched/doris-fe.jar&#39;)</span><span class="am-ln">da = {i.filename: i.CRC for i in a.infolist()}</span><span class="am-ln">db = {i.filename: i.CRC for i in b.infolist()}</span><span class="am-ln">print(len(da), len(db), set(da) ^ set(db), [k for k in da if k in db and da[k] != db[k]])</span></code></pre></figure>
+<div class="am-md"><p>實測結果：</p>
+<ul>
+<li>2.1.6：<code>7354 7354 set() [&#39;org/apache/doris/common/Log4jConfig.class&#39;]</code></li>
+<li>2.1.2：<code>6955 6955 set() [&#39;org/apache/doris/common/Log4jConfig.class&#39;]</code></li>
+</ul>
+<p><strong>3）替換和回滾（由人來操作，每個 FE 都要做）：</strong></p>
+</div>
+<figure class="am-codeblock"><figcaption class="am-code-head"><span class="am-code-title"></span><span class="am-code-lang">bash</span><button class="am-code-copy" type="button" data-am="copy-code" data-done="已複製 ✓">複製</button></figcaption><pre class="am-code"><code data-lang="bash"><span class="am-ln">cd ${DORIS_HOME}/fe</span><span class="am-ln">sha256sum lib/doris-fe.jar                 # 必須等於上表中對應版本的官方值</span><span class="am-ln">./bin/stop_fe.sh</span><span class="am-ln">cp -p lib/doris-fe.jar ./backup/doris-fe.jar.orig   # 備份到 lib 目錄以外</span><span class="am-ln">cp ./patch/doris-fe.jar lib/doris-fe.jar</span><span class="am-ln">echo &quot;audit_log_filter_chinese = strip&quot; &gt;&gt; conf/fe.conf   # 可選，默認就是 strip</span><span class="am-ln">./bin/start_fe.sh --daemon</span><span class="am-ln"></span><span class="am-ln"># 回滾</span><span class="am-ln">./bin/stop_fe.sh &amp;&amp; cp -p ./backup/doris-fe.jar.orig lib/doris-fe.jar &amp;&amp; ./bin/start_fe.sh --daemon</span></code></pre></figure></div>
+</section>
+<section class="am-panel" id="panel-G">
+<header class="am-panel-head"><span class="am-panel-id">G</span><h2>七、免換 jar 的方案：`-Dlogging.config` 及其侷限</h2></header>
+<div class="am-panel-body"><div class="am-md"><p>使用者最初問的是：有沒有不換 jar 的辦法？Doris 沒有現成的配置項能控制審計 pattern。不過讀 HttpServer 原始碼可以發現，<code>logging.config</code> 是作為 Spring 的<strong>預設屬性</strong>（優先順序最低）傳進去的。因此可以在 fe.conf 的 <code>JAVA_OPTS</code>（JDK 17 對應 <code>JAVA_OPTS_FOR_JDK_17</code>）最前面加上：</p>
+</div>
+<figure class="am-codeblock"><figcaption class="am-code-head"><span class="am-code-title"></span><span class="am-code-lang">bash</span><button class="am-code-copy" type="button" data-am="copy-code" data-done="已複製 ✓">複製</button></figcaption><pre class="am-code"><code data-lang="bash"><span class="am-ln">-Dlogging.config=${DORIS_HOME}/fe/custom/log4j2-audit-strip.xml</span></code></pre></figure>
+<div class="am-md"><p>讓 Spring Boot 載入一份放在 conf 目錄之外、不會被覆蓋的靜態 log4j2 配置。在 2.1.6 上用<strong>官方原版 jar</strong> 實測，審計日誌裡的中文確實被刪掉了，但侷限也很明顯：</p>
+<ol>
+<li>**執行時一改日誌級別就失效。**通過 <code>/rest/v1/log</code> 修改日誌級別，會觸發 <code>reconfig()</code>。配置會切回程式碼生成的版本。審計日誌馬上又出現中文，直到下次重啟。這一點已實測復現。</li>
+<li>靜態 XML 不再跟隨 fe.conf 裡 <code>sys_log_*</code> / <code>audit_log_*</code> 的變化，需要手工維護。</li>
+<li>從 FE 啟動到 HTTP 服務起來之前，用的仍是原配置。這段時間還沒有查詢，所以基本不影響審計日誌。</li>
+</ol>
+<p>這個方案在 2.1.2 上只讀了原始碼（機制相同），沒有實測。考慮到第 1 條，最終選擇了換 jar。</p>
 </div></div>
 </section>
-<section class="am-panel am-span-wide" id="panel-E" style="grid-column: span 2">
-<header class="am-panel-head"><span class="am-panel-id">E</span><h2>替換步驟</h2></header>
+<section class="am-panel" id="panel-H">
+<header class="am-panel-head"><span class="am-panel-id">H</span><h2>八、風險與邊界</h2></header>
+<div class="am-panel-body"><div class="am-md"><ul>
+<li>**<code>__internal_schema.audit_log</code> 表不受影響。**內建審計外掛 AuditLoader 寫表走的是另一條路徑，不經過這個 appender，表裡仍是原始 SQL（含中文）（見官方文件 <a href="https://doris.apache.org/zh-CN/docs/3.x/admin-manual/audit-plugin/">審計日誌</a>）。如果表裡也要去中文，需要另外處理。fe.log、fe.warn.log 同樣不受影響（見 <a href="https://doris.apache.org/zh-CN/docs/3.x/admin-manual/log-management/fe-log/">FE 日誌管理</a>）。</li>
+<li><strong>drop 模式有合規風險</strong>：含中文的查詢會從 fe.audit.log 裡完全消失。一般建議用 strip。</li>
+<li><strong>strip 會改變 SQL 文本</strong>：日誌裡的 SQL 可能沒法直接複製執行。SqlHash 仍按原始 SQL 計算。</li>
+<li><strong>jar 和版本強繫結</strong>：2.1.6 和 2.1.2 的 jar 不能混用；升級 Doris 後必須基於新版本原始碼重新打補丁。</li>
+<li>測試只覆蓋了 JDK 8 執行時和單 FE。多 FE 時每個 FE 都要替換。</li>
+</ul>
+</div></div>
+</section>
+<section class="am-panel" id="panel-I">
+<header class="am-panel-head"><span class="am-panel-id">I</span><h2>九、從第一性原理看這次補丁：改「產生規則」，不要改「產物」</h2></header>
+<div class="am-panel-body"><div class="am-md"><p>這次問題可以抽象成一個更一般的結構：</p>
+<ul>
+<li><strong>產物</strong>：<code>conf/log4j2-spring.xml</code>。它是 FE 每次啟動時寫出來的檔案。</li>
+<li><strong>產生規則</strong>：<code>Log4jConfig</code> 裡拼出 XML 的程式碼。</li>
+<li><strong>觸發時機</strong>：FE 啟動、Spring Boot 載入，以及執行時透過 <code>/rest/v1/log</code> 觸發的 <code>reconfig()</code>。</li>
+</ul>
+<p>如果一個檔案會被某個產生器反覆重寫，那麼對這個檔案的手工修改，只在下一次重寫之前有效。要讓修改長期有效，只有三條路：</p>
+<ol>
+<li>改產生器，讓它每次都產出帶修改的結果。這次補丁走這條路。</li>
+<li>讓載入方改讀另一份不會被重寫的檔案。<code>-Dlogging.config</code> 走這條路，但它只接管 Spring Boot 那一次載入，執行時 <code>reconfig()</code> 仍會切回產生器的結果。</li>
+<li>關掉或繞開產生器。這次沒有這樣做，因為會牽動更多程式碼。</li>
+</ol>
+<p>這個判斷不依賴 Doris。任何「啟動時重新產生設定」的系統，都適用同一個問題：<strong>你改的是產物，還是產生規則？修改要撐過哪些重新產生的時機？</strong>（分析）</p>
+<h3>補丁的驗證鏈</h3>
+<p>這次交付可以看成一條驗證鏈。每一環都回答一個問題：</p>
+<div class="am-table-wrap"><table>
+<thead>
+<tr>
+<th>環節</th>
+<th>要回答的問題</th>
+<th>證據</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>版本確認</td>
+<td>線上到底是哪個版本？</td>
+<td><code>SHOW FRONTENDS</code> 的 Version，加上線上生成 XML 的結構</td>
+</tr>
+<tr>
+<td>來源確認</td>
+<td>線上 jar 是不是官方原版？</td>
+<td>線上 <code>doris-fe.jar</code> 的 sha256 與官方值比對</td>
+</tr>
+<tr>
+<td>編譯環境確認</td>
+<td>本地編譯能不能重現官方 class？</td>
+<td>未改動原始碼編譯出的 class 與官方逐位元組一致</td>
+</tr>
+<tr>
+<td>改動範圍確認</td>
+<td>補丁 jar 是否只改了目標 class？</td>
+<td>逐條目比對 CRC，差異只有 <code>Log4jConfig.class</code></td>
+</tr>
+<tr>
+<td>行為確認</td>
+<td>過濾是否在重啟與 reconfig 後仍生效？</td>
+<td>四種模式的審計輸出、重啟、執行時改日誌級別</td>
+</tr>
+<tr>
+<td>失敗方式確認</td>
+<td>設定錯誤時會不會悄悄失效？</td>
+<td>非法設定值時 FE 拒絕啟動</td>
+</tr>
+</tbody></table></div>
+<p>少任何一環，風險都會變大。例如跳過「來源確認」，可能把別人先前的修改覆蓋掉；跳過「編譯環境確認」，就無法判斷位元組差異來自補丁還是來自編譯器差異。</p>
+<h3>和可重現建置的關係：相同點與邊界</h3>
+<p>可重現建置（Reproducible Builds）有一個定義。給定相同的原始碼、建置環境與建置指令，任何一方都能重建出位元組完全相同的產物（文件依據）。SLSA 則是一套指南，用來提升軟體供應鏈的安全性。它用來降低產物被竄改的風險（文件依據）。</p>
+<p>這次先編譯未改動原始碼，證明與官方 class 逐位元組一致。這個做法和可重現建置共用一個核心性質：<strong>獨立重做一次，再用結果檢查手上的產物是否等於宣稱的來源</strong>。</p>
+<p>但兩者不能畫等號：</p>
+<ul>
+<li>可重現建置要求完整記錄建置環境，並能由第三方重做整個產物。這次只重現了一個 class，而且依賴官方二進位包提供的 classpath。</li>
+<li>這次沒有產生 SLSA 意義上的建置證明，也沒有簽章。sha256 與 CRC 比對只能證明內容一致，不能證明補丁 jar 在傳遞過程中由誰保管。</li>
+<li>逐位元組一致說明「編譯結果相同」，不說明「補丁邏輯正確」。邏輯正確仍要靠行為測試。</li>
+</ul>
+<p>所以，這次的做法借用了可重現建置的驗證思路。但它不是完整的供應鏈保證（分析）。</p>
+</div></div>
+</section>
+<section class="am-panel" id="panel-J">
+<header class="am-panel-head"><span class="am-panel-id">J</span><h2>十、升級與維運時的檢查</h2></header>
+<div class="am-panel-body"><div class="am-md"><p>補丁和版本強繫結，升級時最容易出問題。建議把下面幾項寫進升級步驟：</p>
+<ol>
+<li>升級前記錄目前 <code>doris-fe.jar</code> 的 sha256，確認它是補丁版還是官方版。</li>
+<li>升級後確認新版本的 <code>Log4jConfig</code> 結構是否改變。2.1.2 與 2.1.6 的差異說明，同一個需求在不同版本可能要重新移植。</li>
+<li>不要把舊版本的補丁 jar 直接複製到新版本。</li>
+<li>升級後重新執行上線驗證命令，確認生成的 <code>log4j2-spring.xml</code> 仍帶有 <code>%replace</code> 或 <code>RegexFilter</code>。</li>
+<li>如果升級後暫時沒有補丁，要明確記錄一件事：審計日誌會恢復成含中文的狀態。這樣可以避免誤以為過濾仍在生效。</li>
+</ol>
+<h3>strip 與 drop 的取捨</h3>
+<div class="am-table-wrap"><table>
+<thead>
+<tr>
+<th>模式</th>
+<th>保留什麼</th>
+<th>失去什麼</th>
+<th>適合情況</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>none</td>
+<td>完整 SQL</td>
+<td>不滿足去中文需求</td>
+<td>需要完整還原查詢內容</td>
+</tr>
+<tr>
+<td>strip</td>
+<td>查詢結構、英文與數字部分</td>
+<td>中文字面值與中文註釋，SQL 可能無法直接複製執行</td>
+<td>需要保留審計軌跡，同時去掉中文</td>
+</tr>
+<tr>
+<td>drop</td>
+<td>不含中文的審計記錄</td>
+<td>含中文的整條記錄</td>
+<td>只有在明確接受記錄缺失時才考慮</td>
+</tr>
+</tbody></table></div>
+<p>審計日誌的價值在於事後能追溯「誰在什麼時候做了什麼」。drop 會讓一部分操作從檔案裡消失，所以一般建議 strip。如果審計要求是「記錄必須完整」，那麼 strip 也要先確認：刪掉中文後，剩下的內容是否仍足以識別這次操作（分析）。</p>
+</div></div>
+</section>
+<section class="am-panel" id="panel-K">
+<header class="am-panel-head"><span class="am-panel-id">K</span><h2>十一、小結：用 AI 做私有化補丁的幾條經驗</h2></header>
 <div class="am-panel-body"><div class="am-md"><ol>
-<li>比對線上 jar 的 sha256 與官方值。</li>
-<li>停止 FE。</li>
-<li>把原 jar 備份到 lib 目錄以外。</li>
-<li>複製補丁 jar。</li>
-<li>啟動 FE。</li>
-<li>檢查 log4j2-spring.xml 含過濾規則。</li>
+<li>**給足上下文，尤其是準確版本號。**有三項資訊比任何口頭描述都可靠：Version（<code>SHOW FRONTENDS</code> 輸出）、線上生成的配置檔案，以及 sha256（線上 jar）。這次走過的唯一一段彎路，就是版本號拿錯了。</li>
+<li>**讓 AI 自證一致性。**不要只要一個「編譯好的 jar」，而是要它證明兩件事。第一，未改動原始碼編譯出的 class 與官方逐位元組一致。第二，補丁 jar 與官方 jar 只差目標 class。這兩條證據成立，替換的風險就很可控。</li>
+<li>**最小改動。**只改生成器一個類；配置項由補丁自己讀取，不碰 <code>Config.java</code>；生成檔案的結構保持不變；配置非法時 FE 拒絕啟動，不讓過濾悄悄失效。</li>
+<li><strong>先找免改程式碼的方案，並把侷限講清楚。</strong><code>-Dlogging.config</code> 能用，但一次執行時 reconfig 就會失效。這類邊界一定要實測，不能只靠推斷。</li>
+<li>**人來做最後一步。**停 FE、備份、替換、回滾這些生產操作，由人按 README 執行；AI 負責準備好材料，並給出可核對的證據。</li>
 </ol>
 </div></div>
 </section>
-<section class="am-panel am-span-wide" id="panel-F" style="grid-column: span 2" data-span="2">
-<header class="am-panel-head"><span class="am-panel-id">F</span><h2>邊界</h2></header>
-<div class="am-panel-body"><div class="am-callout am-callout--warn" role="note"><div class="am-callout-title">不覆蓋的部分</div><div class="am-callout-body am-md"><p>內建審計表不受影響。jar 與版本繫結，升級後要重新打補丁。免換 jar 的 -Dlogging.config 方案在執行時 reconfig 後失效。</p>
-</div></div></div>
+<section class="am-panel" id="panel-L">
+<header class="am-panel-head"><span class="am-panel-id">L</span><h2>參考</h2></header>
+<div class="am-panel-body"><div class="am-md"><ul>
+<li>apache/doris <code>Log4jConfig.java</code>：<a href="https://github.com/apache/doris/blob/2.1.6-rc04/fe/fe-core/src/main/java/org/apache/doris/common/Log4jConfig.java">2.1.6-rc04</a> ｜ <a href="https://github.com/apache/doris/blob/2.1.2-rc04/fe/fe-core/src/main/java/org/apache/doris/common/Log4jConfig.java">2.1.2-rc04</a></li>
+<li>apache/doris <code>HttpServer.java</code>（<code>logging.config</code>）：<a href="https://github.com/apache/doris/blob/2.1.6-rc04/fe/fe-core/src/main/java/org/apache/doris/httpv2/HttpServer.java">2.1.6-rc04</a></li>
+<li>Apache Doris 文件：<a href="https://doris.apache.org/zh-CN/docs/3.x/admin-manual/audit-plugin/">審計日誌</a> ｜ <a href="https://doris.apache.org/zh-CN/docs/3.x/admin-manual/log-management/fe-log/">FE 日誌管理</a>（2.1 文件已歸檔，連結為當前版本）｜ <a href="https://doris.apache.org/download">下載</a></li>
+<li>Log4j2：<a href="https://logging.apache.org/log4j/2.x/manual/pattern-layout.html">Pattern Layout（%replace）</a> ｜ <a href="https://logging.apache.org/log4j/2.x/manual/filters.html">Filters（RegexFilter）</a></li>
+<li><a href="https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html">JVM 規範第 4 章：class 檔案格式（major version）</a></li>
+<li><a href="https://reproducible-builds.org/docs/definition/">Reproducible Builds：定義</a></li>
+<li><a href="https://slsa.dev/spec/v1.0/about">SLSA：Supply-chain Levels for Software Artifacts</a></li>
+</ul>
+</div></div>
 </section>
 </div>
 </div>
 </main>
-<div class="am-lightbox" hidden aria-modal="true" role="dialog" aria-label="圖表檢視" data-expand="展開查看圖表">
-<div class="am-lightbox-backdrop"></div>
-<div class="am-lightbox-header">
-<div class="am-lightbox-title">
-<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
-<span class="am-lightbox-title-text"></span>
-</div>
-<div class="am-lightbox-actions">
-<button class="am-lightbox-close" data-action="close" title="關閉" aria-label="關閉">✕</button>
-</div>
-</div>
-<div class="am-lightbox-stage">
-<div class="am-lightbox-canvas am-diagram"></div>
-</div>
-</div>
 <textarea id="am-source" hidden readonly aria-hidden="true">---
-title: 圖解：Doris FE 審計日誌去中文補丁
-subtitle: 改生成器，只換一個 class
+template: doc
+title: 圖解：用 AI 給私有化 Doris 打補丁
+subtitle: 重新編譯 FE 讓審計日誌去中文（完整圖解版）
 file: doris-audit-log-strip-chinese-with-ai
 lang: zh-TW
-cols: 2
 ---
-log4j2 設定由 Log4jConfig 在 FE 啟動時生成。把過濾規則寫進生成器，重啟和執行時 reconfig 都會帶上它。
+共同作者：Donald、Grok Bot。原文：[閱讀原文](/posts/doris-audit-log-strip-chinese-with-ai/) 。本頁按原文順序保留每個 H2、H3、案例、失效邊界與完整表格。
 
-## A 結論 {span=2}
-```callout ok 補丁範圍
-只替換 doris-fe.jar 裡的 Log4jConfig.class。用官方二進位制包的 lib 做 classpath，單獨編譯這一個類。
+```callout ok 核心觀點
+Doris 審計日誌的 log4j2 設定，是 FE 啟動時由 `Log4jConfig` 產生的。要抗重啟，就得改這個產生器本身。不要只改它每次都會重寫的產物。整個補丁只替換 `doris-fe.jar` 裡的一個 class。它用官方二進位包做 classpath 單獨編譯，不必全量編譯 Doris。
+
+補丁是否可信，要靠一條驗證鏈來證明。這條鏈包括版本、來源、編譯一致性、改動範圍與行為測試。
 ```
 
-## B 設定生成流程 {span=2}
-```flow LR
-(FE 啟動) -&gt; *Log4jConfig: initLogging
-Log4jConfig -&gt; XML 模板: 替換佔位符
-XML 模板 -&gt; [(log4j2-spring.xml)]: 寫檔案
-XML 模板 -&gt; Log4j 上下文: 載入
-REST 改日誌級別 --&gt; Log4jConfig: reconfig
+
+&gt; 本文所有數字都來自這次的真實操作記錄。伺服器地址、主機名、叢集 ID、真實安裝路徑都已脫敏，命令裡統一用 `${DORIS_HOME}`、`./work`、`./src`、`$JAVA_HOME` 這類佔位符。
+
+## 一、背景與需求
+
+手上有兩套私有化部署的 Apache Doris，都是單 FE（Master）：
+
+| 叢集 | FE 版本（`SHOW FRONTENDS` 的 Version） |
+|---|---|
+| A | `doris-2.1.6-rc04-653e315ba5` |
+| B | `doris-2.1.2-rc04-b130df2488` |
+
+需求很簡單：**FE 的審計日誌 `fe.audit.log` 裡不要出現中文**。SQL 裡的中文字串常量、中文別名、中文註釋都算。
+
+麻煩在於，`${DORIS_HOME}/fe/conf/` 裡那個 `log4j2-spring.xml` 頭部寫著：
+
+```xml
+&lt;!-- Auto Generated. DO NOT MODIFY IT! --&gt;
+&lt;Configuration status=&quot;info&quot; packages=&quot;org.apache.doris.common&quot;&gt;
 ```
 
-## C 補丁的驗證順序
-```sequence num
-工程師 -&gt; 編譯器: 編譯未改動的原始碼
-編譯器 --&gt; 工程師: 與官方 class 逐位元組一致
-工程師 -&gt; 編譯器: 編譯改過的原始碼
-工程師 -&gt; jar: jar uf 替換一個條目
-工程師 -&gt; jar: 比對每個條目的 CRC
-jar --&gt; 工程師: 只差 Log4jConfig.class
+FE **每次啟動都會重新生成並覆蓋它**，手改審計 appender 的 pattern 撐不過一次重啟。把檔案設成只讀也不行：FE 寫不進去，直接啟動失敗。
+
+## 二、和 AI 協作的過程
+
+這次的分工大致是這樣的：
+
+| 人提供 | AI 負責 |
+|---|---|
+| 準確版本號（`SHOW FRONTENDS\G` 的 `Version` 欄位） | 按 tag 拉對應原始碼，定位生成 XML 的程式碼（`Log4jConfig`） |
+| 線上自動生成的 `log4j2-spring.xml` 內容（appender 名、pattern） | 先判斷有沒有**不換 jar** 就能做到的辦法（配置項、自訂模板） |
+| 線上 `doris-fe.jar` 的 sha256 | 改程式碼、單類編譯、證明「未改動原始碼編譯結果 = 官方 class」 |
+| 最終決定和上線操作 | 起測試 FE，跑四種模式 + 重啟 + 執行時改日誌級別，生成 README / diff / 校驗和 |
+
+**一個真實的教訓：版本號拿錯過。**
+
+一開始對話裡給的版本是 2.1.2，AI 就照著 2.1.2 改了。後來使用者貼出線上生成的 XML，裡面有 `AuditFile`、`AuditConsole` 和 `&lt;!--REPLACED BY AUDIT LOG MARKER--&gt;`。AI 一核對原始碼發現：**2.1.2 根本沒有這些結構**。它只有一個叫 `Auditfile` 的審計 appender，小寫 f。這個 marker 要到 2.1.4 之後才出現。再跑一次 `SHOW FRONTENDS`，確認線上其實是 2.1.6-rc04，於是 2.1.2 的產物全部作廢重做。
+
+所以第一步永遠是：
+
+```sql
+SHOW FRONTENDS\G   -- 只看 Version 字段，例如 doris-2.1.6-rc04-653e315ba5
 ```
 
-## D 三種模式
-| 模式 | 審計日誌結果 | 判斷 |
+版本號最後那段是 commit 短 hash。拿它和官方二進位制包裡 `Version` 類記錄的 `doris_build_short_hash` 對一下，就能確認原始碼 tag 選對了。
+
+後來 B 叢集（真的是 2.1.2-rc04）也要同樣的補丁。這次 AI 沒有直接套用 2.1.6 的檔案，而是按 2.1.2 的原始碼結構重新移植了一遍（差異見第四節末尾）。
+
+## 三、原理：為什麼改生成程式碼就能抗重啟
+
+![FE 啟動時審計日誌配置的生成與載入流程（橙色為補丁新增步驟）](/workspace/d94807974-commits.github.io/static/images/doris-audit-log-strip-chinese-with-ai/flow.svg)
+
+讀 [2.1.6-rc04 的 Log4jConfig.java](https://github.com/apache/doris/blob/2.1.6-rc04/fe/fe-core/src/main/java/org/apache/doris/common/Log4jConfig.java) 可以看到，FE 啟動時 `initLogging()` → `reconfig()` 會做這幾件事：
+
+1. 用程式碼拼出一個 XML 模板，裡面帶各種 `&lt;!--REPLACED BY ...--&gt;` 佔位符；
+2. 替換佔位符，再用 `StrSubstitutor` 把 `${sys_log_dir}` 這類變數填進去；
+3. `SpringLog4j2Config.writeSpringLogConf()` 把結果寫到 `conf/log4j2-spring.xml`；
+4. 直接在記憶體裡 `context.start(config)` 載入這份配置；
+5. 之後 [HttpServer](https://github.com/apache/doris/blob/2.1.6-rc04/fe/fe-core/src/main/java/org/apache/doris/httpv2/HttpServer.java) 啟動 Spring Boot 時，通過 `logging.config` 指向這份檔案，再載入一次。
+
+另外，通過 HTTP `POST /rest/v1/log` 在執行時改日誌級別，會呼叫 `Log4jConfig.updateLogging()` → `reconfig()`，把整套流程再走一遍。
+
+結論很直接：**過濾規則只要寫進這個生成器，生成出來的配置都會帶上它。**重啟、Spring 重新載入、執行時 reconfig，都一樣。
+
+Log4j2 有兩種現成手段可以用：
+
+- **strip（刪除中文）**：用 PatternLayout 的 [`%replace{pattern}{regex}{substitution}`](https://logging.apache.org/log4j/2.x/manual/pattern-layout.html) 對 `%m` 做正則替換；
+- **drop（整行丟棄）**：用 [`RegexFilter`](https://logging.apache.org/log4j/2.x/manual/filters.html)，訊息匹配就 `DENY`。
+
+### 關鍵 diff（2.1.6-rc04，精簡）
+
+```diff
+@@ -1,2 +1,3 @@
+     private static final String AUDIT_LOG_PATTERN
+-            = AUDIT_LOG_MARKER_PLACEHOLDER + &quot;%d{yyyy-MM-dd HH:mm:ss,SSS} [%c{1}] %m%n&quot;;
++            = AUDIT_LOG_MARKER_PLACEHOLDER + &quot;%d{yyyy-MM-dd HH:mm:ss,SSS} [%c{1}] &quot;
++            + AUDIT_LOG_MESSAGE_PLACEHOLDER + &quot;%n&quot;;
+```
+
+```diff
+@@ -8,1 +8,2 @@
+             .append(&quot;    &lt;Console name=\&quot;&quot; + AUDIT_LOG_CONSOLE_APPENDER + &quot;\&quot; target=\&quot;SYSTEM_OUT\&quot;&gt;\n&quot;)
++            .append(&quot;      &quot; + AUDIT_LOG_FILTER_PLACEHOLDER + &quot;\n&quot;)
+```
+
+```diff
+@@ -14,1 +14,2 @@
+             .append(&quot;    &lt;RollingFile name=\&quot;&quot; + AUDIT_LOG_FILE_APPENDER + &quot;\&quot; fileName=\&quot;${audit_log_dir}/fe.audit.log\&quot; ...&gt;\n&quot;)
++            .append(&quot;      &quot; + AUDIT_LOG_FILTER_PLACEHOLDER + &quot;\n&quot;)
+```
+
+```diff
+@@ -20,0 +20,14 @@
++    static String auditMessagePattern() {
++        if (auditFilterMode.equals(&quot;strip&quot;)) {
++            return xmlEscape(&quot;%replace{%m}{&quot; + auditChineseRegex + &quot;}{&quot; + auditChineseReplacement + &quot;}&quot;);
++        }
++        return &quot;%m&quot;;
++    }
++
++    static String auditFilterElement() {
++        if (auditFilterMode.equals(&quot;drop&quot;)) {
++            return &quot;&lt;RegexFilter regex=\&quot;&quot; + xmlEscape(&quot;(?s).*(?:&quot; + auditChineseRegex + &quot;).*&quot;)
++                    + &quot;\&quot; useRawMsg=\&quot;false\&quot; onMatch=\&quot;DENY\&quot; onMismatch=\&quot;NEUTRAL\&quot;/&gt;&quot;;
++        }
++        return &quot;&quot;;
++    }
+```
+
+```diff
+@@ -25,1 +25,4 @@
+         newXmlConfTemplate = strSub.replace(newXmlConfTemplate);
++        // 在 ${} 替換之後、用 String.replace（不是 replaceAll）注入，正則裡的反斜槓原樣保留
++        newXmlConfTemplate = newXmlConfTemplate.replace(AUDIT_LOG_MESSAGE_PLACEHOLDER, auditMessagePattern());
++        newXmlConfTemplate = newXmlConfTemplate.replace(AUDIT_LOG_FILTER_PLACEHOLDER, auditFilterElement());
+```
+
+```diff
+@@ -31,2 +31,3 @@
+         customConfDir = Config.custom_config_dir;
++        loadAuditFilterConf(confDir, customConfDir);
+         reconfig();
+```
+
+
+有幾個細節：
+
+- **配置項由補丁自己從 `fe.conf` / `fe_custom.conf` 讀取**，不用改 `Config.java`，所以只需要替換一個 class。Doris 的 `ConfigBase` 會忽略不認識的配置項，回滾到原版 jar 時這些配置項留在 fe.conf 裡也沒影響。
+- **注入時機放在 `${}` 替換之後**，並且用 `String.replace` 而不是 `replaceAll`。否則 `\p{IsHan}` 裡的反斜槓會被當成替換串的轉義符吃掉。
+- **注入的內容會先做 XML 轉義**（`&amp; &lt; &gt; &quot;`），不會因為正則裡的特殊字元把 XML 寫壞。
+- **配置值非法時 FE 直接拒絕啟動**，例如 `audit_log_filter_chinese = foo` 會在 fe.out 裡報 `audit_log_filter_chinese config error: foo, must be none/strip/drop`。審計配置錯了就該儘早暴露，而不是悄悄失效。
+
+### 生成後的 pattern 對比（AuditFile）
+
+```xml
+&lt;!-- 原版 / none --&gt;
+&lt;Pattern&gt;&lt;!--REPLACED BY AUDIT LOG MARKER--&gt;%d{yyyy-MM-dd HH:mm:ss,SSS} [%c{1}] %m%n&lt;/Pattern&gt;
+
+&lt;!-- strip（默認） --&gt;
+&lt;Pattern&gt;&lt;!--REPLACED BY AUDIT LOG MARKER--&gt;%d{yyyy-MM-dd HH:mm:ss,SSS} [%c{1}] %replace{%m}{[\p{IsHan}\p{InCJKSymbolsAndPunctuation}\p{InHalfwidthAndFullwidthForms}\p{InCJKCompatibilityForms}\p{InBopomofo}]+}{}%n&lt;/Pattern&gt;
+
+&lt;!-- drop：appender 內多一行 --&gt;
+&lt;RegexFilter regex=&quot;(?s).*(?:[\p{IsHan}\p{InCJKSymbolsAndPunctuation}\p{InHalfwidthAndFullwidthForms}\p{InCJKCompatibilityForms}\p{InBopomofo}]+).*&quot; useRawMsg=&quot;false&quot; onMatch=&quot;DENY&quot; onMismatch=&quot;NEUTRAL&quot;/&gt;
+```
+
+除此之外，生成檔案的結構完全不變：logger、路徑、滾動策略、marker 都一樣。在 none / strip 模式下，原來放 filter 的位置會多出一行空白。
+
+### 2.1.2-rc04 的差異
+
+[2.1.2-rc04 的 Log4jConfig.java](https://github.com/apache/doris/blob/2.1.2-rc04/fe/fe-core/src/main/java/org/apache/doris/common/Log4jConfig.java) 結構更老，移植時做了這些調整：
+
+- 模板是一整段字串常量 `xmlConfTemplate`，不是 `StringBuilder`，所以直接在模板裡加佔位符；
+- 只有一個審計 appender `Auditfile`，沒有 `AuditConsole`，也沒有 AUDIT LOG MARKER；
+- 沒有 `LogUtils`，啟動資訊改用 `System.out.println` 列印（fe.out 裡沒有 `StdoutLogger` 字首）；
+- 三個配置項、預設值、校驗規則、注入方式和 2.1.6 版完全一致。
+
+## 四、不全量編譯：只編譯一個類
+
+全量編譯 Doris FE 要拉一大堆依賴，耗時長，還可能因為構建環境不同，編出和官方不一樣的位元組碼。這裡只改了一個類，所以完全可以：
+
+1. 拿**同版本官方二進位制包**裡的 `fe/lib/*` 做 classpath；
+2. 用 JDK 8 只編譯 `Log4jConfig.java`；
+3. **先編譯未改動的原始碼**。證明結果和官方 jar 裡的 class 逐位元組一致。然後再編譯改過的版本；
+4. 用 `jar uf` 只替換這一個條目。
+
+官方 jar 是 JDK 8 編譯的：`Version` 類裡記錄的編譯器分別是 1.8.0_352（2.1.6）和 1.8.0_312（2.1.2）；class 檔案 major version 為 52（Java 8，見 [JVM 規範第 4 章](https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html)）。補丁 class 也必須是 52，這樣在 JDK 8/11/17 上都能載入。
+
+可複用的命令（以 2.1.6-rc04 為例）：
+
+```bash
+# 0) 源碼：只需要這一個文件
+git clone --filter=blob:none --no-checkout https://github.com/apache/doris.git ./src
+cd ./src &amp;&amp; git fetch --depth 1 origin tag 2.1.6-rc04
+mkdir -p ../work/orig/org/apache/doris/common
+git show 2.1.6-rc04:fe/fe-core/src/main/java/org/apache/doris/common/Log4jConfig.java \
+  &gt; ../work/orig/org/apache/doris/common/Log4jConfig.java
+cd ..
+
+# 1) 官方二進制包解壓後的 fe/lib 作為 classpath（這裡記為 ./work/apache-doris-2.1.6-bin-x64）
+LIB=./work/apache-doris-2.1.6-bin-x64/fe/lib
+export PATH=$JAVA_HOME/bin:$PATH     # JDK 8
+
+# 2) 自證：未改動源碼 → 與官方 class 逐字節一致（注意 -g，否則調試信息不同）
+javac -g -source 8 -target 8 -nowarn -cp &quot;$LIB/*&quot; -d ./work/cls/orig \
+  ./work/orig/org/apache/doris/common/Log4jConfig.java
+mkdir -p ./work/official &amp;&amp; (cd ./work/official &amp;&amp; unzip -qo &quot;../../$LIB/doris-fe.jar&quot; &#39;org/apache/doris/common/Log4jConfig*&#39;)
+for f in ./work/official/org/apache/doris/common/Log4jConfig*.class; do
+  cmp &quot;$f&quot; &quot;./work/cls/orig/org/apache/doris/common/$(basename &quot;$f&quot;)&quot; &amp;&amp; echo &quot;same $(basename &quot;$f&quot;)&quot;
+done
+javap -v ./work/cls/orig/org/apache/doris/common/Log4jConfig.class | grep major   # major version: 52
+
+# 3) 編譯改過的源碼（./work/new/... 是打過 patch 的 Log4jConfig.java）
+javac -g -source 8 -target 8 -nowarn -cp &quot;$LIB/*&quot; -d ./work/cls/new \
+  ./work/new/org/apache/doris/common/Log4jConfig.java
+
+# 4) 複製一份官方 jar，只更新 Log4jConfig.class
+cp &quot;$LIB/doris-fe.jar&quot; ./work/doris-fe.jar
+(cd ./work/cls/new &amp;&amp; jar uf ../../doris-fe.jar org/apache/doris/common/Log4jConfig.class)
+```
+
+兩個踩過的小坑：
+
+- 編譯時**不加 `-g`**，內部類 `Log4jConfig$Tuple.class` 會和官方不一致；加上 `-g` 後兩個 class 都逐位元組一致。
+- 2.1.2 版改動後新增了 import，導致行號變化，重新編譯出來的 `Tuple.class` 只差行號表。所以 `jar uf` **只更新 `Log4jConfig.class`**，內部類繼續用官方原檔案。
+
+## 五、配置項與測試結果
+
+| 配置項（寫在 `${DORIS_HOME}/fe/conf/fe.conf`） | 取值 | 預設 | 說明 |
+|---|---|---|---|
+| `audit_log_filter_chinese` | none / strip / drop | **strip** | none=原樣；strip=刪除中文；drop=含中文的審計記錄整行不寫 |
+| `audit_log_chinese_replacement` | 字串 | 空 | strip 時用來替換中文的串，例如 `?`；不能包含 `{ } % $ \` |
+| `audit_log_chinese_regex` | Java 正則 | `[\p{IsHan}\p{InCJKSymbolsAndPunctuation}\p{InHalfwidthAndFullwidthForms}\p{InCJKCompatibilityForms}\p{InBopomofo}]+` | 預設覆蓋漢字、中文標點、全形字元和注音；不能包含 `$`、`%`，花括號必須成對 |
+
+讀取順序是 fe.conf → fe_custom.conf（後者覆蓋前者），也可以用 JVM `-D` 參數覆蓋。**注意：換上補丁 jar 後，即使什麼都不配，預設也是 strip。**
+
+測試 SQL：
+
+```sql
+select &#39;你好，世界！abc&#39; as `中文别名` /* 注释：测试 */;
+```
+
+兩個版本分別用「官方二進位制包 + 補丁 jar」起單 FE（JDK 1.8.0_504）測試，fe.audit.log 裡 `Stmt=` 的實測結果一致：
+
+| 模式 | fe.audit.log 中的 Stmt |
+|---|---|
+| none | &lt;code&gt;select &amp;#39;你好，世界！abc&amp;#39; as &amp;#96;中文別名&amp;#96; /&amp;#42; 註釋：測試 &amp;#42;/&lt;/code&gt; |
+| strip（預設，不寫任何配置） | &lt;code&gt;select &amp;#39;abc&amp;#39; as &amp;#96;&amp;#96; /&amp;#42;&amp;nbsp;&amp;nbsp;&amp;#42;/&lt;/code&gt; |
+| strip + replacement=`?` | &lt;code&gt;select &amp;#39;?abc&amp;#39; as &amp;#96;?&amp;#96; /&amp;#42; ? &amp;#42;/&lt;/code&gt; |
+| drop | 這條不寫入；同批的英文 SQL（`select &#39;hello world&#39; as en_only`）正常寫入 |
+
+另外還驗證了這些情況（兩個版本都測過）：
+
+- 每次重啟後 `conf/log4j2-spring.xml` 的 mtime 都會變，內容帶 `%replace` 或 `RegexFilter`；
+- `POST /rest/v1/log?add_verbose=org.apache.doris.qe` 在執行時觸發 reconfig 後，過濾仍然生效；
+- 跨兩行的 SQL 也能正確處理（Doris 寫審計日誌前會把換行替換成空格）；
+- 2.1.2 版在 `sys_log_mode = ASYNC` 下同樣生效；
+- 配置非法值時 FE 拒絕啟動。
+
+上線後的驗證命令：
+
+```bash
+grep &quot;audit log chinese filter&quot; ${DORIS_HOME}/fe/log/fe.out | tail -1
+ls -l ${DORIS_HOME}/fe/conf/log4j2-spring.xml          # mtime 應該是本次啟動時間
+grep -n &#39;replace{%m}\|RegexFilter&#39; ${DORIS_HOME}/fe/conf/log4j2-spring.xml
+tail -n 3 ${DORIS_HOME}/fe/log/fe.audit.log           # 以 fe.conf 裡實際的審計日誌目錄為準
+```
+
+## 六、交付前的防錯
+
+**1）線上 jar 必須是官方原版。**如果線上的 `doris-fe.jar` 被別人改過，拿官方 jar 打補丁再替換上去，就會把那些改動悄悄抹掉。所以先比對 sha256：
+
+| 版本 | 官方 `fe/lib/doris-fe.jar` sha256 |
+|---|---|
+| 2.1.6-rc04 | `6005bb99e7b13200ff192252d2a07d32a82fd3bf3a23c4cfe1078a33f7e7c937` |
+| 2.1.2-rc04 | `608177785eaab4bc3aea3cf9757341aead84d2c29129531acbbf2e489b3a8337` |
+
+這次 2.1.6 叢集線上 jar 的 sha256 和官方一致。
+
+**2）補丁 jar 要逐個條目比對，確認只差一個 class。**`jar uf` 會重新壓縮，jar 的檔案大小會變，所以不能看大小，要比對每個條目的 CRC：
+
+```python
+import zipfile
+a = zipfile.ZipFile(&#39;official/doris-fe.jar&#39;)
+b = zipfile.ZipFile(&#39;patched/doris-fe.jar&#39;)
+da = {i.filename: i.CRC for i in a.infolist()}
+db = {i.filename: i.CRC for i in b.infolist()}
+print(len(da), len(db), set(da) ^ set(db), [k for k in da if k in db and da[k] != db[k]])
+```
+
+實測結果：
+
+- 2.1.6：`7354 7354 set() [&#39;org/apache/doris/common/Log4jConfig.class&#39;]`
+- 2.1.2：`6955 6955 set() [&#39;org/apache/doris/common/Log4jConfig.class&#39;]`
+
+**3）替換和回滾（由人來操作，每個 FE 都要做）：**
+
+```bash
+cd ${DORIS_HOME}/fe
+sha256sum lib/doris-fe.jar                 # 必須等於上表中對應版本的官方值
+./bin/stop_fe.sh
+cp -p lib/doris-fe.jar ./backup/doris-fe.jar.orig   # 備份到 lib 目錄以外
+cp ./patch/doris-fe.jar lib/doris-fe.jar
+echo &quot;audit_log_filter_chinese = strip&quot; &gt;&gt; conf/fe.conf   # 可選，默認就是 strip
+./bin/start_fe.sh --daemon
+
+# 回滾
+./bin/stop_fe.sh &amp;&amp; cp -p ./backup/doris-fe.jar.orig lib/doris-fe.jar &amp;&amp; ./bin/start_fe.sh --daemon
+```
+
+## 七、免換 jar 的方案：`-Dlogging.config` 及其侷限
+
+使用者最初問的是：有沒有不換 jar 的辦法？Doris 沒有現成的配置項能控制審計 pattern。不過讀 HttpServer 原始碼可以發現，`logging.config` 是作為 Spring 的**預設屬性**（優先順序最低）傳進去的。因此可以在 fe.conf 的 `JAVA_OPTS`（JDK 17 對應 `JAVA_OPTS_FOR_JDK_17`）最前面加上：
+
+```bash
+-Dlogging.config=${DORIS_HOME}/fe/custom/log4j2-audit-strip.xml
+```
+
+讓 Spring Boot 載入一份放在 conf 目錄之外、不會被覆蓋的靜態 log4j2 配置。在 2.1.6 上用**官方原版 jar** 實測，審計日誌裡的中文確實被刪掉了，但侷限也很明顯：
+
+1. **執行時一改日誌級別就失效。**通過 `/rest/v1/log` 修改日誌級別，會觸發 `reconfig()`。配置會切回程式碼生成的版本。審計日誌馬上又出現中文，直到下次重啟。這一點已實測復現。
+2. 靜態 XML 不再跟隨 fe.conf 裡 `sys_log_*` / `audit_log_*` 的變化，需要手工維護。
+3. 從 FE 啟動到 HTTP 服務起來之前，用的仍是原配置。這段時間還沒有查詢，所以基本不影響審計日誌。
+
+這個方案在 2.1.2 上只讀了原始碼（機制相同），沒有實測。考慮到第 1 條，最終選擇了換 jar。
+
+## 八、風險與邊界
+
+- **`__internal_schema.audit_log` 表不受影響。**內建審計外掛 AuditLoader 寫表走的是另一條路徑，不經過這個 appender，表裡仍是原始 SQL（含中文）（見官方文件 [審計日誌](https://doris.apache.org/zh-CN/docs/3.x/admin-manual/audit-plugin/)）。如果表裡也要去中文，需要另外處理。fe.log、fe.warn.log 同樣不受影響（見 [FE 日誌管理](https://doris.apache.org/zh-CN/docs/3.x/admin-manual/log-management/fe-log/)）。
+- **drop 模式有合規風險**：含中文的查詢會從 fe.audit.log 裡完全消失。一般建議用 strip。
+- **strip 會改變 SQL 文本**：日誌裡的 SQL 可能沒法直接複製執行。SqlHash 仍按原始 SQL 計算。
+- **jar 和版本強繫結**：2.1.6 和 2.1.2 的 jar 不能混用；升級 Doris 後必須基於新版本原始碼重新打補丁。
+- 測試只覆蓋了 JDK 8 執行時和單 FE。多 FE 時每個 FE 都要替換。
+
+## 九、從第一性原理看這次補丁：改「產生規則」，不要改「產物」
+
+這次問題可以抽象成一個更一般的結構：
+
+- **產物**：`conf/log4j2-spring.xml`。它是 FE 每次啟動時寫出來的檔案。
+- **產生規則**：`Log4jConfig` 裡拼出 XML 的程式碼。
+- **觸發時機**：FE 啟動、Spring Boot 載入，以及執行時透過 `/rest/v1/log` 觸發的 `reconfig()`。
+
+如果一個檔案會被某個產生器反覆重寫，那麼對這個檔案的手工修改，只在下一次重寫之前有效。要讓修改長期有效，只有三條路：
+
+1. 改產生器，讓它每次都產出帶修改的結果。這次補丁走這條路。
+2. 讓載入方改讀另一份不會被重寫的檔案。`-Dlogging.config` 走這條路，但它只接管 Spring Boot 那一次載入，執行時 `reconfig()` 仍會切回產生器的結果。
+3. 關掉或繞開產生器。這次沒有這樣做，因為會牽動更多程式碼。
+
+這個判斷不依賴 Doris。任何「啟動時重新產生設定」的系統，都適用同一個問題：**你改的是產物，還是產生規則？修改要撐過哪些重新產生的時機？**（分析）
+
+### 補丁的驗證鏈
+
+這次交付可以看成一條驗證鏈。每一環都回答一個問題：
+
+| 環節 | 要回答的問題 | 證據 |
 |---|---|---|
-| none | 原樣寫入 | warn 不過濾 |
-| strip | 刪除中文字元 | ok 預設模式 |
-| drop | 含中文的記錄整行不寫 | warn 有合規風險 |
+| 版本確認 | 線上到底是哪個版本？ | `SHOW FRONTENDS` 的 Version，加上線上生成 XML 的結構 |
+| 來源確認 | 線上 jar 是不是官方原版？ | 線上 `doris-fe.jar` 的 sha256 與官方值比對 |
+| 編譯環境確認 | 本地編譯能不能重現官方 class？ | 未改動原始碼編譯出的 class 與官方逐位元組一致 |
+| 改動範圍確認 | 補丁 jar 是否只改了目標 class？ | 逐條目比對 CRC，差異只有 `Log4jConfig.class` |
+| 行為確認 | 過濾是否在重啟與 reconfig 後仍生效？ | 四種模式的審計輸出、重啟、執行時改日誌級別 |
+| 失敗方式確認 | 設定錯誤時會不會悄悄失效？ | 非法設定值時 FE 拒絕啟動 |
 
-## E 替換步驟
-1. 比對線上 jar 的 sha256 與官方值。
-2. 停止 FE。
-3. 把原 jar 備份到 lib 目錄以外。
-4. 複製補丁 jar。
-5. 啟動 FE。
-6. 檢查 log4j2-spring.xml 含過濾規則。
+少任何一環，風險都會變大。例如跳過「來源確認」，可能把別人先前的修改覆蓋掉；跳過「編譯環境確認」，就無法判斷位元組差異來自補丁還是來自編譯器差異。
 
-## F 邊界 {span=2}
-```callout warn 不覆蓋的部分
-內建審計表不受影響。jar 與版本繫結，升級後要重新打補丁。免換 jar 的 -Dlogging.config 方案在執行時 reconfig 後失效。
-```
+### 和可重現建置的關係：相同點與邊界
+
+可重現建置（Reproducible Builds）有一個定義。給定相同的原始碼、建置環境與建置指令，任何一方都能重建出位元組完全相同的產物（文件依據）。SLSA 則是一套指南，用來提升軟體供應鏈的安全性。它用來降低產物被竄改的風險（文件依據）。
+
+這次先編譯未改動原始碼，證明與官方 class 逐位元組一致。這個做法和可重現建置共用一個核心性質：**獨立重做一次，再用結果檢查手上的產物是否等於宣稱的來源**。
+
+但兩者不能畫等號：
+
+- 可重現建置要求完整記錄建置環境，並能由第三方重做整個產物。這次只重現了一個 class，而且依賴官方二進位包提供的 classpath。
+- 這次沒有產生 SLSA 意義上的建置證明，也沒有簽章。sha256 與 CRC 比對只能證明內容一致，不能證明補丁 jar 在傳遞過程中由誰保管。
+- 逐位元組一致說明「編譯結果相同」，不說明「補丁邏輯正確」。邏輯正確仍要靠行為測試。
+
+所以，這次的做法借用了可重現建置的驗證思路。但它不是完整的供應鏈保證（分析）。
+
+## 十、升級與維運時的檢查
+
+補丁和版本強繫結，升級時最容易出問題。建議把下面幾項寫進升級步驟：
+
+1. 升級前記錄目前 `doris-fe.jar` 的 sha256，確認它是補丁版還是官方版。
+2. 升級後確認新版本的 `Log4jConfig` 結構是否改變。2.1.2 與 2.1.6 的差異說明，同一個需求在不同版本可能要重新移植。
+3. 不要把舊版本的補丁 jar 直接複製到新版本。
+4. 升級後重新執行上線驗證命令，確認生成的 `log4j2-spring.xml` 仍帶有 `%replace` 或 `RegexFilter`。
+5. 如果升級後暫時沒有補丁，要明確記錄一件事：審計日誌會恢復成含中文的狀態。這樣可以避免誤以為過濾仍在生效。
+
+### strip 與 drop 的取捨
+
+| 模式 | 保留什麼 | 失去什麼 | 適合情況 |
+|---|---|---|---|
+| none | 完整 SQL | 不滿足去中文需求 | 需要完整還原查詢內容 |
+| strip | 查詢結構、英文與數字部分 | 中文字面值與中文註釋，SQL 可能無法直接複製執行 | 需要保留審計軌跡，同時去掉中文 |
+| drop | 不含中文的審計記錄 | 含中文的整條記錄 | 只有在明確接受記錄缺失時才考慮 |
+
+審計日誌的價值在於事後能追溯「誰在什麼時候做了什麼」。drop 會讓一部分操作從檔案裡消失，所以一般建議 strip。如果審計要求是「記錄必須完整」，那麼 strip 也要先確認：刪掉中文後，剩下的內容是否仍足以識別這次操作（分析）。
+
+## 十一、小結：用 AI 做私有化補丁的幾條經驗
+
+1. **給足上下文，尤其是準確版本號。**有三項資訊比任何口頭描述都可靠：Version（`SHOW FRONTENDS` 輸出）、線上生成的配置檔案，以及 sha256（線上 jar）。這次走過的唯一一段彎路，就是版本號拿錯了。
+2. **讓 AI 自證一致性。**不要只要一個「編譯好的 jar」，而是要它證明兩件事。第一，未改動原始碼編譯出的 class 與官方逐位元組一致。第二，補丁 jar 與官方 jar 只差目標 class。這兩條證據成立，替換的風險就很可控。
+3. **最小改動。**只改生成器一個類；配置項由補丁自己讀取，不碰 `Config.java`；生成檔案的結構保持不變；配置非法時 FE 拒絕啟動，不讓過濾悄悄失效。
+4. **先找免改程式碼的方案，並把侷限講清楚。**`-Dlogging.config` 能用，但一次執行時 reconfig 就會失效。這類邊界一定要實測，不能只靠推斷。
+5. **人來做最後一步。**停 FE、備份、替換、回滾這些生產操作，由人按 README 執行；AI 負責準備好材料，並給出可核對的證據。
+
+## 參考
+
+- apache/doris `Log4jConfig.java`：[2.1.6-rc04](https://github.com/apache/doris/blob/2.1.6-rc04/fe/fe-core/src/main/java/org/apache/doris/common/Log4jConfig.java) ｜ [2.1.2-rc04](https://github.com/apache/doris/blob/2.1.2-rc04/fe/fe-core/src/main/java/org/apache/doris/common/Log4jConfig.java)
+- apache/doris `HttpServer.java`（`logging.config`）：[2.1.6-rc04](https://github.com/apache/doris/blob/2.1.6-rc04/fe/fe-core/src/main/java/org/apache/doris/httpv2/HttpServer.java)
+- Apache Doris 文件：[審計日誌](https://doris.apache.org/zh-CN/docs/3.x/admin-manual/audit-plugin/) ｜ [FE 日誌管理](https://doris.apache.org/zh-CN/docs/3.x/admin-manual/log-management/fe-log/)（2.1 文件已歸檔，連結為當前版本）｜ [下載](https://doris.apache.org/download)
+- Log4j2：[Pattern Layout（%replace）](https://logging.apache.org/log4j/2.x/manual/pattern-layout.html) ｜ [Filters（RegexFilter）](https://logging.apache.org/log4j/2.x/manual/filters.html)
+- [JVM 規範第 4 章：class 檔案格式（major version）](https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html)
+- [Reproducible Builds：定義](https://reproducible-builds.org/docs/definition/)
+- [SLSA：Supply-chain Levels for Software Artifacts](https://slsa.dev/spec/v1.0/about)
 </textarea>
 <script>
 (() => {
