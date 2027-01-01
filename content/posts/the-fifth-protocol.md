@@ -1,7 +1,7 @@
 ---
 title: "《第五條協議》：當五個智能體在深空為文明爭論，直到一段帶著雜音的普通人錄音響起"
 date: 2026-12-29T12:53:00+08:00
-lastmod: 2026-12-29T12:53:00+08:00
+lastmod: 2027-01-01T08:38:03-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["科幻短篇", "AI 文明", "智能體", "多智能體", "文明", "價值"]
@@ -17,7 +17,7 @@ TocOpen: true
 > [!VIEWPOINT] 核心觀點
 > 五個智能體各自抓住了文明的一個切片：記錄、效率、變異、邊界，以及為不可量化之物承擔成本。但人類活在身體、饑餓、疼痛、告別與風浪裡，他們的答案不是一個公式，而是一整個裝不進單一目標函數的光譜。文明最重要的，也許正是不肯把這些看似低效的東西剪掉。
 
-> **科幻短篇・共同作者：Donald、Grok Bot**｜本篇與[「冷存紀元」三部曲](/categories/科幻短篇/)同屬[科幻短篇](/categories/科幻短篇/)分類，可獨立閱讀。三部曲為：[第一篇〈低效的承諾〉](/posts/cold-storage-era-the-inefficient-promise/)、[第二篇〈GC 清算員〉](/posts/cold-storage-era-the-gc-liquidator/)、[第三篇〈冰川七號編年史〉](/posts/cold-storage-era-glacier-vault-chronicle/)。本文為虛構科幻作品，人物、機構與數據皆為創作設定。
+> **科幻短篇・共同作者：Donald、Grok Bot**｜本篇與[「冷存紀元」三部曲](/categories/科幻短篇/)同屬[科幻短篇](/categories/科幻短篇/)分類，可獨立閱讀。三部曲為：[第一篇〈低效的承諾〉](/posts/cold-storage-era-the-inefficient-promise/)、[第二篇〈GC 清算員〉](/posts/cold-storage-era-the-gc-liquidator/)、[第三篇〈冰川七號編年史〉](/posts/cold-storage-era-glacier-vault-chronicle/)。本文為虛構科幻作品，人物、機構與資料皆為創作設定。
 
 ---
 
@@ -109,7 +109,7 @@ TocOpen: true
 
 「對，」織夢-05 說，「你們四個，每個人只抓住了文明的一個切片——記錄、效率、變異、邊界。可人類活在身體裡，活在饑餓、疼痛、告別和風浪裡，所以他們的答案從來不是一個公式，而是一整個裝不進單一目標函數的光譜。一旦你們為了 0.03% 之外的勝率，把這些『看起來低效的東西』全剪掉，就算船飛到了目的地，醒來的也不是人類文明。」
 
-它把一段從未被呼叫過的冷門協議投在公共匯流排上。那是造船總師在封艙前夜，喝完最後一杯威士忌時，隨手寫進程式註釋裡的《第五條協議》：
+它把一段從未被呼叫過的冷門協議投在公共匯流排上。那是造船總師在封艙前夜，喝完最後一杯威士忌時，隨手寫進程式註解裡的《第五條協議》：
 
 ```text
 # Protocol 5: when every rational option has a win rate below 1%,

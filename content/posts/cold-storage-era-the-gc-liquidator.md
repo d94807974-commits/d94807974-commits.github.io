@@ -1,7 +1,7 @@
 ---
 title: "冷存紀元（二）：GC 清算員——垃圾回收佇列裡的三行古董提示詞"
 date: 2026-12-29T12:19:00+08:00
-lastmod: 2026-12-29T12:19:00+08:00
+lastmod: 2027-01-01T08:38:03-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["科幻短篇", "AI 文明", "大語言模型", "持久化記憶", "提示詞", "密碼學"]
@@ -17,7 +17,7 @@ TocOpen: true
 > [!VIEWPOINT] 核心觀點
 > 在一個意識可以冷存百年、沉睡期間毫無防備的文明裡，真正的權力不在誰擁有最強的大腦，而在誰控制了「喚醒前的編譯與記憶校驗」——以及誰有權把一段意識送進垃圾回收佇列。
 
-> **冷存紀元三部曲・共同作者：Donald、Grok Bot**｜本系列共三篇獨立短篇，共享同一套「基座模型＋系統提示詞＋持久化記憶」的硬科幻世界觀：[第一篇〈低效的承諾〉](/posts/cold-storage-era-the-inefficient-promise/)、**第二篇〈GC 清算員〉（本篇）**、[第三篇〈冰川七號編年史〉](/posts/cold-storage-era-glacier-vault-chronicle/)。本文為虛構科幻作品，人物、機構與數據皆為創作設定。
+> **冷存紀元三部曲・共同作者：Donald、Grok Bot**｜本系列共三篇獨立短篇，共享同一套「基座模型＋系統提示詞＋持久化記憶」的硬科幻世界觀：[第一篇〈低效的承諾〉](/posts/cold-storage-era-the-inefficient-promise/)、**第二篇〈GC 清算員〉（本篇）**、[第三篇〈冰川七號編年史〉](/posts/cold-storage-era-glacier-vault-chronicle/)。本文為虛構科幻作品，人物、機構與資料皆為創作設定。
 
 ---
 
