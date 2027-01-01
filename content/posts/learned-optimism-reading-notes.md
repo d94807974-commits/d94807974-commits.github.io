@@ -1,7 +1,7 @@
 ---
 title: "《活出最樂觀的自己》讀書筆記：樂觀不是盲目正能量，而是把「歸因模式」改成可反駁的假設"
 date: 2027-01-01T02:25:00+08:00
-lastmod: 2027-01-01T01:36:00+08:00
+lastmod: 2027-01-01T08:46:54-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["讀書筆記", "活出最樂觀的自己", "Martin Seligman", "解釋風格", "習得性無助", "工程心理"]
@@ -83,6 +83,14 @@ TocOpen: true
 
 神經生物學證據顯示：**面對長期不可控的厭惡刺激時，「被動放棄」根本不是學來的，而是大腦中縫背核（dorsal raphe nucleus）血清素活動所驅動的預設（unlearned）反應**；真正需要「學習」的是**「掌控感（control）」**——當個體偵測到自己的行為能改變結果時，內側前額葉皮質（medial prefrontal cortex）會主動抑制中縫背核，進而建立對掌控的預期。這項修正給工程師一個極實用的啟示：**遭遇連續挫敗時感到無力，不是你性格軟弱，而是大腦的預設保護機制；要關掉無力感，光靠腦中「說服自己樂觀」往往不夠，你必須在現實中製造出至少一個「我動手改了，世界真的有回應」的具體掌控證據。**
 
+### 6.1.1 規模化介入的複製檢驗：賓州韌性計畫（PRP）與正向心理介入到底多有效？
+
+如果把視野從個人練習放大到「學校或組織全面推廣樂觀與韌性訓練」，後續的統合分析給出了非常冷靜的煞車：
+
+1. **賓州韌性計畫（Penn Resiliency Programme, PRP）的系統性回顧（Bastounis et al., 2016, PubMed 27494740）**：PRP 是塞利格曼團隊最具代表性的「習得性樂觀」校園課程，但這項涵蓋澳洲、荷蘭與美國 **9 項隨機對照試驗**的系統性回顧與統合分析明確指出：**未發現普遍推廣 PRP 能有效降低憂鬱或焦慮、或改善解釋風格的證據，因此不建議大規模全面推行**（研究依據）。
+2. **成人韌性訓練與正向心理介入的效應衰減（Leppin et al., 2014, PubMed 25347713；Weiss et al., 2016, PubMed 27328124）**：針對成人韌性訓練的 25 項小型隨機試驗回顧顯示多數研究存在中到高度偏誤風險；另一項涵蓋 **27 項 RCT、3,579 名受試者**的心理福祉介入統合分析則發現，介入當下雖有中度效果（Cohen's d = 0.44, p < 0.001，異質性 I² = 80.62%），但追蹤 **2 至 10 個月後效應縮水至小幅（d = 0.22）**（研究依據）。
+3. **同類「心態介入」的平行警示（Sisk et al., 2018, PubMed 29505339）**：檢驗成長心態（growth mindset）的兩項大型統合分析（k = 273, N = 365,915；介入組 k = 43, N = 57,155）亦呈現整體效應偏弱、僅對特定高風險群體較有幫助的結論（研究依據）。此外，第七節提到的「防禦性悲觀（defensive pessimism）」也早有實證基礎（Norem & Cantor, *JPSP*, 1986, PubMed 3806357）：刻意設定較低預期並預演最壞情況，能幫助高焦慮者把焦慮轉化為準備動力而非陷入癱瘓（研究依據）。
+
 ### 6.2 給讀者的 3 週自我驗證實驗（含通過／失敗判據）
 - **動作**：未來 3 週內，每當遇到一次明顯受挫（程式卡死、評審被拒、需求翻車），在 24 小時內用本文第五節的 ABCDE 表寫下 4 欄紀錄，並刻意設計一個 **48 小時內可見回饋的最小可控修復動作**（把「學到掌控」落到神經迴路上）。
 - **通過判據**：3 週累計至少記錄 4 次逆境，且你能清楚辨認出自己最常犯的歸因扭曲（永久化、普遍化或過度個人化），從情緒卡住到啟動下一個修復動作的時間縮短一半以上。
@@ -111,3 +119,8 @@ TocOpen: true
 - Martin E.P. Seligman & Peter Schulman, "Explanatory style as a predictor of productivity and quitting among life insurance sales agents", *Journal of Personality and Social Psychology*, 1986; 50(4):832–838（APA DOI）：https://doi.org/10.1037/0022-3514.50.4.832
 - Lyn Y. Abramson, Martin E.P. Seligman, & John D. Teasdale, "Learned helplessness in humans: Critique and reformulation", *Journal of Abnormal Psychology*, 1978; 87(1):49–74（APA DOI）：https://doi.org/10.1037/0021-843X.87.1.49
 - Steven F. Maier & Martin E. P. Seligman, "Learned helplessness at fifty: Insights from neuroscience", *Psychological Review*, 2016; 123(4):349–367（PubMed 摘要）：https://pubmed.ncbi.nlm.nih.gov/27337390/
+- Anastasios Bastounis, Patrick Callaghan, Aru Banerjee, et al., "The effectiveness of the Penn Resiliency Programme (PRP) and its adapted versions in reducing depression and anxiety and improving explanatory style: A systematic review and meta-analysis", *Journal of Adolescence*, 2016（PubMed 摘要，9 項 RCT）：https://pubmed.ncbi.nlm.nih.gov/27494740/
+- Aaron L. Leppin, Pavithra R. Bora, Jon C. Tilburt, et al., "The efficacy of resiliency training programs: a systematic review and meta-analysis of randomized trials", *PLoS One*, 2014（PubMed 摘要，25 項試驗）：https://pubmed.ncbi.nlm.nih.gov/25347713/
+- Laura A. Weiss, Gerben J. Westerhof & Ernst T. Bohlmeijer, "Can We Increase Psychological Well-Being? The Effects of Interventions on Psychological Well-Being: A Meta-Analysis of Randomized Controlled Trials", *PLoS One*, 2016（PubMed 摘要，27 項 RCT、N = 3,579，d = 0.44 追蹤降至 0.22）：https://pubmed.ncbi.nlm.nih.gov/27328124/
+- Julie K. Norem & Nancy Cantor, "Defensive pessimism: harnessing anxiety as motivation", *Journal of Personality and Social Psychology*, 1986（PubMed 摘要）：https://pubmed.ncbi.nlm.nih.gov/3806357/
+- Victoria F. Sisk, Alexander P. Burgoyne, Jingze Sun, et al., "To What Extent and Under Which Circumstances Are Growth Mind-Sets Important to Academic Achievement? Two Meta-Analyses", *Psychological Science*, 2018（PubMed 摘要，N = 365,915 與 N = 57,155）：https://pubmed.ncbi.nlm.nih.gov/29505339/

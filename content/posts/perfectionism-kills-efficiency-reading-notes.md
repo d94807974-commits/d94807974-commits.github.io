@@ -1,7 +1,7 @@
 ---
 title: "《完美主義扼殺效率》讀書筆記：完美主義不是高標準，而是把「還沒做到最好」當成拒絕交付的護盾"
 date: 2027-01-01T02:29:00+08:00
-lastmod: 2027-01-01T01:42:00+08:00
+lastmod: 2027-01-01T08:46:54-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["讀書筆記", "完美主義扼殺效率", "古川武士", "完美主義", "時效主義", "工程交付"]
@@ -46,6 +46,8 @@ TocOpen: true
 
 這組實證數據直接戳破了一個常見迷思：**許多人嘴上的「追求完美」，本質上不是熱愛卓越（Excellence），而是出於對外界評判的恐懼。** 追求卓越的人會用快速試錯逼近更好；陷入社會規定型完美主義的人，則會因為害怕端出不完美的半成品被批評，而反覆打磨次要細節、延遲交付，甚至徹底卡死在起點。
 
+這股上升趨勢在 2026 年的跨世代更新研究裡並未趨緩，反而進一步加速。一項橫跨 **35 年、納入 307 個樣本、82,939 名美加英大學生**的跨時代統合分析（PubMed 42207657, 2026）發現，自我導向完美主義與「追求完美（strivings）」呈線性上升，而「社會規範型完美主義」與「完美主義焦慮（concerns）」自 2000 年代初起更呈現**二次曲線式加速**，且焦慮維度的陡升與社會不平等加劇顯著相關（研究依據）。另一項由 Curran 與 Hill 發表的兩階段統合分析（PubMed 35357848, 2022）也指出，年輕世代感受到的父母過度期待與嚴厲批評同步攀升，正是推高完美主義的環境來源之一（研究依據）。
+
 ## 三、跨領域對照：「時效主義」與軟體工程的 MVP／過早優化
 
 工程師對完美主義的代價並不陌生——高德納（Donald Knuth）早說過「過早優化是萬惡之源」，軟體工程也有 **YAGNI（You Aren't Gonna Need It）** 與 **MVP（最小可行產品）** 原則。我們來檢驗古川武士的「時效主義」與軟體迭代交付的類比邊界：
@@ -72,6 +74,8 @@ TocOpen: true
 
 ### 6.1 反證與釐清：「追求卓越（Strivings）」真的完全無害嗎？
 許多效率文章常把完美主義一分為二，說「壞的完美主義（擔憂犯錯）有害，好的完美主義（高標準追求）有益」。但 Limburg et al. (2017) 在 *Journal of Clinical Psychology* 發表了一項涵蓋 **284 篇研究、2,047 個效應量**的超大型統合分析（已核對 PubMed 摘要），把完美主義拆成**完美主義追求（Perfectionistic Strivings）**與**完美主義擔憂（Perfectionistic Concerns）**兩個主維度檢驗其與憂鬱、焦慮、強迫、飲食疾患及一般困擾的關聯。結論相當警醒：**雖然擔憂維度的傷害通常更大，但兩個維度都跨診斷地與多種心理病理呈現正相關**——也就是說，當「高標準」變成剛性不可妥協、沒有邊界條件時，即便披著「自我要求高」的外衣，依然會拖垮身心與效率。這從實證上進一步支持了本文的切分：**只把 100% 剛性標準留給安全底線區，其餘一律讓位給時效與回饋。**
+
+在職場與拖延的實證文獻裡，這個「雙維度拆解」同樣關鍵。Harari 等人（*Journal of Applied Psychology*, 2018, PubMed 29927262）針對職場完美主義的統合分析，以及後續區分「追求卓越」與「完美主義」的學習統合分析（PubMed 32718164, 2020）都指出，高標準若伴隨自我批判與怕犯錯，會在職場帶來耗竭與倦怠（研究依據）。至於「完美主義一定導致拖延嗎？」——Piers Steel 經典的拖延統合分析（*Psychological Bulletin*, 2007, PubMed 17201571，彙整 **691 組相關係數**）提醒我們，拖延最強、最穩定的預測因子其實是**任務厭惡感、回饋延遲、自我效能感低與衝動性**，完美主義往往是透過拉高任務厭惡感與啟動門檻來間接觸發拖延（研究依據）。好消息是完美主義並非不可逆：一項納入 10 項 RCT、65 個完美主義效應量的介入統合分析（PubMed 31180702, 2019）顯示，無論面對面或線上認知行為介入，都能顯著降低完美主義及伴隨的憂鬱與焦慮症狀（研究依據）。
 
 ### 6.2 工程實戰算例：一份技術設計文件（RFC）的時間盒對照（示意場景與假設數字）
 假設你需要為一個新報表彙總功能寫設計文件（以下數字皆為**假設示範**）：
@@ -106,3 +110,9 @@ TocOpen: true
 - Paul L. Hewitt & Gordon L. Flett, "Perfectionism in the self and social contexts: conceptualization, assessment, and association with psychopathology", *Journal of Personality and Social Psychology*, 1991; 60(3):456–470（PubMed 摘要）：https://pubmed.ncbi.nlm.nih.gov/2027080/
 - Thomas Curran & Andrew P. Hill, "Perfectionism is increasing over time: A meta-analysis of birth cohort differences from 1989 to 2016", *Psychological Bulletin*, 2019; 145(4):410–429（PubMed 摘要，164 樣本、41,641 名大學生）：https://pubmed.ncbi.nlm.nih.gov/29283599/
 - Karina Limburg, Hunna J. Watson, Martin S. Hagger, & Sarah J. Egan, "The Relationship Between Perfectionism and Psychopathology: A Meta-Analysis", *Journal of Clinical Psychology*, 2017; 73(10):1301–1326（PubMed 摘要，284 篇研究、2,047 個效應量）：https://pubmed.ncbi.nlm.nih.gov/28026869/
+- Cross-temporal Meta-Analysis (2026), "Perfectionism is accelerating over time: A cross-temporal meta-analytic review of 35 years of college student data"（PubMed 摘要，307 樣本、N = 82,939）：https://pubmed.ncbi.nlm.nih.gov/42207657/
+- Thomas Curran & Andrew P. Hill, "Young people's perceptions of their parents' expectations and criticism are increasing over time: Implications for perfectionism", *Psychological Bulletin*, 2022（PubMed 摘要）：https://pubmed.ncbi.nlm.nih.gov/35357848/
+- Michael B. Harari, David M. Swider, et al., "Is perfect good? A meta-analysis of perfectionism in the workplace", *Journal of Applied Psychology*, 2018（PubMed 摘要）：https://pubmed.ncbi.nlm.nih.gov/29927262/
+- Piers Steel, "The nature of procrastination: a meta-analytic and theoretical review of quintessential self-regulatory failure", *Psychological Bulletin*, 2007（PubMed 摘要，691 組相關係數）：https://pubmed.ncbi.nlm.nih.gov/17201571/
+- Hanna Suh, Hyunjae Sohn, et al., "A review and meta-analysis of perfectionism interventions: Comparing face-to-face with online modalities", *Journal of Affective Disorders*, 2019（PubMed 摘要，10 項 RCT）：https://pubmed.ncbi.nlm.nih.gov/31180702/
+- PubMed 32718164, "Does perfectionism or pursuit of excellence contribute to successful learning? A meta-analytic review"（2020，PubMed 摘要）：https://pubmed.ncbi.nlm.nih.gov/32718164/

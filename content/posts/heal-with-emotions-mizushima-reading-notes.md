@@ -1,7 +1,7 @@
 ---
 title: "《用對情緒，可以幫自己療傷》讀書筆記：停止靠「當好人」換安全感，把情緒還原成需要被判讀的訊號"
 date: 2027-01-01T02:27:00+08:00
-lastmod: 2027-01-01T01:42:00+08:00
+lastmod: 2027-01-01T08:46:54-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["讀書筆記", "用對情緒，可以幫自己療傷", "水島廣子", "自我慈悲", "人際界線", "情緒管理"]
@@ -37,6 +37,12 @@ TocOpen: true
 MacBeth & Gumley (2012) 在《臨床心理學評論》（*Clinical Psychology Review*）發表了一項統合分析（已核對 PubMed 摘要），彙整 14 項研究、20 個樣本（全部使用 Neff 的自我慈悲量表），檢驗自我慈悲與心理病理症狀（憂鬱、焦慮、壓力）之間的關係。結果顯示兩者呈現**顯著且大幅度的負相關：`r = -0.54`（95% CI: -0.57 至 -0.51，p < .0001）**，且未發現顯著的發表偏誤。
 
 換句話說，**高自我批判並不是高表現的燃料，反而與焦慮、憂鬱和逃避高度綁定**。當你在外部已經挨了一記重拳（專案延期、被跨部門指責、被客戶抱怨），如果你的內在聲音接著補上第二拳（「我果然不夠好」「一定是我哪裡惹人討厭」），這在機制上就是水島廣子簡介裡說的「被人陷害很無辜，被自己所害死有餘辜」——外部打擊造成的損失原本是有限的，**二次自我攻擊才把局部挫折放大成了長期內耗**。
+
+除了自我慈悲之外，水島廣子長年深耕的「人際心理治療（Interpersonal Psychotherapy, IPT）」以及情緒調節研究，也為本書「停止壓抑情緒、把關係界線說清楚」的主張提供了紮實的實證背景：
+
+- **人際心理治療（IPT）的臨床實證（Cuijpers et al., 2016, PubMed 27032627；2021 網絡統合分析, PubMed 34002502）**：涵蓋 **90 項隨機對照試驗、11,434 名參與者**的統合分析顯示，IPT 對急性期憂鬱症具有中等到大幅度的療效（g = 0.60, 95% CI: 0.45–0.75），與其他主流心理治療無顯著差異，且在亞閾值憂鬱階段能顯著預防重度憂鬱發作、維持期亦能降低復發（研究依據）。
+- **壓抑情緒的人際代價（Chervonsky & Hunt, 2017, PubMed 28080085）**：這項納入 43 篇論文、105 個效應量的統合分析證實，習慣壓抑情緒表達（expressive suppression）會顯著拉低社會福祉、第一印象、社會支持度與親密關係品質——正好打臉「吞下去當好人就能維持關係」的直覺（研究依據）。
+- **跨文化邊界（2025 跨文化統合分析, PubMed 40234629）**：一項橫跨 **37 個國家／地區、249 篇論文、150,474 人、861 個效應量**的 2025 年系統性回顧與統合分析指出，認知重評（cognitive reappraisal）與情緒壓抑對心理健康的影響會受文化維度調節——壓抑在高度競爭或鼓勵表達的文化中代價尤其明顯，而在不同文化脈絡下「適度表達」的尺度需要微調（研究依據）。
 
 ## 三、把「情緒」當成系統告警訊號：工程師視角的類比與邊界
 
@@ -104,3 +110,8 @@ MacBeth & Gumley (2012) 在《臨床心理學評論》（*Clinical Psychology Re
 - Kristin D. Neff, "Self-Compassion: An Alternative Conceptualization of a Healthy Attitude Toward Oneself", *Self and Identity*, 2003; 2(2):85–101（Semantic Scholar）：https://www.semanticscholar.org/paper/Self-Compassion%3A-An-Alternative-Conceptualization-a-Neff/b35787b9b21486d00458e85f8bcdf84d44e83c7
 - Angus MacBeth & Andrew Gumley, "Exploring compassion: a meta-analysis of the association between self-compassion and psychopathology", *Clinical Psychology Review*, 2012; 32(6):545–552（PubMed 摘要，r = -0.54）：https://pubmed.ncbi.nlm.nih.gov/22796446/
 - Peter Muris & Nicola Petrocchi, "Protection or Vulnerability? A Meta-Analysis of the Relations Between the Positive and Negative Components of Self-Compassion and Psychopathology", *Clinical Psychology & Psychotherapy*, 2017; 24(2):373–383（PubMed 摘要，18 篇研究統合分析）：https://pubmed.ncbi.nlm.nih.gov/26891943/
+- Pim Cuijpers, Tara Donker, Myrna M. Weissman, et al., "Interpersonal Psychotherapy for Mental Health Problems: A Comprehensive Meta-Analysis", *American Journal of Psychiatry*, 2016（PubMed 摘要，90 項 RCT、N = 11,434，g = 0.60）：https://pubmed.ncbi.nlm.nih.gov/27032627/
+- Pim Cuijpers, Soledad Quero, Hisashi Noma, et al., "Psychotherapies for depression: a network meta-analysis covering efficacy, acceptability and long-term outcomes of all main treatment types", *World Psychiatry*, 2021（PubMed 摘要）：https://pubmed.ncbi.nlm.nih.gov/34002502/
+- Elizabeth Chervonsky & Caroline Hunt, "Suppression and expression of emotion in social and interpersonal outcomes: A meta-analysis", *Emotion*, 2017（PubMed 摘要，43 篇論文、105 個效應量）：https://pubmed.ncbi.nlm.nih.gov/28080085/
+- Cross-cultural Emotion Regulation Meta-Analysis, "Emotion regulation and mental health across cultures: a systematic review and meta-analysis"（2025，PubMed 摘要，249 篇論文、N = 150,474、37 個國家／地區）：https://pubmed.ncbi.nlm.nih.gov/40234629/
+- Pim Cuijpers, Clara Miguel, Mathias Harrer, et al., "Psychological treatment of depression: A systematic overview of a 'Meta-Analytic Research Domain'", *Journal of Affective Disorders*, 2023（PubMed 摘要）：https://pubmed.ncbi.nlm.nih.gov/37178828/
