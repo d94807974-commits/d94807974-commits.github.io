@@ -1,7 +1,7 @@
 ---
 title: "選一件適合的衣服，和選一套適合的技術：約束之下的決定，以及類比何時成立"
 date: 2026-12-28T10:50:00+08:00
-lastmod: 2027-01-01T01:22:00+08:00
+lastmod: 2027-01-01T08:45:46-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["技術選型", "決策", "第一性原理", "類比", "總擁有成本", "技術債", "無聊技術", "工程反思"]
@@ -311,6 +311,13 @@ Ward Cunningham 在 1992 年 OOPSLA 的經驗報告中寫道，第一次交付�
 
 ---
 
+
+2025 至 2026 年軟體架構界的討論，恰好把本文強調的「約束與取捨優先於流行度」推到了更尖銳的位置：
+
+- **當「做出來」不再昂貴，「說不」成為最稀缺的架構能力**：Thoughtworks 在 2026 年 12 月撰文〈軟體界自然選擇的消亡：為什麼說「不」是你最重要的工程技能〉指出，過去有限的工程人力本身就是天然過濾器，能自動淘汰多數弱點子；但在 AI 代理讓原型與功能生成極度便宜後，自然過濾器消失了，團隊若不在約束條件下主動拒絕不合適的需求與技術，系統複雜度與維護成本會迅速失控（文件依據，Thoughtworks 2026-12-10）。
+- **把關鍵決策寫下來，而不是靠口頭默契**：InfoQ 在 2026 年 6 月整理 Andrew Harmel-Law 的架構建議流程（Architecture Advice Process）時強調，技術演進極快，團隊需要靠輕量級的「架構決策紀錄（ADR）」與每週架構建議論壇來分散決策權——「寫作即思考」，把約束、備選方案與取捨理由寫成文件，能幫助團隊在未來前提改變時知道當初為何這樣選（文件依據，InfoQ 2026-06-18）。
+- **理性引入 AI 元件，而不犧牲品質與成本約束**：InfoQ《2025 軟體架構與設計趨勢報告》也提醒架構師，在導入小語言模型、RAG 與 AI 輔助開發工具時，必須把效率提升與程式碼品質、雲端成本（甚至碳排效率）放在同一個取捨框架裡衡量，而不是看到新技術就盲目上車（文件依據，InfoQ 2025-04-28）。Martin Fowler 在 2026 年 5 月區分 Vibe Coding 與 Agentic Engineering 時，亦再次強調工具可以變，但人類對系統長期行為與維護成本的最終責任不能外包（文件依據，Martin Fowler 2026-05-21）。
+
 ## 七、五條共同的決定原則
 
 **分析**：從上面的場景往下挖，可以得到五條同時適用於技術與生活的原則。
@@ -418,6 +425,12 @@ Bezos 的區分提醒我們，可逆的決定應該快速做，不可逆的決�
 9. Google SRE Book, Handling Overload：https://sre.google/sre-book/handling-overload/
 10. 本站，從一張 Hash 表到一萬臺伺服器：讀李智慧，理解後端技術的第一性原理：https://d94807974-commits.github.io/posts/li-zhihui-first-principles-architecture/
 11. 本站，事故結了，人為什麼還是放鬆不下來？工程師的長期應急與恢復：https://d94807974-commits.github.io/posts/engineers-chronic-stress-and-recovery/
+
+12. Thoughtworks（Chris Westerhold），〈The death of natural selection in software: why saying no is your most important engineering skill〉（2026-12-10）：https://www.thoughtworks.com/insights/blog/generative-ai/the-death-of-natural-selection-in-software--why-saying-no-is-you
+13. InfoQ（Ben Linders），〈How Lightweight ADRs and Architectural Advice Forums Can Support Architectural Decisions〉（2026-06-18）：https://www.infoq.com/news/2026/06/architectural-decisions/
+14. InfoQ（Thomas Betts, Sarah Wells, Eran Stiller, Daniel Bryant），〈InfoQ Software Architecture and Design Trends Report - 2025〉（2025-04-28）：https://www.infoq.com/articles/architecture-trends-2025/
+15. Martin Fowler，〈Agentic Engineering〉（2026-05-21）：https://martinfowler.com/bliki/AgenticEngineering.html
+16. Thoughtworks，〈As AI Agents Scale, Thoughtworks Technology Radar Highlights the Need for Stronger Controls〉（Technology Radar Vol. 35，2026-11-04）：https://www.thoughtworks.com/about-us/news/2026/thoughtworks-technology-radar-highlights-stronger-controls
 
 ## 資料不足
 

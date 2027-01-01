@@ -1,7 +1,7 @@
 ---
 title: "事故結了，人為什麼還是放鬆不下來？工程師的長期應急與恢復"
 date: 2026-12-14T11:50:00+08:00
-lastmod: 2027-01-01T01:08:00+08:00
+lastmod: 2027-01-01T08:45:46-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["工程師", "值班", "告警", "事故處理", "交接", "壓力", "恢復", "心理健康"]
@@ -60,6 +60,13 @@ TocOpen: true
 **現象**：組織調整、裁員傳聞、合約或收入不穩定；等待檢查結果；和同事或主管長期衝突。
 
 **原因**：世衛組織列出一些壓力情境。其中包括：工作量不切實際、工作不穩定，以及和家人、朋友或同事起衝突；世衛組織也指出，戰爭與社區暴力期間壓力往往很普遍（文件依據）。原文還提到，有人經歷事故、暴力或重大變故後，會在日常生活中持續感到緊張。壓力可能來自持續發生的事件，也可能來自持續存在的不確定感。
+
+
+2025 至 2026 年的產業調查也顯示，工程師的長期應急壓力不只來自傳統半夜叫醒的 on-call，還多了一層「AI 時代的高密度決策疲勞」：
+
+- **事故對士氣與倦怠的直接衝擊**：PagerDuty 在 2026 年 5 月引用其《State of AI-First Operations》報告指出，**42% 的組織將開發者士氣低落與職業倦怠列為維運事故的首要影響**，凌晨三點被叫醒、反覆救火與互相指責，會直接吞噬團隊的長期建置能力（廠商報告與文件依據，PagerDuty 2026-05-14）。
+- **AI 編碼代理帶來的新型「決策疲勞」**：Stack Overflow 官方部落格在 2026 年 12 月指出，隨著工程師的工作從「寫程式碼」轉向「構思提示詞、快速審查大量 AI 生成程式碼並承擔放行責任」，工作日的認知密度不降反升，引發普遍的決策疲勞（decision fatigue）（社群觀察與媒體報導，Stack Overflow Blog 2026-12-22）。Thoughtworks Technology Radar 第 35 期（2026-11-04）也從組織面呼應：當代理產出遠超過人類審查產能，審查負荷本身就會成為新的耗竭來源（文件依據，Thoughtworks 2026-11-04）。
+- **AI 暫時還無法替人類扛完事故根因排查**：InfoQ 在 2025 年 9 月報導 ClickHouse 研究團隊對五個主流大語言模型的真實可觀測性資料評測，結論是「自主根因分析（Autonomous RCA）尚未成熟」，AI 可以輔助整理線索，但最終扛起事故判斷與恢復的仍是人類 SRE（研究依據與媒體報導，InfoQ 2025-09-27）。
 
 ## 三、長期緊繃，會怎樣影響工作和生活？
 
@@ -152,6 +159,9 @@ Karasek 在 1979 年提出工作要求—控制模型（job demands-control mode
 上面的表格是把原文的建議放進工程場景（分析）。原文的重點是：先找出讓你待命的那件事，再處理它，而不是只靠個人意志放鬆。
 
 有了相對穩定的空檔，再把睡覺、吃飯、活動和社交放回日程。世衛組織建議保持日常作息，安排固定的用餐、和家人相處、運動、家務與休閒時間；睡眠習慣方面，建議每天同一時間上床和起床，週末也一樣（文件依據）。可以從固定起床時間、午飯後散步十分鐘，或晚飯後留一段可以安心離線的時間開始。散步十分鐘這個長度來自原文，不是世衛組織給的數字。選哪一件，取決於你現在最能守住哪一段時間。
+
+
+Google 在 2026 年 10 月宣布推出《Site Reliability Engineering》第二版時，也再次重申永續維運（sustainable operations）的結構解方：把重複性維運雜務自動化，並讓平臺工程承接通用可靠性負擔，而不是無止盡透支個別值班工程師的身心（文件依據，Google Cloud Blog 2026-10-12）。
 
 ## 七、已經緊繃很久了，怎麼慢慢走出來？
 
@@ -260,3 +270,8 @@ NIMH 的頁面把情況分成兩類（文件依據）：
 10. Karasek RA. Job Demands, Job Decision Latitude, and Mental Strain: Implications for Job Redesign. *Administrative Science Quarterly*, 1979, 24(2): 285–308. doi:10.2307/2392498
 11. Siegrist J. Effort-reward imbalance at work and health: Review and critical appraisal of three decades of research. *Scandinavian Journal of Work, Environment & Health*, 2026. PMID 41485243，doi:10.5271/sjweh.4267
 12. Google SRE Book, Embracing Risk：https://sre.google/sre-book/embracing-risk/
+13. PagerDuty，〈Mental Health Awareness Month: How to Build Sustainable On-Call〉（2026-05-14，引用 State of AI-First Operations 報告）：https://www.pagerduty.com/blog/insights/mental-health-awareness-month-how-to-build-sustainable-on-call/
+14. Stack Overflow Blog，〈Coding agents are giving everyone decision fatigue〉（2026-12-22）：https://stackoverflow.blog/2026/12/22/coding-agents-are-giving-everyone-decision-fatigue/
+15. InfoQ，〈Report Finds LLMs Not Yet Ready to Replace SREs in Incident Management〉（2025-09-27，報導 ClickHouse 評測研究）：https://www.infoq.com/news/2025/09/clickhouse-llm-sre-report/
+16. Thoughtworks，〈As AI Agents Scale, Thoughtworks Technology Radar Highlights the Need for Stronger Controls〉（Technology Radar Vol. 35，2026-11-04）：https://www.thoughtworks.com/about-us/news/2026/thoughtworks-technology-radar-highlights-stronger-controls
+17. Google Cloud Blog，〈10 Years of the SRE book: Announcing the second edition of "Site Reliability Engineering"〉（2026-10-12）：https://cloud.google.com/blog/products/devops-sre/sre-book-second-edition

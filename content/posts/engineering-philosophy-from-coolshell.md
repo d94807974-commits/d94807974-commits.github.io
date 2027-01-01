@@ -1,7 +1,7 @@
 ---
 title: "技術人的底層修養：從左耳朵耗子的文章裡讀出的工程哲學"
 date: 2026-11-04T14:20:00+08:00
-lastmod: 2027-01-01T01:15:00+08:00
+lastmod: 2027-01-01T08:45:46-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["左耳朵耗子", "工程哲學", "架構", "程式設計師成長", "CoolShell"]
@@ -79,6 +79,9 @@ Dunlosky 等人在 2013 年的綜述評估了十種學習技巧。**練習測驗
 - 研究結論是群體層面的比較，不能用來判斷某個人學得快或慢。
 
 AI 讓「拿到答案」變得很容易。從這個角度看，風險不在於使用 AI，而在於只停留在接觸答案的階段。如果沒有合上答案自己重做，就很難知道自己是否已經到了技能層（分析）。
+
+
+在 2026 年的 AI 輔助開發浪潮下，陳皓當年強調的「從認知到技能沒有捷徑」反而有了新的實證佐證。史丹佛數位經濟實驗室於 2026 年 8 月更新的 ADP 薪資追蹤研究指出，高度依賴「可編碼知識」（查文件就能照搬的標準寫法）的 22 至 25 歲初階職位就業落後同儕達 19%，而仰賴實戰與問題拆解的「默會知識」職位，資深者就業持續成長（研究依據，Stanford Digital Economy Lab 2026-08-12）。The Pragmatic Engineer 在 2026 年底彙整近百篇一線工程師徵文時也呈現同樣的共識：生成語法不再稀缺，能看穿底層系統運作與除錯邊界的基本功變得更值錢（社群觀點，The Pragmatic Engineer 2026-12）。
 
 ## 二、程式設計觀：程式 = 邏輯 + 控制
 
@@ -239,6 +242,9 @@ func Pay(ctx context.Context, s Store, requestID string, doPay func() (string, e
 
 這個邊界不否定冗餘。它說明冗餘解決的是單點故障，不能代替對共同原因的隔離。耗子叔把「服務解耦」和「隔離」列為彈力設計的一部分，正好補上這一點。
 
+
+這套「為失敗而設計、把控制收口」的工程觀，在 2026 年仍被雲端與 AI 代理架構反覆印證。Google 在 2026 年 10 月宣布推出《Site Reliability Engineering》十週年第二版，將 SRE 原則延伸至多雲、平臺工程與 AI 工作負載，核心依舊是把軟體工程紀律與自動化控制套用在維運上（文件依據，Google Cloud Blog 2026-10-12；InfoQ 2026-11-17）。同一時間，Martin Fowler 在 2026 年 4 月提出「護欄工程（Harness Engineering）」，指出面對非決定性的 AI 編碼代理，把邊界、測試與控制收口到外部護欄裡，正是讓系統可託付的前提（文件依據，Martin Fowler 2026-04-02）；Thoughtworks Technology Radar 第 35 期（2026-11-04）亦將代理沙盒與威脅建模列入最高優先的「Adopt」環（文件依據，Thoughtworks 2026-11-04）。換句話說，陳皓十年前寫的「彈力設計與控制分離」，換上 AI 代理的場景依然完全成立。
+
 ## 四、職業觀：效率、投資與「別牆了自己」
 
 ### 1. 效率不是幹得多，而是價值大
@@ -368,3 +374,12 @@ func Pay(ctx context.Context, s Store, requestID string, doPay func() (string, e
 - [haoel 的 GitHub 主頁](https://github.com/haoel)、[haoel/leetcode](https://github.com/haoel/leetcode)、[Easegress](https://github.com/easegress-io/easegress)
 - [CoolShell 全站 Markdown 備份（slan-ning/coolshell-markdown）](https://github.com/slan-ning/coolshell-markdown)
 - 陳皓離世相關報道：澎湃新聞（原連結已失效）、[央廣網](https://news.cnr.cn/native/gd/20230516/t20230516_526252880.shtml)（2023-05）；[維基百科：左耳朵耗子](https://zh.wikipedia.org/zh-cn/%E5%B7%A6%E8%80%B3%E6%9C%B5%E8%80%97%E5%AD%90)
+
+### 2026 年補充參考來源
+
+- Stanford Digital Economy Lab（Brynjolfsson, Chandar, Chen），[No Widespread Displacement, but the AI Employment Gap for Young Workers Has Widened to 19%](https://digitaleconomy.stanford.edu/news/canariesaug26/)（2026-08-12）
+- The Pragmatic Engineer，[How is AI changing the way we build software? Essays from software engineers](https://blog.pragmaticengineer.com/how-is-ai-changing-the-way-we-build-software-essays-from-software-engineers/)（2026-12）
+- Google Cloud Blog（Betsy Beyer, David Huska），[10 Years of the SRE book: Announcing the second edition of "Site Reliability Engineering"](https://cloud.google.com/blog/products/devops-sre/sre-book-second-edition)（2026-10-12）
+- InfoQ，[Ten Years On, Google Updates the SRE Book for the AI Era](https://www.infoq.com/news/2026/11/google-sre-book-ai-era/)（2026-11-17）
+- Martin Fowler，[Harness engineering for coding agent users](https://martinfowler.com/articles/harness-engineering.html)（2026-04-02）
+- Thoughtworks，[As AI Agents Scale, Thoughtworks Technology Radar Highlights the Need for Stronger Controls](https://www.thoughtworks.com/about-us/news/2026/thoughtworks-technology-radar-highlights-stronger-controls)（Technology Radar Vol. 35，2026-11-04）

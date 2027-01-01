@@ -1,7 +1,7 @@
 ---
 title: "誰替沒有發生的事故買單？從《上游思維》反思工程文化"
 date: 2026-11-17T19:13:00+08:00
-lastmod: 2027-01-01T01:30:00+08:00
+lastmod: 2027-01-01T08:45:46-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["工程文化", "上游思維", "可靠性", "組織學習"]
@@ -59,6 +59,12 @@ GitLab 在 2017 年初發生過一次嚴重資料庫事故。官方復盤記錄�
 
 不必為此成立新委員會。以下是本文的決策建議。在既有排程上記清楚，這次演練替代哪項功能工作。也記清楚，由服務、資料平臺與產品的哪些決策者共同承諾。若延期，就同步寫下暫時接受哪種損失、如何應急、何時重議。使用者承擔的資料損失與等待，也必須進入討論，不能只由省下工時的人決定。
 
+
+2025 至 2026 年的維運實證資料說明，為什麼「只靠下游救火」在 AI 時代反而更危險：
+
+- **救火已經是組織倦怠的主因**：PagerDuty 在 2026 年 5 月引用其《State of AI-First Operations》調查指出，42% 的組織將開發者士氣受損與職業倦怠列為事故的主要後果，長期的「壞了再修（break-fix）」循環會直接耗盡團隊往上游做預防的餘力（廠商報告，PagerDuty 2026-05-14）。
+- **不能指望把下游救火直接外包給 AI**：InfoQ 在 2025 年 9 月報導 ClickHouse 團隊針對五個主流模型在真實可觀測性資料上的測試，結論是「自主根因分析（Autonomous RCA）尚未到位」，模型能協助檢索與整理，卻還無法取代 SRE 在混亂事故現場做根因判斷（研究依據與媒體報導，InfoQ 2025-09-27）。
+
 ## 三、無責復盤，不是沒有人需要負責
 
 Google SRE 對無責復盤的說明，是理解事件中的促成條件，避免羞辱個人或團隊，讓人願意揭露問題。它也把有效的預防行動列為復盤目的。復盤不只是把事故記錄下來。[5](https://sre.google/sre-book/postmortem-culture/)
@@ -104,6 +110,9 @@ AI 輔助開發讓這個取捨更值得注意。如果產出變更變快，而�
 與其再產生一大包治理程式，不如請 AI 協助準備演練。也可以請它找出未驗證的假設。省下的時間留給判斷：下一道值得處理的缺口在哪裡？
 
 這與單純要求個人「多想一步」不同。組織若只增加產出期待，沒有留下學習的容量，上游思維很容易變成對工程師更高一層的道德要求。
+
+
+Google 在 2026 年 10 月宣布重寫十週年第二版《Site Reliability Engineering》時，明確把「平臺工程（platform engineering）」與「AI 工作負載治理」納入核心，本質上正是把可靠性從個別團隊的臨時救火，前移成可複用的上游平臺能力（文件依據，Google Cloud Blog 2026-10-12；InfoQ 2026-11-17）。在 AI 編碼代理方面，Thoughtworks Technology Radar 第 35 期（2026-11-04）也將代理沙盒與威脅建模放入最高優先的「Adopt」環——這正是標準的上游思維：在代理出錯之前先限制爆炸半徑，而不是等資料被誤刪後再緊急復原（文件依據，Thoughtworks 2026-11-04）。此外，AWS Builders' Library 關於「負載削減（load shedding）」的設計實務亦示範了上游防線的具體做法：在系統徹底過載崩潰之前主動拒絕多餘請求，保護核心服務持續可用（文件依據，AWS Builders' Library）。
 
 ## 六、何時接受風險，反而比較負責任？
 
@@ -217,3 +226,9 @@ Repenning 與 Sterman 在 2001 年的文章，標題就是「沒有人會因為�
 8. [Repenning 與 Sterman：Capability Traps and Self-Confirming Attribution Errors in the Dynamics of Process Improvement](https://doi.org/10.2307/3094806)。Administrative Science Quarterly 47(2)，2002。依摘要說明歸因與改善回報延遲；工程現場的推演是本文分析。
 9. [Rose：Sick Individuals and Sick Populations](https://doi.org/10.1093/ije/14.1.32)。International Journal of Epidemiology 14(1)，1985，32–38。依摘要區分高風險策略與人口策略。預防悖論的分布說明是本文轉述，並標明類比邊界。
 10. [Sterman、Repenning 與 Kofman：Unanticipated Side Effects of Successful Quality Programs](https://doi.org/10.1287/mnsc.43.4.503)。Management Science 43(4)，1997，503–521。依摘要說明 Analog Devices 的作業改善與財務結果。該公司不是軟體團隊。
+11. [Google Cloud Blog（2026-10-12）：10 Years of the SRE book: Announcing the second edition of "Site Reliability Engineering"](https://cloud.google.com/blog/products/devops-sre/sre-book-second-edition)。說明 SRE 十週年第二版如何將平臺工程、多雲與 AI 工作負載納入上游可靠性實踐。
+12. [InfoQ（2026-11-17）：Ten Years On, Google Updates the SRE Book for the AI Era](https://www.infoq.com/news/2026/11/google-sre-book-ai-era/)。整理 Google SRE 第二版重寫重點與現代維運脈絡。
+13. [InfoQ（2025-09-27）：Report Finds LLMs Not Yet Ready to Replace SREs in Incident Management](https://www.infoq.com/news/2025/09/clickhouse-llm-sre-report/)。報導 ClickHouse 評測五個主流模型於真實可觀測性資料上的自主根因分析表現。
+14. [PagerDuty（2026-05-14）：Mental Health Awareness Month: How to Build Sustainable On-Call](https://www.pagerduty.com/blog/insights/mental-health-awareness-month-how-to-build-sustainable-on-call/)。引用 State of AI-First Operations 報告數據（42% 組織認事故導致士氣受損與倦怠）。
+15. [Thoughtworks（2026-11-04）：Technology Radar Vol. 35](https://www.thoughtworks.com/about-us/news/2026/thoughtworks-technology-radar-highlights-stronger-controls)。將代理沙盒與威脅建模列為 Adopt 環之上游防線。
+16. [AWS Builders' Library：Using load shedding to avoid overload](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)。說明在系統完全過載前主動拒絕超額流量的上游防護原則。
