@@ -1,7 +1,7 @@
 ---
 title: "用 Debezium 把多個 MySQL 的行級變更同步到 Kafka：場景、部署與工程問題"
 date: 2026-11-09T15:00:00+08:00
-lastmod: 2027-01-01T00:50:00+08:00
+lastmod: 2027-01-01T08:42:25-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["CDC", "Debezium", "Kafka Connect", "MySQL", "binlog", "Kafka", "GTID", "資料同步", "維運"]
@@ -80,6 +80,14 @@ MySQL 的 binlog 在 `ROW` 格式下記錄了每一行的前後映像。這些�
 - 「白名單之外的表不產生任何訊息」「指定表到指定 topic」「多源互不串位點」都能用設定實現。
 
 所以結論是：**生產首選 Debezium**；如果只要最輕量的 JSON、能接受上面幾條需要手動調整的預設值，Maxwell 也可以；自研只在有特殊客製需求時作為起點。
+
+### 2.1 2025–2026 生態演進：Kafka 4.x KRaft 與 Debezium 3.x（2027-01 核實）
+
+如果是在 2026 年底之後新搭這套架構，有三個版本門檻已經和早期教學不同，選型與部署前必須先對齊：
+
+- **Apache Kafka 4.0 徹底移除 ZooKeeper（文件依據／媒體報導）**：Apache Kafka 4.0 於 2025 年春季全面改以 KRaft 模式運行，不再需要額外維運 ZooKeeper 叢集（InfoQ，2025-04-08）[8]；後續的 **Apache Kafka 4.2.0**（2026-02-17）更將 Queues for Kafka（Share Groups）推進至生產就緒，並強化 Kafka Streams 伺服器端重平衡與死信佇列（Apache Kafka 官方公告，2026-02-17）[9]。這代表新部署 Kafka Connect 叢集時，基礎設施複雜度比早期少了一整套 ZooKeeper 維運負擔。
+- **Debezium 3.2–3.8 系列對齊 Kafka 4.x 與 Java 17/21（文件依據）**：Debezium 3.2 系列（最新修訂 3.2.7.Final，2026-02-27）起正式支援 Kafka 4.x 與 MySQL 8.0 / 8.4 / 9.0 / 9.1，要求 Connector 端使用 Java 17+、Debezium Server 與 Operator 使用 Java 21+（Debezium 3.2 發布頁）[10]；截至 2026 年底，上游倉庫最新標籤已推進至 `v3.8.0.Final`（GitHub `debezium/debezium`，2027-01-01 核實）[11]。
+- **管理介面洗牌（文件依據）**：舊版獨立專案 `debezium/debezium-ui` 已於 2025 年 9 月 17 日正式歸檔（Archived）[12]，官方已改以 **Debezium Platform**（含 Helm Chart 與統一控制面）承接視覺化管理需求。若團隊原本評估的是輕量級同步工具，**Maxwell**（最新 `v1.48.0`，2026-11-29）[13] 仍維持活躍但以 MySQL 為主；若目標是跨多源多目標的端到端同步，則可對照 **Apache Flink CDC 3.7.0**（2026-10-10）的管線能力[14]。
 
 ## 三、兩種部署形態
 
@@ -656,3 +664,10 @@ MySQL 複製與 Debezium 讀的是同一類東西：已提交交易寫入的 bin
 - Topic 路由：<https://debezium.io/documentation/reference/stable/transformations/topic-routing.html>
 - Kafka Connect（分散式模式、RegexRouter、ConfigProvider）：<https://kafka.apache.org/documentation/#connect>
 - Maxwell 設定與 producer：<https://maxwells-daemon.io/config/>、<https://maxwells-daemon.io/producers/>
+- [8] InfoQ，Kafka 4.0: KRaft Simplifies Architecture（2025-04-08）：<https://www.infoq.com/news/2025/04/kafka-4-kraft-architecture/>
+- [9] Apache Kafka 官方部落格，Apache Kafka 4.2.0 Release Announcement（2026-02-17）：<https://kafka.apache.org/blog/2026/02/17/apache-kafka-4.2.0-release-announcement/>
+- [10] Debezium Release Series 3.2（含 Kafka 4.x 與 MySQL 8.0–9.1 測試矩陣，2026-02-27）：<https://debezium.io/releases/3.2/>
+- [11] GitHub，debezium/debezium 倉庫與版本標籤（2027-01-01 核實，13,469 stars，最新標籤 v3.8.0.Final）：<https://github.com/debezium/debezium>
+- [12] GitHub，debezium/debezium-ui（已於 2025-09-17 歸檔）：<https://github.com/debezium/debezium-ui>
+- [13] GitHub，zendesk/maxwell（2027-01-01 核實，v1.48.0，2026-11-29）：<https://github.com/zendesk/maxwell>
+- [14] Apache Flink 官方部落格，Apache Flink CDC 3.5.0 Release Announcement（2025-09-26，後續已發至 3.7.0）：<https://flink.apache.org/2025/09/26/apache-flink-cdc-3.5.0-release-announcement/>

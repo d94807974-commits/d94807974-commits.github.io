@@ -1,7 +1,7 @@
 ---
 title: "哪些網際網路業務適合用 Apache Doris 做即時計算？先看資料形態、查詢形態與延遲語義"
 date: 2026-12-10T00:48:00+08:00
-lastmod: 2027-01-01T00:55:00+08:00
+lastmod: 2027-01-01T08:42:25-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["Apache Doris", "即時計算", "即時分析", "資料建模", "Unique Key", "物化視圖", "指標口徑", "OLAP"]
@@ -179,6 +179,16 @@ Duplicate Key 不做去重，這對明細是優點，也是風險：上游重複
 
 耗時指標要保留適當的統計粒度。各小時的 P99 不能透過平均得到全天 P99，因為不同小時的樣本量與延遲分布可能差異很大。需要跨小時合併時，應基於原始樣本或可合併的分布統計重新計算。
 
+### 4.4 2025–2026 版本演進對適用邊界的擴張與不變底線（2027-01 核實）
+
+2025 至 2026 年間，Apache Doris 歷經 3.1、4.0 到 **4.2.0（2026-12-14）** 的大幅迭代，明顯拓寬了「半結構化日誌、湖倉分析與 AI 混合檢索」這三個原本偏弱的區域（文件依據）[21][22]：
+
+- **半結構化日誌與 Agent Observability**：Doris 3.1 引入 `VARIANT` 稀疏欄與 Schema Template，Doris 4.2.0 進一步新增面向 Agent Trace 的 `VARIANT` 值索引、對象儲存新索引結構與強化版 OpenTelemetry 整合，能以單一 SQL 引擎承載高吞吐的動態 JSON 追蹤與關鍵字檢索（Apache Doris 4.2.0 發布說明與 2026 Recap）[21][22]。搭配 OpenTelemetry 成為跨分散式系統的統一遙測標準（InfoQ，2026-02-20）[23]，Doris 在「事件流＋追蹤日誌」場景的競爭力比 2.x 時代強上一個量級。
+- **湖倉一體與即時攝取**：Doris 4.2 擴充了 Iceberg V3 相容性、支援 Paimon 寫入與行級修改，並提供 Python UDF、更細粒度的快取與計算群組（Compute Group）管理，且在 2026 Recap 中推進單條 SQL 同步資料庫的即時攝取路徑[21][22]。若上游搭配 **Apache Kafka 4.0/4.2**（移除 ZooKeeper 的 KRaft 架構與 Share Groups）[24][25] 或 **Apache Flink CDC 3.7**，整體即時鏈路的組件數量可以進一步精簡。
+- **混合檢索與多模態**：Doris 4.0–4.2 整合向量檢索、全文檢索與 Lance 多模態存取，讓「結構化過濾＋語意檢索」不必拆成兩套系統[21]。
+
+但即便進化到 4.2.0，**本文第二節的第一性原理邊界並未改變（分析）**：Doris 依然不是高併發、低延遲、強一致分散式事務的 OLTP 核心帳務庫。把訂單扣款或庫存鎖寫進 Doris 仍是錯誤選型；新版本擴大的是「事件、日誌、湖倉與 AI 檢索」的合併半徑，而不是把 OLTP 與 OLAP 混為一談。
+
 ## 五、計算放在哪一層
 
 | 計算方式 | 適用情況 | 主要代價 |
@@ -352,3 +362,9 @@ GROUP BY channel;
 18. Apache Doris，[Creating, Querying, and Maintaining Asynchronous Materialized Views](https://doris.apache.org/docs/4.x/query-acceleration/materialized-view/async-materialized-view/functions-and-demands/)。`COMPLETE` / `AUTO` 刷新方式；手動、定時與 `ON COMMIT`（2.1.4 起）觸發；分區增量刷新條件。查核日期：2026-12-10。
 19. Apache Doris，[Async Materialized View FAQ](https://doris.apache.org/docs/4.x/query-acceleration/materialized-view/async-materialized-view/faq/)。記錄上次成功刷新所用基礎表分區版本，下次比較版本判斷需要刷新的分區。查核日期：2026-12-10。
 20. Apache Doris，[Routine Load Principles and Best Practices](https://doris.apache.org/docs/4.x/data-operate/import/load-best-practices/routine-load-best-practices/)。微批次消費；消費進度持久化與提交校驗實現 Exactly-Once。查核日期：2026-12-10。
+- [21] Apache Doris 官方文件，Release 4.2.0（2026-12-14）：<https://doris.apache.org/releases/v4.2/release-4.2.0/>
+- [22] Apache Doris 官方頁面，2026 Community Recap（2026-12）：<https://doris.apache.org/community/recap/2026/>
+- [23] InfoQ，OpenTelemetry Project Publishes “Demystifying OpenTelemetry” Guide to Broaden Observability Adoption（2026-02-20）：<https://www.infoq.com/news/2026/02/opentelemetry-observability/>
+- [24] InfoQ，Kafka 4.0: KRaft Simplifies Architecture（2025-04-08）：<https://www.infoq.com/news/2025/04/kafka-4-kraft-architecture/>
+- [25] Apache Kafka 官方部落格，Apache Kafka 4.2.0 Release Announcement（2026-02-17）：<https://kafka.apache.org/blog/2026/02/17/apache-kafka-4.2.0-release-announcement/>
+- [26] Apache Doris 官方生態發布總覽（含 Doris MCP Server、Kafka/Flink Connector 等）：<https://doris.apache.org/releases/all-release/>

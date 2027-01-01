@@ -1,7 +1,7 @@
 ---
 title: "用 AI 給私有化 Doris 打補丁：重新編譯 FE 讓審計日誌去中文（2.1.6 / 2.1.2 實戰）"
 date: 2026-11-05T23:45:00+08:00
-lastmod: 2027-01-01T00:50:00+08:00
+lastmod: 2027-01-01T08:42:25-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["Apache Doris", "審計日誌", "Log4j2", "FE", "私有化部署", "AI 協作", "Java", "維運"]
@@ -379,6 +379,14 @@ echo "audit_log_filter_chinese = strip" >> conf/fe.conf   # 可選，默認就�
 
 審計日誌的價值在於事後能追溯「誰在什麼時候做了什麼」。drop 會讓一部分操作從檔案裡消失，所以一般建議 strip。如果審計要求是「記錄必須完整」，那麼 strip 也要先確認：刪掉中文後，剩下的內容是否仍足以識別這次操作（分析）。
 
+### 10.1 2025–2026 官方審計日誌演進：升級至 3.1.2+ / 4.x 前的必查差異（2027-01 核實）
+
+本文實戰對象是 Doris 2.1.2 / 2.1.6，若團隊後續計畫升級至 3.x 或 4.x，官方內建審計日誌已有兩項關鍵行為變更，必須先核對再決定是否保留私有補丁（文件依據）：
+
+1. **`enable_audit_plugin` 預設值已改為開啟**：根據 Apache Doris 官方 Audit Log 文件（2026-12 核實），Doris 自 2.1.0 起內建審計外掛並寫入 `__internal_schema.audit_log`；在 2.1.x、3.0.x、3.1.0 與 3.1.1 中該全域變數預設為 `false`，但自 **3.1.2 及後續 3.1.x、以及 4.0.0 至 4.2.0 起預設值已改為 `true`**[12][13]。這表示升級後即使沒有手動開啟，系統也會自動寫入審計表——若原本依賴文字檔去中文，現在連同系統表 `__internal_schema.audit_log` 的欄位與留存策略都必須一併納入合規檢查。
+2. **2.1.8 之前的升級欄位不相容風險**：官方文件明確提醒，在 **2.1.8 版本之前**，隨系統升級審計日誌表欄位會增加，升級後須對照系統表結構手動執行 `ALTER TABLE` 補齊欄位[13][14]。私有化修改過 FE 類別的叢集，在跨小版本升級前應先於測試環境比對上游原始碼與 `audit_log` 欄位差異，避免因欄位錯位或類別簽章變更導致 FE 無法啟動。
+3. **AI 生成補丁的治理對照（文件依據／分析）**：在企業導入 AI 輔助產出私有補丁時，對應 OWASP GenAI 安全框架的供應鏈與過度代理原則，AI 只應負責「定位程式碼、產出最小 diff 與單元測試」，所有編譯產物都必須經由確定性的 CI 建置、雜湊比對與人工 Code Review 後才能進入正式環境[15][16]。
+
 ## 十一、小結：用 AI 做私有化補丁的幾條經驗
 
 1. **給足上下文，尤其是準確版本號。**有三項資訊比任何口頭描述都可靠：Version（`SHOW FRONTENDS` 輸出）、線上生成的配置檔案，以及 sha256（線上 jar）。這次走過的唯一一段彎路，就是版本號拿錯了。
@@ -414,3 +422,8 @@ echo "audit_log_filter_chinese = strip" >> conf/fe.conf   # 可選，默認就�
 - [JVM 規範第 4 章：class 檔案格式（major version）](https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html)
 - [Reproducible Builds：定義](https://reproducible-builds.org/docs/definition/)
 - [SLSA：Supply-chain Levels for Software Artifacts](https://slsa.dev/spec/v1.0/about)
+- [12] Apache Doris 官方文件，Audit Log（enable_audit_plugin 版本預設值表，2026-12 核實）：<https://doris.apache.org/docs/3.x/admin-manual/audit-plugin/>
+- [13] Apache Doris 官方文件，審計日誌（含 2.1.8 升級欄位注意事項，2026-12 核實）：<https://doris.apache.org/zh-CN/docs/dev/admin-manual/audit-plugin/>
+- [14] Apache Doris 官方文件，系統表 `__internal_schema.audit_log` 欄位說明：<https://doris.apache.org/docs/dev/admin-manual/system-tables/internal_schema/audit_log/>
+- [15] Apache Doris 4.2.0 Release Notes（2026-12-14）：<https://doris.apache.org/releases/v4.2/release-4.2.0/>
+- [16] OWASP GenAI Security Project，OWASP Top 10 for Agentic Applications for 2026（2025-12-09）：<https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/>

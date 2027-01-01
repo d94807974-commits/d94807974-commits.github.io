@@ -1,7 +1,7 @@
 ---
 title: "在 Doris 指標層之上組建獨立的 AI Agent 團隊：業務監控的分工、交接、護欄與完整提示詞"
 date: 2026-12-26T12:10:00+08:00
-lastmod: 2027-01-01T01:02:00+08:00
+lastmod: 2027-01-01T08:42:25-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["AI Agent", "業務監控", "Apache Doris", "提示詞", "多智能體", "告警治理", "LLM", "護欄"]
@@ -127,6 +127,14 @@ P1 / P2: Sentinel -> notified directly by rule, analysis runs in parallel and is
 | 不確定就交回人工 | 證據不足時，輸出「不確定」，狀態退回 notified，由人處理 |
 
 **文件依據**：NIST 的生成式 AI 風險剖析把 confabulation 列為風險之一，指模型自信地產生錯誤或虛假內容。[6] 這是要求數字對回查詢結果的原因之一。
+
+### 6.4 2025–2026 標準化進展：OWASP Agentic Top 10、MCP／A2A 與 Doris 4.2 軌跡觀測（2027-01 核實）
+
+2025 下半年至 2026 年底，多代理系統的協定與安全框架快速定型，正好為本文的「事件表交接＋最小權限＋確定性哨兵」提供三項外部參照：
+
+- **OWASP Top 10 for Agentic Applications for 2026（文件依據）**：OWASP GenAI 安全專案於 **2025 年 12 月 9 日**正式發布面向自主代理應用的十大風險框架，聚焦在代理規劃、工具呼叫、權限蔓延與跨步驟決策風險[14]。這與本文第四至六節要求「哨兵不接 LLM、分析員唯讀、執行員只提議不直寫、高風險動作必經人工核准」的隔離原則高度一致。
+- **MCP 與 A2A 雙雙進入 Linux Foundation 中立治理（媒體報導／官方公告）**：Anthropic 主導的 **Model Context Protocol（MCP）**於 2025 年 12 月 9 日捐贈至 Linux Foundation（The GitHub Blog，2025-12-09）[15]；Google 開源的 **Agent2Agent（A2A）**協定於 2025 年 7 月進入 Linux Foundation（InfoQ，2025-07-01）[16]，並於 2026 年 8 月與 MCP 同歸 Agentic AI Foundation（Forbes，2026-08-19）[17]。工程分工已經很明確：**MCP 負責「單一 Agent 連接工具與資料」**（例如 Apache Doris 官方已釋出 `apache/doris-mcp-server` 1.0.0[18]），**A2A 負責「跨 Agent 能力發現與協作」**。但在業務監控這類強調可重放、可審計的系統中（分析），即使底層工具走 MCP，**角色之間的交接仍建議落地到資料庫事件表**，避免點對點對話失去持久化狀態。
+- **Doris 4.2.0 原生承接 Agent Observability（文件依據）**：Apache Doris 4.2.0（2026-12-14）新增針對 Agent 執行軌跡的 `VARIANT` 值索引與強化版 OpenTelemetry 整合，能直接對包含動態提示詞、工具呼叫與錯誤堆疊的 JSON 軌跡做全文檢索[19][20]。這代表本文第五角色的「復盤員」與事件審計表，可以直接利用 Doris 4.2 的原生能力追蹤每一步代理呼叫的延遲與失敗根因。
 
 ## 七、可複用範本
 
@@ -1047,6 +1055,13 @@ def process_new_alert(conn, llm, analyst_prompt, alert, context, query_results, 
 11. Google SRE Book，Monitoring Distributed Systems：https://sre.google/sre-book/monitoring-distributed-systems/
 12. 本站，資料已即時同步到 Doris 之後：如何建構可驗證、可複用的業務指標監控：https://d94807974-commits.github.io/posts/doris-business-metric-monitoring/
 13. 本站，AI 時代的業務監控方案：https://d94807974-commits.github.io/posts/ai-era-business-monitoring-scenarios-and-planning/
+14. OWASP GenAI Security Project，OWASP Top 10 for Agentic Applications for 2026（2025-12-09）：https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/
+15. The GitHub Blog，MCP joins the Linux Foundation: What this means for developers building the next era of AI tools and agents（2025-12-09）：https://blog.github.com/open-source/maintainers/mcp-joins-the-linux-foundation-what-this-means-for-developers-building-the-next-era-of-ai-tools-and-agents/
+16. InfoQ，Google's Agent2Agent Protocol Enters the Linux Foundation（2025-07-01）：https://www.infoq.com/news/2025/07/agent2agent-linux-foundation/
+17. Forbes，Agent2Agent Joins The Agentic AI Foundation Alongside MCP（2026-08-19）：https://www.forbes.com/sites/janakirammsv/2026/08/19/agent2agent-joins-the-agentic-ai-foundation-alongside-mcp/
+18. GitHub，apache/doris-mcp-server（2027-01-01 核實，v1.0.0）：https://github.com/apache/doris-mcp-server
+19. Apache Doris 官方文件，Release 4.2.0（2026-12-14）：https://doris.apache.org/releases/v4.2/release-4.2.0/
+20. Apache Doris 官方頁面，2026 Community Recap（2026-12）：https://doris.apache.org/community/recap/2026/
 
 ## 資料不足
 

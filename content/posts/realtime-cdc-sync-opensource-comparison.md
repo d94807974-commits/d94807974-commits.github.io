@@ -1,7 +1,7 @@
 ---
-title: "開源即時 CDC 同步選型：帶 Web 設定、MySQL/SQL Server→Kafka/Doris/ClickHouse、全量+增量（2026-11 核實）"
+title: "開源即時 CDC 同步選型：帶 Web 設定、MySQL/SQL Server→Kafka/Doris/ClickHouse、全量+增量（2027-01 複核）"
 date: 2026-11-05T13:52:00+08:00
-lastmod: 2027-01-01T00:50:00+08:00
+lastmod: 2027-01-01T08:42:25-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["CDC", "資料同步", "SeaTunnel", "Flink CDC", "InLong", "Apache Doris", "ClickHouse", "Kafka", "DBSyncer", "開源選型", "資料整合"]
@@ -15,7 +15,7 @@ TocOpen: true
 > 📊 **圖解版**：[目標鏈路、全量切增量流程與橫向對比](/visual/realtime-cdc-sync-opensource-comparison.html)（單頁 HTML，由 answer-me-with-html 產生）
 
 > [!VIEWPOINT] 核心觀點
-> 對照功能表選出一套開源 CDC 工具只要十分鐘，但三個月後在凌晨三點叫醒你的，從來不是「有沒有 Web 介面」，而是位點漂移、快照與增量銜接斷裂，以及無人敢動的黑盒任務。在 MySQL／SQL Server 到 Kafka／Doris／ClickHouse 的鏈路上，SeaTunnel 加 SeaTunnel Web（或既有 Flink 平臺上的 Flink CDC）只是起點，真正決定成敗的是你如何驗證整條鏈路的端到端正確性。
+> 對照功能表選出一套開源 CDC 工具只要十分鐘，但三個月後在凌晨三點叫醒你的，從來不是「有沒有 Web 介面」，而是位點漂移、快照與增量銜接斷裂，以及無人敢動的黑盒任務。在 MySQL／SQL Server 到 Kafka／Doris／ClickHouse 的鏈路上，專案維護狀態會直接改寫選型結論——2027 年 1 月複核顯示，原本入選的 `apache/seatunnel-web`、`apache/inlong` 與 `debezium/debezium-ui` 均已歸檔（Archived），目前同時滿足「開源、帶 Web、持續維護」的主力組合收斂為 Flink CDC 3.7 + Dinky／StreamPark 或 TIS，而真正決定成敗的依然是端到端正確性驗證。
 
 **調研邊界（請先讀）**：本文只討論同時滿足下列條件的開源專案：
 
@@ -85,6 +85,26 @@ Star、license、最近 push 一律以 `gh api repos/<owner>/<repo>` 在 **2026-
 | TIS | ✅ Flink-CDC + DataX | ✅ Flink-CDC + DataX | ✅ | ✅ | ✅ | ✅ 批次 DataX + 即時 Flink-CDC |
 
 > **關於 SeaTunnel Web 888★**：單獨未過 1k，但它是 ASF 官方 Web 控制台，與引擎同屬 SeaTunnel 生態；本文按「引擎 star>1k + 官方 Web」入選，並在對比裡標明 Web 倉活躍度（最近 push 停在 2026-01，需關注版本繫結）。
+
+### 2027-01 複核重大變動：多款 Web 控制面已歸檔（實測 `gh api`，2027-01-01）
+
+2027 年 1 月 1 日透過 GitHub REST API 重新核實本文全部候選倉庫後，發現**三個關鍵專案已進入歸檔（Archived）唯讀狀態**，直接影響原 2026-11 的選型排序：
+
+| 專案 / 倉庫 | 2027-01-01 Stars | 最新 Release（日期） | 最後 Push | 維護狀態與選型影響 |
+| --- | ---: | --- | --- | --- |
+| [apache/seatunnel](https://github.com/apache/seatunnel) | **9,937** | `3.1.0`（2026-11-17） | 2027-01-01 | 引擎極度活躍；但官方 Web 倉已歸檔，建議改採設定檔＋GitOps 或自封薄 Web |
+| [apache/seatunnel-web](https://github.com/apache/seatunnel-web) | **886** | `1.0.2`（2024-10-24） | 2026-01-22 | **已歸檔（Archived）**，不再建議用於新專案 |
+| [apache/inlong](https://github.com/apache/inlong) | **1,502** | `2.4.0-RC0`（2026-08-21） | 2026-11-22 | **已歸檔（Archived）**，不再列入新專案首選 |
+| [apache/flink-cdc](https://github.com/apache/flink-cdc) | **6,505** | `release-3.7.0`（2026-10-10） | 2026-12-31 | 活躍；3.5.0 起強化多表同步與 Schema Evolution 容錯[22] |
+| [DataLinkDC/dinky](https://github.com/DataLinkDC/dinky) | **3,782** | `v1.2.6`（2026-12-27） | 2026-12-31 | 高度活躍，與 Flink CDC 搭配為目前最穩健的 Web 組合之一 |
+| [apache/streampark](https://github.com/apache/streampark) | **4,364** | `v2.1.7`（2025-11-05） | 2026-12-10 | 活躍，適合已有 Flink 叢集的作業管控 |
+| [datavane/tis](https://github.com/datavane/tis) | **1,469** | `v5.1.0`（2026-08-20） | 2027-01-01 | 活躍，保留一體化 Console |
+| [debezium/debezium](https://github.com/debezium/debezium) | **13,469** | `v3.8.0.Final`（標籤） | 2026-12-31 | 引擎活躍，3.2+ 支援 Kafka 4.x；但 `debezium-ui` 已於 2025-09-17 **歸檔**，改推 Debezium Platform[23] |
+| [airbytehq/airbyte](https://github.com/airbytehq/airbyte) | **22,573** | `v2.0.0`（2025-10-15） | 2026-12-31 | 活躍，仍採 ELv2 授權（非標準 OSI Apache-2.0） |
+| [86dbs/dbsyncer](https://github.com/86dbs/dbsyncer) | **973** | — | 2026-12-31 | 持續更新，仍略低於 1k 門檻 |
+| [alibaba/canal](https://github.com/alibaba/canal) / [DataX](https://github.com/alibaba/DataX) | **29,747** / **17,432** | `1.1.8` / `v3.0.10` | 2026-12 | 本體維護中，但 `datax-web` 自 2024-06 後停更 |
+
+此外，目標端本身的直連能力也在收斂：根據 **Apache Doris 2026 Community Recap** 與 **4.2.0 發布說明**（2026-12-14，16,394 stars），Doris 正推進「單條 SQL 同步資料庫」的原生即時攝取路徑與 Iceberg/Paimon 湖倉更新能力[24][25]；而 **Apache Kafka 4.0–4.2**（2025–2026）移除 ZooKeeper 後，以 Kafka 作為解耦匯流排的基礎設施維運門檻也顯著降低[26][27]。因此，若 2027 年新啟動選型，**原表 1 中「SeaTunnel + SeaTunnel Web」與「Apache InLong」的推薦優先順序應下調**，優先評估「**Flink CDC 3.7 + Dinky／StreamPark**」「**TIS 5.1**」，或「**SeaTunnel 3.1 引擎＋GitOps（放棄已歸檔的官方 Web）**」。
 
 ### 1. Apache SeaTunnel（+ SeaTunnel Web）
 
@@ -486,3 +506,9 @@ SeaTunnel MySQL-CDC 的 `schema-changes.enabled` 預設為 `false`。文件寫�
 ---
 
 *發布說明：配圖均來自 Apache 專案官方資源（Apache-2.0），壓縮後 <300KB，託管於本站靜態目錄。初版核實 2026-11-05；同日增補 DBSyncer 2.1.6 原始碼特別分析（Asia/Singapore）。*
+- [22] Apache Flink 官方部落格，Apache Flink CDC 3.5.0 Release Announcement（2025-09-26，現已推進至 3.7.0）：<https://flink.apache.org/2025/09/26/apache-flink-cdc-3.5.0-release-announcement/>
+- [23] Debezium Release Series 3.2（Kafka 4.x 支援與生態矩陣，2026-02-27）：<https://debezium.io/releases/3.2/>
+- [24] Apache Doris 2026 Community Recap（Real-Time Ingestion 與 Agent Observability，2026-12）：<https://doris.apache.org/community/recap/2026/>
+- [25] Apache Doris 4.2.0 Release Notes（2026-12-14）：<https://doris.apache.org/releases/v4.2/release-4.2.0/>
+- [26] Apache Kafka 官方部落格，Apache Kafka 4.2.0 Release Announcement（2026-02-17）：<https://kafka.apache.org/blog/2026/02/17/apache-kafka-4.2.0-release-announcement/>
+- [27] InfoQ，Kafka 4.0: KRaft Simplifies Architecture（2025-04-08）：<https://www.infoq.com/news/2025/04/kafka-4-kraft-architecture/>
