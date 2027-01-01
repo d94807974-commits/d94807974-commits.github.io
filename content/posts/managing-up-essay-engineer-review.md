@@ -1,7 +1,7 @@
 ---
 title: "工程師視角讀《向上管理的本質》：預防、迭代、溝通，哪些成立、哪些要打折"
 date: 2026-11-09T16:00:00+08:00
-lastmod: 2027-01-01T01:08:00+08:00
+lastmod: 2027-01-01T08:49:14-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["向上管理", "職場", "SRE", "事後復盤", "DORA", "阿米巴經營", "溝通", "技術管理", "文章分析"]
@@ -207,6 +207,14 @@ Repenning 與 Sterman 討論的問題是：解決了沒有發生的問題，往�
 
 如果溝通很順，但優先順序仍然不一致，問題可能不在表達方式，而在目標本身沒有對齊（分析）。
 
+### 7.1 2025–2026 組織行為實證：為什麼中階主管最難接受「壞消息」（2027-01 核實）
+
+2025 至 2026 年《哈佛商業評論》（HBR）發表的三篇實證文章，直接補齊了本文「資訊、回饋與激勵」結構背後的組織心理學數據：
+
+- **中階主管是組織裡心理安全感最低的群體（研究依據）**：HBR（2025-10-22）針對 1,160 位跨產業管理者（多數來自五萬人以上大型企業）的全球研究顯示，**中階主管的心理安全感平均僅 68.0 分（滿分 100），明顯低於高階主管的 72.7 分**[15]。這解釋了為什麼工程師在做「預防勝於救火」的向上匯報時常覺得主管反應保守——你的直屬主管夾在上層績效壓力與下層執行風險之間，任何未經包裝的壞消息都可能觸發防衛機制。
+- **高壓期更需要心理安全感才能讓風險浮上檯面（研究依據）**：HBR（2025-11）進一步指出，在組織緊縮或高壓時期，心理安全感不是奢侈品而是必要條件；缺乏心理安全感時，團隊只會隱藏問題直到釀成生產事故[16]。
+- **上下級對「協作順暢度」的體感存在系統性落差（研究依據）**：HBR（2026-09-15）涵蓋逾 10,000 名專業人士與 400 位高階主管的研究發現，管理者普遍高估自己的協作表現，而部屬的感受往往落差甚大[17]。因此，工程師在做向上管理時，**不要假設「主管應該懂我的難處」或「主管說沒問題就是真的對齊」**，而應把風險等級、選項與決策截止時間寫成可檢驗的書面紀錄，讓資訊與回饋不依賴個人情緒。
+
 ## 八、這些做法的邊界
 
 - 如果上級不願意接收壞訊息，提前通報仍然必要，但不能假設對方一定會調整計畫。
@@ -255,3 +263,8 @@ Repenning 與 Sterman 討論的問題是：解決了沒有發生的問題，往�
 - DORA 四項關鍵指標：<https://dora.dev/guides/dora-metrics-four-keys/>
 - Repenning & Sterman, *Nobody Ever Gets Credit for Fixing Problems that Never Happened* (2001)：<https://web.mit.edu/nelsonr/www/Repenning=Sterman_CMR_su01_.pdf>
 - Gabarro & Kotter, *Managing Your Boss*, Harvard Business Review：<https://hbr.org/2005/01/managing-your-boss>
+- [15] Harvard Business Review，Middle Managers Feel the Least Psychological Safety at Work（2025-10-22）：<https://hbr.org/2025/10/middle-managers-feel-the-least-psychological-safety-at-work>
+- [16] Harvard Business Review，In Tough Times, Psychological Safety Is a Requirement, Not a Luxury（2025-11）：<https://hbr.org/2025/11/in-tough-times-psychological-safety-is-a-requirement-not-a-luxury>
+- [17] Harvard Business Review，You Think You’re a Good Collaborator. Do the People You Manage Agree?（2026-09-15）：<https://hbr.org/2026/09/you-think-youre-a-good-collaborator-do-the-people-you-manage-agree>
+- [18] Harvard Business Review，Managing Up 主題合輯：<https://hbr.org/topic/managing-up>
+- [19] Harvard Business Review，How Sales Teams Undercut Themselves with Longtime Clients（2026-05）：<https://hbr.org/2026/05/how-sales-teams-undercut-themselves-with-longtime-clients>

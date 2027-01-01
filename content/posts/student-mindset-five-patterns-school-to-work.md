@@ -1,7 +1,7 @@
 ---
 title: "「學生思維」的五個慣性：從解題到面對真實問題，哪些要換、哪些要留"
 date: 2026-11-12T13:05:00+08:00
-lastmod: 2027-01-01T01:22:00+08:00
+lastmod: 2027-01-01T08:49:14-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["學生思維", "職場", "思維模式", "Goodhart 定律", "問題類型", "回饋迴路", "小步實驗", "技術成長", "文章分析"]
@@ -315,6 +315,14 @@ Barnett 與 Ceci 在 2002 年整理了遠遷移研究。摘要指出，關於遠
 - 9 個維度的具體內容，本文沒有逐項核對原文，因此不把它們一一對應到職場。
 - 遷移可能成功，也可能失敗。不能從「環境不同」推出「學校訓練全部無用」。
 
+### 8.1 2025–2026 AI 時代的新考題：當「標準答案」變得免費，學生思維更危險（2027-01 核實）
+
+如果說過去從學校到職場還有兩三年的緩衝期，讓新人靠做「明確定義的小題目」慢慢過渡，2025 至 2026 年的生成式 AI 已經把這段緩衝期大幅壓縮：
+
+- **學術實證：缺乏「驗證意識」的初級開發者正在失去成長階梯（研究依據）**：2026 年 7 月發表的軟體工程質性研究《Verification-Conditioned Use: A Qualitative Study on How Generative AI Reshapes Learning, Autonomy, and Market Entry for Junior Software Developers》（arXiv:2607.24606v1）發現，生成式 AI 正在重塑初級開發者的學習方式、自主性與求職門檻；唯有在「以獨立驗證為前提（verification-conditioned）」下使用 AI 的新人，才能把工具轉化為能力成長，反之若只是複製貼上「看起來像標準答案的輸出」，反而會喪失獨立除錯與系統推理能力[20]。
+- **工程角色的日常重心轉移（媒體報導／行業評估）**：Business Insider（2026-12-26）報導指出，越來越多開發者的工作時間從「親手解出封閉式實作題」，轉向「定義問題、編寫提示詞、監控與審查機器產出」[21]；Thoughtworks Technology Radar Vol. 33（2025-11）亦將 **Spec-driven development** 納入雷達[22]。
+- **對本文五個模式的校準（分析）**：這使本文第十二節的提醒更顯關鍵——學校訓練出的「嚴謹求證與反覆驗證」不但不該丟，反而是在 AI 時代最稀缺的「驗證能力」；真正必須立刻換掉的，是「等待題目出好、只求單一標準解、把答題完成當成任務結束」的考試慣性。
+
 ## 九、回饋為什麼有時有用、有時有害
 
 第三節建議自己建立回饋迴路。這裡補上回饋研究的一個限制。
@@ -406,3 +414,8 @@ Hattie 與 Timperley 在 2007 年分析回饋。摘要指出，回饋是影響�
 
 - Barnett & Ceci (2002), When and where do we apply what we learn?: A taxonomy for far transfer, Psychological Bulletin 128(4), 612–637：<https://doi.org/10.1037/0033-2909.128.4.612>
 - Hattie & Timperley (2007), The Power of Feedback, Review of Educational Research 77(1), 81–112：<https://doi.org/10.3102/003465430298487>
+- [20] Bastos & Ribeiro，Verification-Conditioned Use: A Qualitative Study on How Generative AI Reshapes Learning, Autonomy, and Market Entry for Junior Software Developers（arXiv:2607.24606v1，2026-07-27）：<https://arxiv.org/html/2607.24606v1>
+- [21] Business Insider，The Software Engineers Pivoting As AI Upends Their Coding Careers（2026-12-26）：<https://www.businessinsider.com/software-engineer-career-pivot-ai-upends-roles-2026-12>
+- [22] Thoughtworks Technology Radar Vol. 33，Spec-driven development（2025-11）：<https://www.thoughtworks.com/en-au/radar/techniques/spec-driven-development>
+- [23] Harvard Business Review，You Think You’re a Good Collaborator. Do the People You Manage Agree?（2026-09-15）：<https://hbr.org/2026/09/you-think-youre-a-good-collaborator-do-the-people-you-manage-agree>
+- [24] Martin Kleppmann & Chris Riccomini，Designing Data-Intensive Applications, 2nd Edition（O'Reilly Media，2026-03-24）：<https://martin.kleppmann.com/2026/03/24/designing-data-intensive-applications-2e.html>

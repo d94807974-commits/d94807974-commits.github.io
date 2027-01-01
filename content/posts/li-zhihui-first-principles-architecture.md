@@ -1,7 +1,7 @@
 ---
 title: "從一張 Hash 表到一萬臺伺服器：讀李智慧，理解後端技術的第一性原理"
 date: 2026-11-04T14:26:02+08:00
-lastmod: 2027-01-01T01:15:00+08:00
+lastmod: 2027-01-01T08:49:14-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["李智慧", "架構", "高併發", "大數據", "軟體設計", "第一性原理", "技術成長"]
@@ -353,6 +353,14 @@ Snowflake 文件說明，它的架構混合了 shared-disk 與 shared-nothing。
 
 這些標準只檢查練習是否做到位。它們不能證明學會之後，系統一定更好。
 
+### 8.1 2025–2026 架構演進驗證：原理沒變，變的是十年後的預設條件（2027-01 核實）
+
+如果把李智慧書中的經典後端原理，放在 2026 年的工程條件下重新檢視，最能說明「什麼不變、什麼變了」的有三個指標性案例：
+
+- **《Designing Data-Intensive Applications》睽違近十年推出第二版（出版資訊）**：Martin Kleppmann 與 Chris Riccomini 於 **2026 年 3 月**由 O'Reilly 正式出版《Designing Data-Intensive Applications, 2nd Edition》[16][17]。新版大幅納入雲端存算分離、物件儲存湖倉與現代串流架構，但整本書的骨架依然圍繞可靠性、擴展性、分區、複製與一致性——印證了**第一性原理穿越硬體世代，但每一代的工程權衡參數必須重新算過**。
+- **基礎設施去中心化與整合（文件依據／媒體報導）**：例如 **Apache Kafka 4.0**（2025-04）徹底移除 ZooKeeper、改由 KRaft 統一承擔共識[18]；**Apache Doris 4.2.0**（2026-12）在單一 SQL 引擎內整合即時分析、Iceberg/Paimon 湖倉更新與向量混合檢索[19]。這代表過去「一類需求必搭一套獨立中介軟體」的經驗法則正在改變，架構師必須回到 I/O、記憶體與一致性模型本身重新評估元件邊界。
+- **AI 編程時代的「能扛住變化」（行業評估）**：Thoughtworks Technology Radar Vol. 33（2025-11）收錄 **Spec-driven development（規格驅動開發）**[20]——當程式碼的生成成本趨近於零，系統是否「能扛住變化」更取決於模組邊界、不變數與可驗證規格，而不是手寫了多少行程式碼。
+
 ## 結語
 
 從一張 Hash 表的按 key 定位，到 MapReduce 的按 key shuffle；從 `copy()` 依賴 `Reader` 介面，到 Tomcat 呼叫你的 `Servlet`，再到 Hadoop 把你的 `map` 函式分發到一萬臺機器上；從 RAID 的多盤併發，到 HDFS 的多機併發。李智慧的寫作反覆示範的，是同一個動作：**把新問題還原成老原理。**
@@ -394,3 +402,8 @@ Snowflake 文件說明，它的架構混合了 shared-disk 與 shared-nothing。
 - 文中 Go 程式碼均為本文作者根據上述文章思路編寫，已在本地編譯執行。
 - [Google Cloud Blog：Separation of storage and compute in BigQuery](https://cloud.google.com/blog/products/bigquery/separation-of-storage-and-compute-in-bigquery)，2017-11-29。說明運算與儲存分離，以及 Dremel、Colossus 與 Jupiter 網路。
 - [Snowflake：Key Concepts and Architecture](https://docs.snowflake.com/en/user-guide/intro-key-concepts)。說明 shared-disk 與 shared-nothing 的混合架構。
+- [16] Martin Kleppmann 官方出版頁，Designing Data-Intensive Applications, 2nd Edition（O'Reilly Media，2026-03-24）：<https://martin.kleppmann.com/2026/03/24/designing-data-intensive-applications-2e.html>
+- [17] O'Reilly Media，Designing Data-Intensive Applications, 2nd Edition（ISBN 9781098119058）：<https://www.oreilly.com/library/view/designing-data-intensive-applications/9781098119058/>
+- [18] InfoQ，Kafka 4.0: KRaft Simplifies Architecture（2025-04-08）：<https://www.infoq.com/news/2025/04/kafka-4-kraft-architecture/>
+- [19] Apache Doris 官方文件，Release 4.2.0（2026-12-14）：<https://doris.apache.org/releases/v4.2/release-4.2.0/>
+- [20] Thoughtworks Technology Radar Vol. 33，Spec-driven development（2025-11）：<https://www.thoughtworks.com/en-au/radar/techniques/spec-driven-development>

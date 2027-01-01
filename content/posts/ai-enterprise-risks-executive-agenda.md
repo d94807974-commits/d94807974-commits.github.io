@@ -1,7 +1,7 @@
 ---
 title: "給企業高管的 AI 風險清單：資安之外，還有十件不能拖的事"
 date: 2026-11-09T16:00:00+08:00
-lastmod: 2027-01-01T00:55:00+08:00
+lastmod: 2027-01-01T08:49:14-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["AI 治理", "AI 資安", "影子 AI", "AI Agent", "提示注入", "MCP", "深偽詐騙", "EU AI Act", "人工智慧基本法", "ISO/IEC 42001", "NIST AI RMF", "董事會", "技術管理"]
@@ -340,6 +340,14 @@ P0 指 30 天內要有負責人和第一版對策；P1 指 90 天內要有制度
 
 法規細則與各國執法指引仍會滾動調整，跨國營運團隊應每季直接核對歐盟官方頁面與當地主管機關公告。
 
+### 9.1 2027-01 複核補充：EU AI Act 高風險時程延後、AI 代理蔓延與 ISO 42001 落地（2027-01 核實）
+
+針對高管議程中最容易出現時程誤判的法規與治理進度，2026 下半年至 2027 年初有三項關鍵更新須納入董事會簡報：
+
+- **歐盟 AI 法案 Annex III 高風險系統義務延至 2027 年 12 月 2 日（法規更新／專業機構整理）**：原訂 2026 年 8 月 2 日生效的多數 Annex III 高風險系統義務（涵蓋招聘、教育、信用評分與關鍵基礎設施等），經歐盟 2026 年 7 月 Digital Omnibus 修訂後延後至 **2027 年 12 月 2 日**（PECB，2026-10-15；ntam，2026-12-24）[32][33]。但須提醒高管：**延後的是部分合規截止日，並非豁免**；既有已生效的禁止類條款與跨國客戶的 **ISO/IEC 42001** 採購審核要求仍在持續收緊。
+- **AI 代理蔓延（Agent Sprawl）成為 2026–2028 最大治理盲區（研究依據）**：Gartner 在 2026 年 4 月 28 日預測，到 2028 年平均一家全球《財星》500 大企業將運行超過 15 萬個 AI 代理，但目前**僅有 13% 的組織認為自己具備合適的 AI 代理治理機制**[34]；同年 5 月 26 日 Gartner 更警告，對所有代理套用單一治理標準會導致企業導入失敗，必須按業務風險分級治理[35]。
+- **安全與金融韌性框架完成對齊（文件依據）**：技術側已可對照 **OWASP Top 10 for Agentic Applications for 2026**（2025-12-09）[36]，金融業則可對照 **PCI SSC 於 2026 年 12 月 14 日發布的 PCI DSS v4.0.1 與歐盟 DORA 官方映射文件**[37]，把 AI 風險直接併入既有的 ICT 營運韌性稽核體系，避免另起爐灶。
+
 ## 十、追蹤指標的基線與閾值示例
 
 第七節列出十項追蹤指標。下面挑出五項核心指標，給出治理範本式的基線與升級條件。所有數字都是虛構範例，不是業界基準，也不是實測值。
@@ -410,3 +418,9 @@ P0 指 30 天內要有負責人和第一版對策；P1 指 90 天內要有制度
 - AP, Bartz v. Anthropic 和解：<https://apnews.com/article/ai-anthropic-copyright-settlement-claude-books-bartz-74b140444023898aeba8579b6e9f0d63>
 - Ars Technica, 研究人員質疑 Anthropic 的自主攻擊說法：<https://arstechnica.com/security/2025/11/researchers-question-anthropic-claim-that-ai-assisted-attack-was-90-autonomous/>
 - Fortune, MIT NANDA 報告：<https://fortune.com/2025/08/18/mit-report-95-percent-generative-ai-pilots-at-companies-failing-cfo/>；批評 <https://newmr.org/blog/myth-number-2-mit-showed-that-95-of-ai-pilots-fail/>
+- [32] PECB，EU AI Act 2026 and ISO 42001: What Applies Now, What Moved（2026-10-15）：<https://pecb.com.ua/en/eu-ai-act-iso-42001-compliance-guide-2026/>
+- [33] ntam，EU AI Act high-risk delay: what to prepare（2026-12-24）：<https://ntamgroup.com/insights/eu-ai-act-high-risk-delay-what-to-prepare>
+- [34] Gartner 新聞稿，Gartner Identifies Six Steps to Manage AI Agent Sprawl（2026-04-28）：<https://www.gartner.com/en/newsroom/press-releases/2026-04-28-gartner-identifies-six-steps-to-manage-artificial-intelligence-agent-sprawl>
+- [35] Gartner 新聞稿，Applying Uniform Governance Across AI Agents Will Lead to Enterprise AI Agent Failure（2026-05-26）：<https://www.gartner.com/en/newsroom/press-releases/2026-05-26-gartner-says-applying-uniform-governance-across-ai-agents-will-lead-to-enterprise-ai-agent-failure>
+- [36] OWASP GenAI Security Project，OWASP Top 10 for Agentic Applications for 2026（2025-12-09）：<https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/>
+- [37] PCI SSC 官方部落格，PCI SSC Maps PCI DSS v4.0.1 to EU Digital Operational Resilience Act (DORA)（2026-12-14）：<https://blog.pcisecuritystandards.org/pci-ssc-maps-pci-dss-v4.0.1-to-eu-digital-operational-resilience-act-dora>

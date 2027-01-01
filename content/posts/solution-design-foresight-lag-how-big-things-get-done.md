@@ -1,7 +1,7 @@
 ---
 title: "方案設計的前瞻與滯後：從《超級專案管理》談哪些要先想、哪些可以後決定"
 date: 2026-11-12T14:30:00+08:00
-lastmod: 2027-01-01T01:15:00+08:00
+lastmod: 2027-01-01T08:49:14-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["方案設計", "前瞻性", "滯後性", "超級專案管理", "How Big Things Get Done", "過度設計", "技術債", "參考類別預測", "可逆決策", "模組化", "實質選擇權", "演進式架構", "讀書筆記"]
@@ -336,6 +336,14 @@ ALTER TABLE shop.orders ADD COLUMN amount_minor BIGINT NULL;
 
 跨領域類比的邊界也要寫明。金融選擇權有流動市場與可定價的標的；軟體架構沒有。工程師無法精確算出「等待三個月的波動率」。因此這裡借用的是決策結構，不是定價公式。
 
+### 12.1 2025–2026 軟體與 AI 專案的對照：規格先行的前瞻，與模組化延後的邊界（2027-01 核實）
+
+將 Flyvbjerg「慢思考、快行動」與參考類別預測（Reference Class Forecasting, RCF）放到 2025–2026 年的軟體與 AI 專案現場，可以看見兩組高度對稱的實踐證據：
+
+- **軟體業把「慢思考」具象化為規格驅動開發（行業評估）**：Thoughtworks Technology Radar Vol. 33（2025-11）正式將 **Spec-driven development（規格驅動開發）**納入 Assess 象限[23][24]。當 AI 讓寫碼速度大幅加快，團隊反而更需要把時間花在「開工前寫清邊界條件、介面契約與驗收標準」，避免用極快的速度產出不可維護的錯方向程式碼。
+- **AI 導入專案中「前瞻不足」的代價正在顯現（研究依據）**：Gartner（2026-04-28）指出，僅有 **13%** 的組織認為自己具備合適的 AI 代理治理機制，並預期到 2028 年大型企業將面臨超過 15 萬個代理的蔓延問題[25][26]。對照本文的「前瞻與滯後」分類：**安全邊界、資料口徑與權限隔離屬於高不可逆決定，必須前瞻設計**；而具體選哪一家模型供應商或哪一套前端互動，則應透過模組化（如 MCP 介面抽象）刻意滯後決定，保留期權價值。
+- **大型專案基準持續驗證（機構資訊）**：Flyvbjerg 與 Alexander Budzier 創辦的 Oxford Global Projects 仍持續以跨產業專案資料庫推動參考類別預測與早期預警機制[27]；在進入 AI 或大型資料平臺建置前，拿同類團隊的真實工期與失敗分佈當基準，依然是對抗樂觀偏誤最有效的工具。
+
 ## 十三、示例的量化取捨
 
 下面用第七節的前兩個例子做簡化估算。所有數字都是虛構假設，不是實測。目的只是說明怎樣把權利金和返工成本放在同一張表裡比較。
@@ -393,3 +401,8 @@ ALTER TABLE shop.orders ADD COLUMN amount_minor BIGINT NULL;
 - Wikipedia "Lehman's laws of software evolution"：<https://en.wikipedia.org/wiki/Lehman%27s_laws_of_software_evolution>
 - Myers, S. C. (1977), "Determinants of corporate borrowing", *Journal of Financial Economics* 5(2), 147–175：<https://doi.org/10.1016/0304-405X(77)90015-0>
 - Dixit, A. K., Pindyck, R. S. (1994), *Investment under Uncertainty*, Princeton University Press：<https://press.princeton.edu/books/hardcover/9780691034102/investment-under-uncertainty>
+- [23] Thoughtworks Technology Radar Vol. 33，Spec-driven development（2025-11）：<https://www.thoughtworks.com/en-au/radar/techniques/spec-driven-development>
+- [24] Thoughtworks 新聞稿，Thoughtworks Technology Radar Highlights The Rapid Evolution of AI Assistance in 2025（2025-11）：<https://www.thoughtworks.com/about-us/news/2025/thoughtworks-tech-radar-33-rapid-ai>
+- [25] Gartner 新聞稿，Gartner Identifies Six Steps to Manage AI Agent Sprawl（2026-04-28）：<https://www.gartner.com/en/newsroom/press-releases/2026-04-28-gartner-identifies-six-steps-to-manage-artificial-intelligence-agent-sprawl>
+- [26] Gartner 新聞稿，Applying Uniform Governance Across AI Agents Will Lead to Enterprise AI Agent Failure（2026-05-26）：<https://www.gartner.com/en/newsroom/press-releases/2026-05-26-gartner-says-applying-uniform-governance-across-ai-agents-will-lead-to-enterprise-ai-agent-failure>
+- [27] The Cove，Review: How Big Things Get Done...Seven Ideas From Flyvbjerg & Gardner：<https://cove.army.gov.au/article/review-how-big-things-get-doneseven-ideas-flyvbjerg-gardner>
