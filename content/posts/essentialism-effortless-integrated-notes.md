@@ -1,7 +1,7 @@
 ---
 title: "《精要主義》×《輕鬆主義》整合讀書筆記：先做對的事，再把對的事做輕鬆"
 date: 2026-11-04T14:51:09+08:00
-lastmod: 2027-01-01T01:15:00+08:00
+lastmod: 2027-01-01T08:41:15-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["讀書筆記", "精要主義", "輕鬆主義", "Greg McKeown", "效率", "技術管理"]
@@ -263,6 +263,12 @@ Innopreneur 的文章引用了原書中的英文："While Nonessentialists tend 
 
 **第五，宗教與個人信仰色彩。** 天下文化刊出的《少，但是更好》書摘（從內容看出自最後一章「存在」）從甘地寫到釋迦牟尼、摩西、穆罕默德和耶穌，稱「專準主義在許多靈性和宗教傳統中具有深厚的根基」。《努力，但不費力》的「釋放」一章則大量討論感恩。這些內容對部分讀者有幫助，但不是方法的必要組成部分，閱讀時可以剝離開。
 
+### 心理學證據更新：「意志力耗竭」與決策疲勞的複製檢驗
+
+麥基昂在兩本書裡常以「人的決策能量與意志力有限」作為必須做減法、減少選擇摩擦的前提。從工程實務看，減少無效決策與上下文切換確實能省下注意力與時間；但若把這個主張建立在心理學的「自我耗竭（ego depletion）」實驗上，就必須補充近年的大規模複製結果。Hagger 等人（*Perspectives on Psychological Science*, 2016，PubMed 27474142）的多實驗室預註冊複製研究率先對經典耗竭效應提出嚴重質疑；隨後 Vohs 等人（*Psychological Science*, 2021，PubMed 34520296）動員 **36 個實驗室、N = 3,531 名受試者**進行預註冊典範複製，驗證性檢定未發現統計顯著的自我耗竭效應（d = 0.06），貝氏統合分析更顯示資料在虛無假設下的可能性是對立假設的 **4 倍**（研究依據）。
+
+這並不推翻《精要主義》與《輕鬆主義》的實務價值——麥基昂早在 2012 年《哈佛商業評論》〈The Disciplined Pursuit of Less〉與 2014 年《史丹佛社會創新評論》（SSIR）書摘中指出的「清晰度悖論（clarity paradox：成功帶來更多選項，選項稀釋焦點，最終摧毀原來的清晰度）」本質上是**組織資源與注意力分配的經濟學問題**，而不是依賴單一意志力耗竭實驗（評論與作者文章依據，HBR 2012；SSIR 2014）。只是讀者不該把「今天腦子累了」歸咎於神秘的意志力電池歸零，而該檢查系統裡是不是塞了太多未收斂的並行任務。
+
 ## 七、可執行清單
 
 1. **每季度做一次"前10%"篩選**：列出所有專案，只保留不超過 3 個精要目標，其餘明確降級或拒絕。
@@ -372,3 +378,10 @@ Innopreneur 的文章引用了原書中的英文："While Nonessentialists tend 
 29. 豆瓣讀書：《輕鬆主義》（簡介、目錄、摘錄、短評） <https://book.douban.com/subject/35799638/>
 30. 豆瓣閱讀：《輕鬆主義》電子書 <https://read.douban.com/ebook/384051973/>
 31. 讀書網：《輕鬆主義》 <https://www.dushu.com/book/13904030/>
+
+**補充：作者原刊文章與自我耗竭複製研究（2027-01 增補）**
+- Greg McKeown, "The Disciplined Pursuit of Less", *Harvard Business Review*（2012-08-08，提出「清晰度悖論」）：<https://hbr.org/2012/08/the-disciplined-pursuit-of-less>
+- Greg McKeown, "The Unimportance of Practically Everything", *Harvard Business Review*（2012-05）：<https://hbr.org/2012/05/the-unimportance-of-practicall>
+- Greg McKeown, "Essentialism: The Disciplined Pursuit of Less"（書摘〈Escape: The Perks of Being Unavailable〉），*Stanford Social Innovation Review*（2014-04-15）：<https://ssir.org/books/excerpts/entry/essentialism_the_disciplined_pursuit_of_less>
+- Martin S. Hagger, Nikos L. D. Chatzisarantis, et al., "A Multilab Preregistered Replication of the Ego-Depletion Effect", *Perspectives on Psychological Science*, 2016（PubMed 摘要）：<https://pubmed.ncbi.nlm.nih.gov/27474142/>
+- Kathleen D. Vohs, Brandon J. Schmeichel, et al., "A Multisite Preregistered Paradigmatic Test of the Ego-Depletion Effect", *Psychological Science*, 2021（PubMed 摘要，k = 36 實驗室、N = 3,531，d = 0.06）：<https://pubmed.ncbi.nlm.nih.gov/34520296/>

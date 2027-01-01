@@ -1,7 +1,7 @@
 ---
 title: "《控制論與科學方法論》讀書筆記：把「控制」從下命令，重新理解為縮小可能性空間"
 date: 2027-01-01T02:21:00+08:00
-lastmod: 2027-01-01T01:36:00+08:00
+lastmod: 2027-01-01T08:41:15-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["讀書筆記", "控制論與科學方法論", "金觀濤", "華國凡", "控制論", "系統思考", "黑箱"]
@@ -28,6 +28,8 @@ TocOpen: true
 > 「與其說我們這個世界是建立在必然性之上的，倒不如說是建立在偶然性之上的，許多物理事件僅僅是大量時間統計平均的結果。從不確定性的角度來看待事物的發生和發展，是現代科學和經典決定論的一個重要區別。」
 
 這句話放到今天看依然不過時。許多工程師在寫單機程式時習慣「決定論直覺」——給定輸入 A，必然得到輸出 B；但一旦進入分散式系統、網路延遲、高併發與大型語言模型（LLM）的機率輸出，世界立刻回到統計與不確定性的領域。
+
+從學科譜系來看，控制論由美國數學家諾伯特・維納（Norbert Wiener）於 1948 年出版的《控制論：或關於在動物和機器中控制和通訊的科學》（*Cybernetics: Or Control and Communication in the Animal and the Machine*）正式奠基，核心突破在於把「回饋（feedback）」與「資訊傳輸」抽離為跨生物與工程機器的統一分析語言（百科依據，Britannica）。其後英國管理控制論學者史塔福・比爾（Stafford Beer）進一步將阿什比的必備多樣性定律發展為組織治理框架「可存活系統模型」（Viable System Model, VSM），並在 1970 年代智利 Cybersyn 計畫中嘗試即時經濟回饋調控，也為後世留下「高度集中回饋系統遭遇政治與執行雜訊時會如何受挫」的歷史案例（文件依據，Neo-Cybernetics）。
 
 ## 二、全書五章架構（依 2025 年版公開目錄）
 
@@ -90,10 +92,14 @@ TocOpen: true
 1. **固定目標假設**：第一代控制論（Cybernetics）假設「目標是外部給定的」，系統只負責把偏差壓回目標。但在真實的組織管理與產品開發裡，最難的往往不是縮小偏差，而是**目標本身就定義錯了**。
 2. **從第一代控制論到複雜適應系統**：1980 年代之後，複雜科學（Complex Adaptive Systems）、第二代控制論（把觀察者本身納入系統）與現代強化學習已經大大擴充了當年框架。讀這本書時，把它當作「建立系統思維底層詞彙的起點」，而不是終點，會更有收穫。
 
+在現代工程與韌性系統研究裡，這類邊界已被整理得更具體。例如針對網宇實體系統（Cyber-Physical Systems, CPS）的韌性分析綜述（PubMed 36646448）指出，當控制迴路本身建立在運算與通訊核心之上，它雖提升對受控子系統的調節能力，卻同時引入網路攻擊面，因此韌性評估必須拆成三步：系統描述、擾動情境辨識與韌性策略選擇（研究依據）。而 2024 年從複雜系統視角形式化心理與系統韌性的研究（PubMed 39432353）也強調，面對高維度非線性擾動，單純回到原平衡點的「反彈」往往不夠，系統還需要調整結構參數的適應能力（研究依據）。
+
 ## 七、好調節器定理、延遲振盪算例與三週驗證實驗
 
 ### 7.1 學界延伸：好調節器定理（Good Regulator Theorem）與模型代價
 在 Ashby 必要多樣性定律之後，Conant 與 Ashby (1970) 在 *International Journal of Systems Science* 進一步證明了控制論的另一塊基石——**好調節器定理**：「任何對系統有效的調節器，其內部都必須包含該系統的模型」（Every good regulator of a system must be a model of that system）。放到軟體維運與 AI 代理系統裡，這條定理直接戳破了「不理解底層資料流與失敗模式、只想靠萬能告警規則或通用提示詞控住全局」的幻想：你的監控告警或 AI 護欄若沒有對上游延遲分布、下游限流閾值與業務不變量建立夠準確的內部模型，它就必然在邊界條件下誤報或失控。
+
+這條理論主線在 2026 年的自主智慧系統研究裡依然活躍。一篇 2026 年發表的論文（PubMed 42130429，〈A 'good' regulator may provide a world model for intelligent systems〉）重新詮釋了好調節器定理：在自主學習系統中，調節器與受控系統之間的壓縮映射，本質上就是一個保留「有用多樣性（useful variety）」的世界模型（world model）；進一步延伸到二階控制論（second-order cybernetics）時，系統內部還需要一個觀察並監督「系統—調節器閉迴路」的內部模型（研究依據）。對正在建置 AI 代理的工程師而言，這等於用古典定理給出一個現代警訊：**沒有足夠保真度世界模型與內部監控層的代理，不可能穩定調節複雜環境。**
 
 ### 7.2 工程實戰算例：為什麼「積極自動擴容」反而製造雪崩（示意場景與假設數字）
 假設某線上 API 服務的流量尖峰持續時間為 **90 秒**，自動擴容（HPA）的指標採樣＋冷卻判斷需 **60 秒**，新容器啟動加上快取預熱需 **120 秒**（總回饋延遲 = **180 秒**，大於尖峰週期 90 秒；以上數字皆為**假設數字**）：
@@ -132,3 +138,9 @@ TocOpen: true
 - W. Ross Ashby, *An Introduction to Cybernetics*, Chapman & Hall, 1956（Internet Archive 公開全文）：https://archive.org/details/An_Introduction_to_Cybernetics
 - Neo-Cybernetics Wiki, "Law of Requisite Variety"：https://neo-cybernetics.org/concepts/law-of-requisite-variety/
 - Roger C. Conant & W. Ross Ashby, "Every good regulator of a system must be a model of that system", *International Journal of Systems Science*, 1970; 1(2):89–97（Taylor & Francis DOI）：https://www.tandfonline.com/doi/abs/10.1080/00207727008920220
+- Britannica, "Norbert Wiener: Cybernetics Pioneer, American Mathematician"（傳記與 1948 年控制論奠基背景）：https://britannica.com/biography/Norbert-Wiener
+- Britannica, "How did Norbert Wiener's 1948 book help establish cybernetics as an independent science?"：https://www.britannica.com/science/How-did-Norbert-Wieners-1948-book-help-establish-cybernetics-as-an-independent-science
+- Neo-Cybernetics, "Stafford Beer (1926–2002): Viable System Model and Project Cybersyn"：https://neo-cybernetics.org/people/stafford-beer/
+- PubMed 42130429, "A 'good' regulator may provide a world model for intelligent systems"（2026，重新詮釋好調節器定理與智慧系統世界模型）：https://pubmed.ncbi.nlm.nih.gov/42130429/
+- PubMed 36646448, "Resilience analysis of cyber-physical systems: A review of models and methods"（2023，網宇實體系統韌性分析三步驟綜述）：https://pubmed.ncbi.nlm.nih.gov/36646448/
+- PubMed 39432353, "Bouncing back from life's perturbations: Formalizing psychological resilience from a complex systems perspective"（2024，複雜系統視角下的韌性形式化）：https://pubmed.ncbi.nlm.nih.gov/39432353/

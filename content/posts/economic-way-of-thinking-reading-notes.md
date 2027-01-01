@@ -1,7 +1,7 @@
 ---
 title: "《經濟學的思維方式》讀書筆記：不是記住供需曲線，而是學會看見代價、邊際與非預期後果"
 date: 2027-01-01T02:22:00+08:00
-lastmod: 2027-01-01T01:36:00+08:00
+lastmod: 2027-01-01T08:41:15-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["讀書筆記", "經濟學的思維方式", "Paul Heyne", "機會成本", "邊際思維", "價格訊號", "系統設計"]
@@ -35,6 +35,8 @@ TocOpen: true
 
 注意第 3、4、5、6、10 這幾章的命名：它把需求講成「**替代品無所不在**」，把成本講成「**選擇的代價**」，把供需講成「**協調過程**」，並單獨把「**非預期後果**」和「**衝突的權利**」拉出來當核心章節。這是一本高度偏向「用少數基本原理反覆拆解真實世界」的書。
 
+經濟學家 Thomas DiLorenzo 在紀念保羅・海恩的專文（FEE, 2000）中指出，海恩深受 UCLA 經濟學家 Armen Alchian 與 William Allen 的經典教材 *University Economics* 啟發，刻意避開主流入門教科書「堆砌數學技巧卻缺乏直覺」的寫法，改用敘事與日常案例訓練學生從選擇、誘因與協調去理解世界（評論依據）。
+
 ## 二、五個最具穿透力的核心思維工具
 
 ### 1. 成本永遠是「被放棄的次佳選擇」，而不是帳面花費
@@ -60,7 +62,9 @@ TocOpen: true
 - 為了省錢全面凍結雲端資源申請、要三層主管簽核，結果工程師為了避免下次卡關，每次申請都故意把機器規格多報三倍，總費用反而更高；
 - 為了提升程式碼覆蓋率強制規定 90%，結果出現大量只跑過函式卻不做實質斷言的空殼測試。
 
-### 6. 外部性不是「壞人作惡」，而是「權利邊界沒劃清楚」
+在工程管理與 AI 對齊領域，這種「誘因扭曲代理指標」的現象被進一步形式化為古德哈特定律（Goodhart's Law）的四種失效模式。Manheim 與 Garrabrant（arXiv:1803.04585）指出，當組織過度優化某個代理指標時，系統會在回歸、極值、因果斷裂與對抗博弈四個方向失效（研究依據）。這正是海恩所說「規則改變誘因」在指標治理上的精確對應。
+
+### 5. 外部性不是「壞人作惡」，而是「權利邊界沒劃清楚」
 第 10 章〈Externalities and Conflicting Rights〉呼應了寇斯（Ronald H. Coase）在 1960 年發表的〈社會成本問題〉（*The Problem of Social Cost*）。寇斯提醒我們，外部性具有**相互性**：工廠排煙影響附近居民晾衣服，是兩種使用權利的衝突；問題往往不是誰道德敗壞，而是沒有清楚的權利界定與低成本的協商／定價機制，讓製造外部成本的一方不必承擔自己造成的代價。
 
 在大型工程組織裡，「共享資料庫」與「共享訊息佇列」是最典型的外部性現場：A 團隊為了趕需求，對核心庫跑了一條沒加索引的全表掃描查詢，把 CPU 打到 100%，拖垮了 B、C、D 三個團隊的線上服務。只要 A 團隊不需要為自己消耗的共享算力或造成的延遲付出任何代價（無論是配額、成本分攤還是 SLO 扣分），再多口頭呼籲「大家要有公德心」都很難根治。
@@ -101,6 +105,10 @@ TocOpen: true
 - **參考點依賴（Reference Dependence）**：人評估的不是最終狀態的絕對價值，而是相對於現狀（參考點）的「得」與「失」。
 - **損失趨避（Loss Aversion）**：同等規模的損失帶來的痛苦，顯著大於同等規模獲利的快樂——這直接解釋了為什麼工程團隊明明知道舊架構維護成本高到荒謬，卻依然因為「沉沒成本＋怕改壞背鍋」而拒絕重構，甚至願意在明顯會虧的路線上繼續加碼（損失區間的風險偏好）。
 
+這項修正並非只停留在早期實驗室。在心理學與行為科學歷經複製危機之際，Ruggeri 等人於 2020 年在 *Nature Human Behaviour* 發表了跨國直接複製研究（PubMed 32424259；Ars Technica 2020 報導），橫跨 **19 個國家、13 種語言、4,098 名受試者**，依當地貨幣重新測試 Kahneman 與 Tversky 1979 年的原始選擇題，結果高度複製了展望理論的核心模式（研究依據）。換言之，損失趨避與參考點依賴並非脆弱的單一實驗室現象。
+
+但行為經濟學的政策工具同樣面臨「規模化衰減」的檢驗。DellaVigna 與 Linos（NBER Working Paper 27594 / *Econometrica*, 2022）彙整了美國兩大政府「推力單位」（Nudge Units）共 **126 項隨機對照試驗、涵蓋超過 2,300 萬人**的實證資料，與學術期刊發表的推力研究對照：學術論文裡的平均介入效果高達 **8.7 個百分點**（較對照組提升 33.5%），但真實政府大規模部署時，平均效果縮水至 **1.4 個百分點**（提升 8.1%）（研究依據）。再對照史丹佛哲學百科（SEP, 2025 修訂版）對決策理論的整理——規範性理性模型與描述性行為模型本來就回答不同層次的問題——對工程師最務實的啟示是：**既不要把人假設成無摩擦的理性計算機，也不要高估單靠文案或微調介面就能在規模化場景下徹底改寫底層經濟誘因。**
+
 ### 6.2 給讀者的 3 週自我驗證實驗（含通過／失敗判據）
 在接下來 3 週裡，針對你經手的每一個「耗時超過 1 天」的技術或工作決定：
 - **動作**：在動手前強制寫下兩行字——（1）**機會成本**：做這件事被迫延後的次佳選項是什麼？（2）**非預期後果**：如果同事或使用者完全按新規定最大化自己利益，最可能出現哪種鑽漏洞行為？
@@ -131,3 +139,9 @@ TocOpen: true
 - Friedrich A. Hayek, "The Use of Knowledge in Society", *The American Economic Review*, Vol. 35, No. 4 (Sep., 1945), pp. 519–530（JSTOR）：https://www.jstor.org/stable/1809376
 - Ronald H. Coase, "The Problem of Social Cost", *The Journal of Law and Economics*, Vol. 3 (Oct., 1960), pp. 1–44（Semantic Scholar）：https://www.semanticscholar.org/paper/The-Problem-of-Social-Cost-Coase/f7fb852e822caa2edb1784d57edc6c9a72c1ddad
 - Daniel Kahneman & Amos Tversky, "Prospect Theory: An Analysis of Decision under Risk", *Econometrica*, 1979; 47(2):263–291（JSTOR）：https://www.jstor.org/stable/1914185
+- Thomas J. DiLorenzo, "Paul Heyne, R.I.P.", *Foundation for Economic Education (FEE)*（2000-07-01，評價海恩與 Alchian–Allen 教學傳統）：https://fee.org/articles/paul-heyne-rip/
+- David Manheim & Scott Garrabrant, "Categorizing Variants of Goodhart's Law", *arXiv:1803.04585*（指標過度優化的四種失效模式分類）：https://arxiv.org/abs/1803.04585
+- Kai Ruggeri, Sonia Alí, Mari Louise Berge, et al., "Replicating patterns of prospect theory for decision under risk", *Nature Human Behaviour*, 2020（PubMed 摘要，19 國、n = 4,098 跨國複製研究）：https://pubmed.ncbi.nlm.nih.gov/32424259/
+- Ars Technica, "The science behind human irrationality just passed a huge test"（2020-05，報導展望理論跨國複製結果）：https://arstechnica.com/science/2020/05/the-science-behind-human-irrationality-just-passed-a-huge-test/
+- Stefano DellaVigna & Elizabeth Linos, "RCTs to Scale: Comprehensive Evidence from Two Nudge Units", *NBER Working Paper 27594* / *Econometrica* 2022（126 項 RCT、逾 2,300 萬人規模化推力實證）：https://www.nber.org/papers/w27594
+- Stanford Encyclopedia of Philosophy, "Decision Theory"（2025-08-20 實質修訂版）：https://plato.stanford.edu/entries/decision-theory/

@@ -1,7 +1,7 @@
 ---
 title: "《混合訊號》×《驅動力》整合讀書筆記：激勵是一種訊號"
 date: 2026-11-04T16:22:59+08:00
-lastmod: 2027-01-01T01:22:00+08:00
+lastmod: 2027-01-01T08:41:15-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["讀書筆記", "混合訊號", "驅動力", "Uri Gneezy", "Daniel Pink", "激勵", "行為經濟學", "技術管理"]
@@ -79,7 +79,7 @@ TocOpen: true
 兩本書引用的經典研究大量重疊，而且其中幾篇格尼茨本人就是作者。我把原始文獻找出來對了一遍。
 
 **1. 托兒所罰款：「A Fine is a Price」**（Gneezy & Rustichini，*Journal of Legal Studies* 2000）
-- 實驗在海法 10 傢俬立托兒所進行，時間是 1998 年 1 至 6 月，共 20 周。
+- 實驗在海法 10 家私立托兒所進行，時間是 1998 年 1 至 6 月，共 20 周。
 - 從第 5 周起，6 家托兒所對遲到 10 分鐘以上的家長罰款 10 新謝克爾，另外 4 家作對照。
 - 結果遲到的家長不減反增，穩定在初始水平的"almost twice"。第 17 周取消罰款後，遲到率也沒有回落。
 - 論文的解釋是：罰款被引入一個"不完全契約"，它改變了家長掌握的資訊。遲到原本是一件說不清有多糟的事，現在被標上了價格，"No guilt or shame"。
@@ -110,6 +110,14 @@ TocOpen: true
 - **Cerasoli、Nicklin & Ford（2014，*Psychological Bulletin*）**：這是我認為最有調和價值的一項。它覆蓋 183 個樣本、21 萬餘人，發現內在動機能預測績效，而且在"品質"上預測力更強；外部激勵則更能預測"數量"。擠出效應主要出現在激勵與績效直接掛鉤、高度顯著的情況下。作者的結論是二者"not necessarily antagonistic"。Adam Grant 在播客裡也是這麼概括的：激勵更擅長讓人更努力，而不是更聰明。
 
 所以，平克說"if-then 獎勵往往摧毀創意"，這個說法在實驗室的創造性任務上有證據，但推到"獎金和 KPI 在知識工作中普遍失效"就過度概括了。格尼茨的框架恰好能解釋兩邊的資料為什麼都成立：同樣是錢，傳遞的訊號不同，結果就不同。
+
+### 40 年統合分析與 2024–2025 年最新研究如何收斂這場爭議？
+
+把近十年的大型統合分析放進來，可以更精確地劃出「外在誘因何時擠出、何時並存」的界線：
+
+1. **品質 vs. 數量、直接掛鉤 vs. 間接掛鉤（Cerasoli, Nicklin & Ford, *Psychological Bulletin*, 2014，PubMed 24491020）**：這項橫跨 40 年、涵蓋 **k = 183 項研究、N = 212,468 名受試者**的統合分析指出，內在動機與外在激勵並不是非此即彼；內在動機是績效的中等到強預測因子（ρ = 0.21–0.45），且即使存在外在激勵依然重要。但當外在激勵**直接與單次績效高度掛鉤**（directly performance-salient）時，內在動機對績效的預測力會下降（呈現擠出傾向），而在**間接掛鉤**（如合理底薪與整體認可）且任務重視「品質」而非純「數量」時，內在動機與外在激勵最能並存（研究依據）。
+2. **自我決定理論（SDT）的跨文化大型驗證（PubMed 38635183, 2024；PubMed 41093302, 2025）**：2024 年一項納入 **881 個獨立樣本、4,561 個效應量、N = 443,556 人**的統合分析顯示，人際環境對自主性（autonomy）、勝任感（competence）與關係感（relatedness）三項基本心理需求的支持，與主觀幸福感呈強正相關，與績效呈小到中度正相關，且效應跨文化大致穩定（研究依據）。另一項涵蓋 1998–2023 年逾 3,706 篇文獻的 25 年計量回顧（PubMed 41093302）也指出，2018 年後隨著數位與遠距工作興起，SDT 研究正從早期單純討論「內在 vs. 外在」轉向兩者在組織福祉與投入度中的整合設計（研究依據）。
+3. **反向路徑：先用外在誘因改變行為，會不會反過來長出內在動機？（Chapman & Gneezy, *AEA Papers and Proceedings*, 2024）**：格尼茲與合作者在 2024 年的新論文裡補上了《驅動力》較少討論的另一面——當短期激勵促成新行為後，可能透過「偏好發現（preference discovery）」、「後天品味（acquired taste）」與「習慣養成（habit formation）」三個機制，在撤除獎勵後留下持久的新動機（研究依據）。格尼茲在耶魯大學出版社訪談（2023-03）與早期經典綜述（Gneezy, Meier & Rey-Biel, *JEP*, 2011）都反覆強調同一件事：不要把激勵二分成好或壞，而要檢查「這個獎懲對當事人傳遞了什麼訊號，以及撤掉之後會留下什麼」。
 
 ## 五、整合：激勵 = 經濟價格 + 訊號
 
@@ -296,3 +304,11 @@ TocOpen: true
 - 西恩的閱讀筆記，【超閱讀觀點】《誘因設計》：<https://seanreads.com/mixed-signals-how-incentives-really-work/>
 - Angela Watson, "Responsible rewards: using the 'now-that' principle with students"（引述《驅動力》對 if-then 與 now-that 獎勵的區分）：<https://truthforteachers.com/truth-for-teachers-podcast/responsible-rewards-using-now-principle-students/>
 - 托馬斯的社群咖啡館，閱讀心得《動機，單純的力量》：<https://vocus.cc/article/6906a023fd897800014f3c6a>
+
+**補充：作者訪談與 2011–2025 年激勵／SDT 統合分析（2027-01 增補）**
+- Christopher P. Cerasoli, Jessica M. Nicklin & Michael T. Ford, "Intrinsic motivation and extrinsic incentives jointly predict performance: a 40-year meta-analysis", *Psychological Bulletin*, 2014（PubMed 摘要，k = 183、N = 212,468）：<https://pubmed.ncbi.nlm.nih.gov/24491020/>
+- Uri Gneezy, Stephan Meier & Pedro Rey-Biel, "When and Why Incentives (Don't) Work to Modify Behavior", *Journal of Economic Perspectives*, 2011; 25(4):191–210：<https://www.aeaweb.org/articles?id=10.1257/jep.25.4.191>
+- Gretchen Chapman & Uri Gneezy, "Change Behavior, Motivation Will Follow(?): Acquired Taste and Incentives", *AEA Papers and Proceedings*, 2024; 114:660–665：<https://www.aeaweb.org/articles?id=10.1257/pandp.20241088>
+- Yale University Press, "Mixed Signals: A Conversation with Uri Gneezy"（2023-03-21 作者訪談）：<https://yalebooks.yale.edu/2023/03/21/mixed-signals-a-conversation-with-uri-gneezy/>
+- PubMed 38635183, "Interpersonal supports for basic psychological needs and their relations with motivation, well-being, and performance: A meta-analysis"（2024，881 獨立樣本、N = 443,556）：<https://pubmed.ncbi.nlm.nih.gov/38635183/>
+- PubMed 41093302, "Twenty-Five Years of Self-Determination Theory Research: A Bibliometric Perspective"（2025，涵蓋 1998–2023 年 3,706 篇文獻）：<https://pubmed.ncbi.nlm.nih.gov/41093302/>

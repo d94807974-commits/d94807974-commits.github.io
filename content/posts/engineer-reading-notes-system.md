@@ -1,7 +1,7 @@
 ---
 title: "工程師讀書筆記方案：從閱讀前哨站到可複用的工程知識"
 date: 2026-11-05T13:26:00+08:00
-lastmod: 2027-01-01T00:55:00+08:00
+lastmod: 2027-01-01T08:41:15-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["讀書筆記", "知識管理", "閱讀前哨站", "卡片盒筆記", "漸進式總結", "工程實踐", "方法論"]
@@ -199,6 +199,12 @@ Roediger 與 Karpicke 在 2006 年回顧測試效應（testing effect）。對�
 
 因此，「合上書講清楚」可以當作檢查理解的第一步，不能當作筆記品質的全部標準（分析）。
 
+### 4.2.1 手寫 vs. 打字與提取練習的後續統合證據（2017–2024）
+
+筆記圈常流傳「手寫筆記一定比打字有效」，但後續的複製研究與統合分析給出了更細緻的邊界。Morehead、Dunlosky 與 Rawson（*Educational Psychology Review*, 2019）直接複製並延伸了 Mueller 與 Oppenheimer（2014）的經典實驗，結果發現手寫與打字在測驗表現上並未出現一致的顯著差異，尤其當學生有機會複習自己的筆記時，組間差距更進一步縮小（研究依據）。然而 2024 年 Flanigan 等人發表於 *Educational Psychology Review* 的統合分析（納入 21 篇論文、24 項獨立研究）則指出：雖然打字在「筆記量」上具有極大優勢（Hedges' g = 0.919, p < 0.001），但當學生進行記筆記與複習時，手寫筆記在學業成就上仍呈現小幅但統計顯著的優勢（Hedges' g = 0.248, p < 0.001）（研究依據）。
+
+在提取練習這端，Adesope 等人（*Review of Educational Research*, 2017；The Learning Scientists 摘要）對 **217 項研究**所做的統合分析也確認，測驗式提取（practice testing）在各類學科與題型中都能穩定勝過單純重讀（研究依據）。而實務派研究者 Andy Matuschak 在評析 Sönke Ahrens《卡片盒筆記》（*How to Take Smart Notes*）時亦提醒：標籤與關鍵字應保持精簡，真正產生複利的不是收集卡片的數量，而是筆記之間經由自己重寫建立起來的「關聯密度」（專家評析，Andy Matuschak）。把這些證據合在一起看，對工程師的啟示很明確：**決定筆記有沒有用的不是紙筆或鍵盤，而是你有沒有避免逐字抄錄、強迫自己壓縮轉述，並在事後做提取與連結。**
+
 ### 4.3 把學習技巧對應到筆記步驟
 
 | 筆記步驟 | 相近的學習技巧 | 為什麼相近 | 邊界 |
@@ -324,7 +330,7 @@ Front matter 關鍵欄位：
 
 ## 參考資料
 
-1. 瓦基，〈【教學】讀書心得怎麼寫？顛覆舊觀唸的三種筆記和寫作技巧〉，閱讀前哨站：<https://readingoutpost.com/how-to-take-note/>  
+1. 瓦基，〈【教學】讀書心得怎麼寫？顛覆舊觀念的三種筆記和寫作技巧〉，閱讀前哨站：<https://readingoutpost.com/how-to-take-note/>  
 2. 瓦基，〈正確使用卡片盒筆記法（Zettelkasten）的六個關鍵步驟〉：<https://readingoutpost.com/zettelkasten-6-steps/>  
 3. 瓦基，〈【如何挑選筆記方法？】卡片盒筆記和其他四種筆記法的差異〉：<https://readingoutpost.com/zettelkasten-difference/>  
 4. 瓦基，〈讀書心得怎麼寫？五個步驟…〉（化輸入為輸出課程頁，含 HQ&A 周次大綱）：<https://readingoutpost.com/learn-in-out/>  
@@ -334,4 +340,9 @@ Front matter 關鍵欄位：
 8. Tiago Forte，*Progressive Summarization: A Practical Technique for Designing Discoverable Notes*，Forte Labs：<https://fortelabs.com/blog/progressive-summarization-a-practical-technique-for-designing-discoverable-notes/>  
 9. Dunlosky J, Rawson KA, Marsh EJ, Nathan MJ, Willingham DT. Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology. *Psychological Science in the Public Interest*, 2013. PMID 26173288，doi:10.1177/1529100612453266  
 10. Roediger HL, Karpicke JD. The Power of Testing Memory: Basic Research and Implications for Educational Practice. *Perspectives on Psychological Science*, 2006. PMID 26151629，doi:10.1111/j.1745-6916.2006.00012.x  
-11. Wikimedia Commons 檔案頁（本頁配圖許可證來源）：[Stack of Books](https://commons.wikimedia.org/wiki/File:Stack_of_Books.jpg)、[Index cards](https://commons.wikimedia.org/wiki/File:Index_cards.jpg)、[LEGO bricks pile](https://commons.wikimedia.org/wiki/File:Pile_of_light_gray_LEGO_bricks_at_a_LEGO_store.jpg)、[Social Network Analysis Visualization](https://commons.wikimedia.org/wiki/File:Social_Network_Analysis_Visualization.png)  
+11. Wikimedia Commons 檔案頁（本頁配圖許可證來源）：[Stack of Books](https://commons.wikimedia.org/wiki/File:Stack_of_Books.jpg)、[Index cards](https://commons.wikimedia.org/wiki/File:Index_cards.jpg)、[LEGO bricks pile](https://commons.wikimedia.org/wiki/File:Pile_of_light_gray_LEGO_bricks_at_a_LEGO_store.jpg)、[Social Network Analysis Visualization](https://commons.wikimedia.org/wiki/File:Social_Network_Analysis_Visualization.png)
+- Kayla Morehead, John Dunlosky & Katherine A. Rawson, "How Much Mightier Is the Pen than the Keyboard for Note-Taking? A Replication and Extension of Mueller and Oppenheimer (2014)", *Educational Psychology Review*, 2019; 31:753–780：<https://link.springer.com/article/10.1007/s10648-019-09468-2>
+- Abraham E. Flanigan, Jordan Wheeler, Tiphaine Colliot, et al., "Typed Versus Handwritten Lecture Notes and College Student Achievement: A Meta-Analysis", *Educational Psychology Review*, 2024; 36:78（24 項研究，成就 g = 0.248、筆記量 g = 0.919）：<https://link.springer.com/article/10.1007/s10648-024-09914-w>
+- Yana Weinstein / The Learning Scientists, "New Meta-analysis of 217 Retrieval Practice Studies"（介紹 Adesope et al., 2017 *Review of Educational Research* 統合分析）：<https://www.learningscientists.org/blog/2017/2/9-1>
+- Andy Matuschak, "How to Take Smart Notes - Ahrens"（對卡片盒筆記關聯密度與精簡標籤的實務評析）：<https://notes.andymatuschak.org/zH7AVUkqYYK7xmoAn8PTpAV>
+- *Journal of Writing Research* 書評, Sönke Ahrens (2017) *How to Take Smart Notes*：<https://doi.org/10.17239/jowr-2017.09.02.05>
