@@ -1,7 +1,7 @@
 ---
 title: "《微小實驗》讀書筆記：當目標從「一定要達成的終點」變成「10 天可驗證的假設」"
 date: 2027-01-01T02:24:00+08:00
-lastmod: 2027-01-01T01:36:00+08:00
+lastmod: 2027-01-01T08:50:11-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["讀書筆記", "微小實驗", "Anne-Laure Le Cunff", "實驗思維", "個人成長", "決策"]
@@ -94,6 +94,12 @@ Penguin Random House 的官方簡介點出全書的出發點：
 ### 6.1 時間窗口的實證修正：10 天夠不夠「養成習慣」？
 許多讀者看到《微小實驗》裡的短期 PACT（例如 10 天或 14 天），容易誤以為「做完 10 天就能養成新習慣」。這裡必須核對行為科學的實證基準：Lally et al. (2010) 在 *European Journal of Social Psychology* 追蹤 96 名受試者在真實生活中的習慣養成曲線，發現一個新行為達到自動化高原（asymptote of automaticity）所需時間的**中位數是 66 天**，且個體與行為複雜度差異極大（範圍從 **18 天到 254 天**）。換句話說，**10–14 天的微小實驗，科學上能驗證的是「這個方向值不值得繼續投入（探索資訊）」與「執行阻力在哪裡」，遠不足以完成自動化習慣的固化**——驗證通過後，仍須切換為至少 2–3 個月的持續累積（利用階段）。
 
+2024 至 2026 年的新一代習慣形成系統性回顧，更精確地更新了 Lally (2010) 之後的實證全貌：
+
+- **2024 年習慣形成時間系統性回顧與統合分析（Singh et al., *Healthcare*, 2024, PubMed 39685110）**：這項納入 **20 項實驗研究、2,601 名參與者**的統合分析指出，健康相關行為達到習慣自動化的**中位數時間約為 59 至 66 天，平均值則高達 106 至 154 天，個體差異極大（4 至 335 天）**；介入前後習慣分數的標準化均差達 0.69（95% CI: 0.49–0.88），且「晨間練習」與「由當事人自主選擇的習慣」顯著較容易穩固（研究依據）。但作者也誠實指出，納入研究中多數（11/20）存在較高偏誤風險。
+- **習慣的形成與退化雙軌跡（2026 年預註冊再分析, PubMed 42053513；數位行為改變系統綜述, 2024, PubMed 38787601）**：2026 年針對 6 個月縱貫追蹤（N = 254）的預註冊再分析發現，習慣並非單向線性累積，而是分成「形成」與「退化」兩條軌跡；真正顯著預測習慣強度的六個決定因子是：**自主動機、行為頻率、情境穩定性、感到有精力、感到愉悅（正向）與主觀困難度（負向）**（研究依據）。
+- **回頭看 *Tiny Experiments* 的真實定位（2025 書評與作者訪談, Writer's Fun Zone 2025-06；HyperWeb 2025 書評）**：把這些新證據對照勒孔夫在 2025 年新書訪談裡的表述，就更清楚 PACT 的正確定位：**10 天的微小實驗並不是用來在 10 天內把習慣鎖死，而是用來低成本測試「這個行為我有沒有自主動機、難度會不會過高、情境能不能穩定觸發」——通過篩選的實驗，才值得投入接下來的 60 至 100 天去真正固化。**
+
 ### 6.2 給讀者的 2–3 週自我驗證實驗（含通過／失敗判據）
 挑一個你已經拖延超過兩個月、卻一直覺得「應該做」的個人或技術方向：
 - **動作**：寫下一句標準 PACT（「接下來 14 天，我每天固定在 [時段] 執行 [100% 可控的最小動作 30 分鐘]」），每晚只記錄 Yes/No 與 3 行 Plus / Minus / Next，不看外部點閱、不問最終成敗。
@@ -126,3 +132,8 @@ Penguin Random House 的官方簡介點出全書的出發點：
 - Anne-Laure Le Cunff, "How to overwrite your cognitive scripts", Ness Labs：https://nesslabs.com/cognitive-scripts
 - Anne-Laure Le Cunff, "Plus Minus Next journaling", Ness Labs：https://nesslabs.com/plus-minus-next
 - Phillippa Lally, Cornelia H. M. van Jaarsveld, Henry W. W. Potts, & Jane Wardle, "How are habits formed: Modelling habit formation in the real world", *European Journal of Social Psychology*, 2010; 40(6):998–1009（Wiley DOI）：https://doi.org/10.1002/ejsp.674
+- Ben Singh, et al., "Time to Form a Habit: A Systematic Review and Meta-Analysis of Health Behaviour Habit Formation and Its Determinants", *Healthcare*, 2024（PubMed 摘要，20 項研究、N = 2,601，中位數 59–66 天、平均 106–154 天）：https://pubmed.ncbi.nlm.nih.gov/39685110/
+- PubMed 42053513, "What Makes a Habit? Investigating Potential Determinants of Habit Formation"（2026，6 個月縱貫預註冊再分析，N = 254，識別形成／退化雙軌跡與六大決定因子）：https://pubmed.ncbi.nlm.nih.gov/42053513/
+- PubMed 38787601, "Digital Behavior Change Intervention Designs for Habit Formation: Systematic Review"（2024，數位行為改變與習慣養成系統綜述）：https://pubmed.ncbi.nlm.nih.gov/38787601/
+- LA Bourgeois, "Tiny Experiments: A Review and Interview with Anne-Laure Le Cunff", *Writer's Fun Zone*（2025-06-27 書評與作者訪談）：https://writersfunzone.com/blog/2025/06/27/tiny-experiments-a-review-and-interview-with-anne-laure-le-cunff-by-la-bourgeois/
+- HyperWeb, "Book Review: Tiny Experiments by Anne-Laure Le Cunff"（2025 書評）：https://hyperweb.com.au/book-review-tiny-experiments-by-anne-laure-le-cunff/

@@ -1,7 +1,7 @@
 ---
 title: "《間接思考的藝術》×《麻省理工深度思考法》整合讀書筆記：先畫出系統，再繞著走"
 date: 2026-11-04T19:02:51+08:00
-lastmod: 2027-01-01T01:22:00+08:00
+lastmod: 2027-01-01T08:50:11-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["讀書筆記", "間接思考的藝術", "麻省理工深度思考法", "John Kay", "平井孝志", "系統動力學", "複雜系統", "問題解決", "技術管理"]
@@ -112,6 +112,8 @@ flier 的書摘裡有一個容易理解的模型例子：廣告戰。A 公司加
 
 - **對凱。**《新科學家》的 Michael Bond 批評得最直接，說這本書「misrepresents psychology」，而且誇大了出版方宣傳的「brilliant new idea」；凱斷言世界太複雜、決策永遠不可能成為一門科學，Bond 認為這等於把心理學最熱門的研究領域之一一筆帶過（brush aside），並回了一句「Complexity is not immune to analysis」。《泰晤士高等教育》的書評認可它好讀，但指出凱只挑支援自己的例子，把迂迴的定義擴張到了狡詐、李德·哈特的間接路線和橫向思維，而且書裡散落著不少沒有論證的斷言。比較正面的是經濟學家 Diane Coyle 在《獨立報》的書評：她認為最新穎的部分是凱提出的「teleological fallacy」，也就是以為好結果一定來自好決策、壞結果一定來自壞決策，而運氣的作用常常更大。豆瓣讀者也有類似的意見，有人說這本書寫法發散、很難讀，要「大海撈針一樣」才能找到打動自己的點。中信版 6.7 的評分大致說明了這一點。
 - **對平井。**豆瓣讀者的意見集中在內容偏薄：有人說「後幾章基本看標題就行了」，案例「舉的真不怎麼樣」；有人說如果只留乾貨，「應該可以少三分之一到一半的篇幅」；還有人說它實用，但「有些地方帶有諮詢師那種帶專業態度掩飾的語焉不詳」。7.2 分大致說明這是一本門檻很低的入門書，好上手，但講得不深。
+
+在 2010 年英國《獨立報》（*The Independent*）的書評中，經濟學家 Diane Coyle 也點出《間接思考的藝術》最值得細品的定位：凱的論點直覺上容易令人點頭，但它的真正挑戰在於如何把「迂迴」轉化為組織可治理的實務，而不是變成拒絕設定清楚邊界的藉口（媒體書評依據，The Independent 2010-04-29）。而在系統動力學與複雜性研究裡，這條路線其實有兩組更硬核的理論支撐：一是 Donella Meadows 著名的「系統介入 12 個槓桿點」（*Leverage Points*），明確區分了「微調參數」（低槓桿）與「改動資訊流、規則與系統目標」（高槓桿）（系統科學依據，SafetyInsights 2025 導讀）；二是人工智慧演化演算法研究者 Kenneth Stanley 與 Joel Lehman 在《為何偉大不能被計畫》（*Why Greatness Cannot Be Planned*）中透過新奇搜尋（novelty search）實驗證明的現象——在充滿欺騙性局部最佳解的複雜搜尋空間裡，死盯著最終目標函數反而會卡死在死胡同，保留探索踏腳石的迂迴路徑才可能抵達真正突破（評論與延伸依據，Blas 導讀；另見古德哈特定律四種失效模式分類，Manheim & Garrabrant, arXiv:1803.04585，解釋為何直接盯死代理指標常適得其反）。
 
 ## 五、整合：地圖與路徑
 
@@ -277,3 +279,10 @@ Coyle 書評裡總結的「teleological fallacy」，在復盤中天天都在發
 
 - Donella Meadows, "Leverage Points: Places to Intervene in a System"：https://donellameadows.org/archives/leverage-points-places-to-intervene-in-a-system/
 - MIT Sloan System Dynamics Group：https://mitsloan.mit.edu/faculty/academic-groups/system-dynamics/about-us
+
+**補充：書評、系統槓桿點與目標函數失效文獻（2027-01 增補）**
+- Diane Coyle, "Obliquity, By John Kay: Why an off-target life will hit the spot", *The Independent*（2010-04-29 書評）：<https://www.independent.co.uk/arts-entertainment/books/reviews/obliquity-by-john-kay-1958028.html>
+- Financial Times, "Obliquity"（John Kay 原文與評述）：<https://www.ft.com/content/dfa5f69a-27e0-11df-9598-00144feabdc0>
+- SafetyInsights.org, "Leverage points to intervene in a system – Donella Meadows"（2025-04-16，系統動力學槓桿點導讀）：<https://safetyinsights.org/2025/04/16/leverage-points-to-intervene-in-a-system-donella-meadows/>
+- David Manheim & Scott Garrabrant, "Categorizing Variants of Goodhart's Law", *arXiv:1803.04585*（直接優化代理目標的四種失效模式）：<https://arxiv.org/abs/1803.04585>
+- Blas, "Why Greatness Cannot Be Planned"（評述 Kenneth Stanley & Joel Lehman 的目標迷思與新奇搜尋）：<https://blas.com/why-greatness-cannot-be-planned/>

@@ -1,7 +1,7 @@
 ---
 title: "《高能工作法》讀書筆記：職場工具箱不是要你同時精進 33 項技能，而是辨認當下的瓶頸在哪一層"
 date: 2027-01-01T02:30:00+08:00
-lastmod: 2027-01-01T01:42:00+08:00
+lastmod: 2027-01-01T08:50:11-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["讀書筆記", "高能工作法", "Patrick Barr", "Successful Career Toolkit", "職場技能", "工程職涯"]
@@ -73,6 +73,11 @@ TocOpen: true
 ### 6.1 為什麼「個人工具箱」常在跨部門博弈裡失靈？
 如前所述，這類 33 項職場工具書隱含了一個教練視角前提：「只要溝通技巧與流程做對，就能推進任務。」但組織行為學（參見 Edmondson 1999 對團隊心理安全與組織學習的研究）早已指出，個人技能的發揮高度受制於**團隊層級的心理安全與激勵結構**。當兩個部門的季度 KPI 直接衝突（例如業務團隊扛「上線速度」、資安團隊扛「零漏洞」），光靠個人把簡報講得更動人或套用標準談判話術，並不會消除結構性利益衝突；你必須先看清背後的激勵張力，往上把共同目標對齊，工具箱裡的話術才有用武之地。
 
+組織行為學的大規模統合分析，恰好為「只優化任務層會撞上職涯天花板」提供了非常直接的實證證據：
+
+- **主動性人格如何轉化為加薪與晉升（PubMed 36312189, 2022）**：這項採用統合分析結構方程模型（MASEM）、涵蓋 **101,131 名跨產業員工**的研究發現，主動性人格對薪資與主觀職涯成功的影響，是透過「任務績效」與「組織公民行為（OCB，例如跨組協助、主動對齊與承擔系統性責任）」共同中介；但在**晉升（promotion）這條路徑上，是由 OCB（而非單純任務績效）扮演關鍵中介**（研究依據）。這正是《高能工作法》裡「管理他人層」在升遷關卡上比「管理任務層」更具決定性的量化佐證。
+- **結構與團隊層面的槓桿（Seibert et al., PubMed 21443317；團隊協作訓練統合分析, PubMed 28085922, N = 8,439；領導與投入度統合分析, PubMed 36033069, N = 21,873）**：多項統合分析共同顯示，員工的心理賦權、團隊協作行為與主管領導風格，對績效與留任的影響絕不亞於個人技術熟練度；另有縱貫研究檢視自我效能感、工作績效與職涯晉升之間的雙向路徑（PubMed 39460446, 2024），提醒我們職涯躍遷往往是能力、可見度與組織機會交互作用的結果，不能只靠單打獨鬥（研究依據）。
+
 ### 6.2 工程實戰算例：從「任務層硬扛」切換到「他人層對齊」（示意場景）
 假設一名資深工程師負責推動全公司日誌格式統一，寫了一份極其詳盡的技術規格書（任務層滿分），發到群組卻無人理會，兩週毫無進展（以下為**示意場景**）：
 - **錯誤加碼**：以為文件寫得不夠細，再花一週補寫 20 頁範例程式與 FAQ（在非瓶頸的任務層繼續空轉）。
@@ -106,3 +111,8 @@ TocOpen: true
 - Exclusive Books 官方英文書目：Patrick Barr, *Successful Career Toolkit*（Kogan Page, ISBN 9780749498764，確認三大領域：managing yourself, managing tools and processes, managing others）：https://exclusivebooks.co.za/products/9780749498764
 - 讀書網（dushu.com）：《高能工作法：終結低效努力的深度思維》（帕特里克・巴爾著，群言出版社，2020-06，ISBN 9787519305062）：https://www.dushu.com/book/13767923/
 - Amy Edmondson, "Psychological Safety and Learning Behavior in Work Teams", *Administrative Science Quarterly*, 1999; 44(2):350–383（JSTOR）：https://www.jstor.org/stable/2666999
+- PubMed 36312189, "A meta-analysis of proactive personality and career success: The mediating effects of task performance and organizational citizenship behavior"（2022，MASEM 樣本 N = 101,131，證實 OCB 中介晉升）：https://pubmed.ncbi.nlm.nih.gov/36312189/
+- PubMed 39460446, "Direct and indirect longitudinal relationships among self-efficacy, job performance and career advancements"（2024，自我效能、績效與職涯晉升縱貫研究）：https://pubmed.ncbi.nlm.nih.gov/39460446/
+- Scott E. Seibert, Gang Wang & Stephen H. Courtright, "Antecedents and consequences of psychological and team empowerment in organizations: a meta-analytic review", *Journal of Applied Psychology*, 2011（PubMed 摘要）：https://pubmed.ncbi.nlm.nih.gov/21443317/
+- PubMed 28085922, "The Effectiveness of Teamwork Training on Teamwork Behaviors and Team Performance: A Systematic Review and Meta-Analysis of Controlled Interventions"（51 篇論文、N = 8,439）：https://pubmed.ncbi.nlm.nih.gov/28085922/
+- PubMed 36033069, "A meta-analysis of leadership and intrinsic motivation: Examining relative importance and moderators"（2023，N = 21,873）：https://pubmed.ncbi.nlm.nih.gov/36033069/

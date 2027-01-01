@@ -1,7 +1,7 @@
 ---
 title: "《責任病毒》讀書筆記：英雄式主管與消極部屬不是兩種性格，而是同一個自我強化的迴圈"
 date: 2027-01-01T02:23:00+08:00
-lastmod: 2027-01-01T01:42:00+08:00
+lastmod: 2027-01-01T08:50:11-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["讀書筆記", "責任病毒", "Roger Martin", "技術管理", "授權", "團隊協作"]
@@ -103,6 +103,8 @@ Tech Lead 站死在「過度負責」，卻又在口頭上突然把整個系統�
 ### 6.1 學界對照：心理安全（Psychological Safety）是解毒的前置條件
 羅傑・馬丁提出的「框架實驗」與「選擇結構化」之所以能運作，有一個常被忽略的組織前提——哈佛商學院教授 Amy Edmondson (1999) 在 *Administrative Science Quarterly* 透過 51 個工作團隊實證研究確立的**團隊心理安全（Team Psychological Safety）**：成員相信在這個團隊裡提出疑問、承認不會、或質疑方案，不會遭到羞辱或懲罰。如果組織高層的績效考核依然只獎勵「永遠胸有成竹的英雄」、懲罰「承認風險的懷疑者」，那麼就算單一主管做了框架實驗，整個團隊還是會迅速退回防禦性慣例。
 
+把羅傑・馬丁所師承的 Chris Argyris（《哈佛商業評論》1991 年經典長文〈Teaching Smart People How to Learn〉）與近年的賦權統合分析合在一起看，解毒機制會更立體：Argyris 指出，越聰明、過去越成功的專業人士，越容易在面臨失敗威脅時啟動「防禦性推論（defensive reasoning）」，把責任怪給外部或自己硬扛來保住控制感（期刊文獻依據，HBR 1991）。而 Seibert 等人的心理賦權與團隊賦權統合分析（*Journal of Applied Psychology*, 2011, PubMed 21443317）證實，高績效管理實務、社會政治支持與工作設計與心理賦權強相關，且心理賦權能顯著提升工作滿意度、任務績效並降低倦怠與離職意圖，個人層與團隊層的效應在統計上高度一致（研究依據）。但 2023 年的新研究（PubMed 37307360）同時警告：**如果主管口頭授權，卻不把資訊、資源與決策背書（社會結構性賦權）一併交下去，賦權領導的正面效應會被大幅抵消**（研究依據）。此外，謙遜領導（PubMed 36619057, N = 16,534）與安全文化系統整合回顧（PubMed 28150991）也一致指出，只有主管願意先承認自己的資訊盲區，部屬才敢沿著責任階梯往上走（研究依據）。
+
 ### 6.2 工程實戰對話算例：把第 1 階拉到第 4 階（示意場景）
 假設一名中階工程師連續兩週對某個資料同步重構任務只回報「還在看」，Tech Lead 原本想直接搶過來寫（以下為**示意對話**）：
 - **舊框架（觸發病毒）**：「這案子下週五要上，你這樣進度太慢了，你把分支推上來我今晚幫你改完。」→ 結果：工程師退回第 1 階，下次更不敢碰核心模組。
@@ -136,3 +138,8 @@ Tech Lead 站死在「過度負責」，卻又在口頭上突然把整個系統�
 - Roger L. Martin, "To the Rescue: Beating the heroic leadership trap", *Stanford Social Innovation Review* (SSIR), Winter 2003（作者本人摘要 *The Responsibility Virus*, Basic Books, 2002 之核心案例、框架實驗、責任階梯與選擇結構化）：https://ssir.org/articles/entry/to_the_rescue
 - 豆瓣圖書：《責任病毒：如何分派任務和承擔責任》（羅傑・馬丁）：https://m.douban.com/book/subject/34798244
 - Amy Edmondson, "Psychological Safety and Learning Behavior in Work Teams", *Administrative Science Quarterly*, 1999; 44(2):350–383（JSTOR）：https://www.jstor.org/stable/2666999
+- Chris Argyris, "Teaching Smart People How to Learn", *Harvard Business Review*（1991-05，防禦性慣例與雙迴路學習經典文獻）：https://hbr.org/1991/05/teaching-smart-people-how-to-learn
+- Scott E. Seibert, Gang Wang & Stephen H. Courtright, "Antecedents and consequences of psychological and team empowerment in organizations: a meta-analytic review", *Journal of Applied Psychology*, 2011（PubMed 摘要）：https://pubmed.ncbi.nlm.nih.gov/21443317/
+- PubMed 37307360, "The forgotten side of empowering others: How lower social structural empowerment attenuates the effects of empowering leadership on employee psychological empowerment and performance"（2023，PubMed 摘要）：https://pubmed.ncbi.nlm.nih.gov/37307360/
+- PubMed 36619057, "Humble leadership and its outcomes: A meta-analysis"（2023，53 項研究、N = 16,534）：https://pubmed.ncbi.nlm.nih.gov/36619057/
+- PubMed 28150991, "Safety climate and culture: Integrating psychological and systems perspectives"（安全氣候與心理系統整合綜述）：https://pubmed.ncbi.nlm.nih.gov/28150991/

@@ -1,7 +1,7 @@
 ---
 title: "《巨人的方法》讀書筆記：讀一百位成功者的建議前，先算清楚「倖存者偏差」的折扣"
 date: 2027-01-01T02:32:00+08:00
-lastmod: 2027-01-01T01:42:00+08:00
+lastmod: 2027-01-01T08:50:11-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["讀書筆記", "巨人的方法", "Tribe of Mentors", "Tim Ferriss", "倖存者偏差", "刻意練習"]
@@ -79,6 +79,14 @@ K. Anders Ericsson、Ralf Krampe 與 Clemens Tesch-Römer 在 1993 年《心理�
 
 這個數字的啟發極深：在規則固定、回饋即時的封閉領域（如鋼琴、西洋棋、百米短跑），結構化刻意練習占比很高；但在規則不斷變動、充滿運氣、時機、人脈與環境紅利的開放職場世界（恰恰是《巨人的方法》多數受訪者所處的商業與創作領域），**「可複製的個人練習法」能解釋的成功變異極其有限**。這更進一步印證：讀這類訪談集時，絕不能把成功者的建議當成「照做必成」的決定論配方，只能當作**擴充選項庫的靈感來源**。
 
+### 6.1.1 2019 年雙盲複製交鋒與「天賦 vs. 運氣」的模型檢驗
+
+刻意練習的爭議在 2019 年進一步白熱化，同時物理與複雜系統學界也用模擬模型量化了成功案例裡的「運氣權重」：
+
+1. **對 Ericsson (1993) 小提琴家經典研究的雙盲複製（Macnamara & Maitra, *Royal Society Open Science*, 2019, PubMed 31598236）**：研究團隊採用雙盲設計重新檢驗 Ericsson 等人 1993 年的經典方法，結果**未能複製「累積刻意練習時數與每一階演奏水準一一對應」的核心結論**；雖然整體效應量仍相當可觀，但明顯小於原始研究，且「教師設計的練習」並未比自主練習解釋更多變異量（研究依據）。
+2. **Ericsson 本人的反駁與定義之爭（Ericsson & Harwell, *Frontiers in Psychology*, 2019, PubMed 31708836）**：Ericsson 隨即回應指出，Macnamara et al. (2014) 納入的許多研究其實只量測了廣義的「結構化練習」，不符合原始刻意練習的三項嚴格標準；排除不符條件的研究後，累積練習時數對績效變異量的解釋力上升至 **29%（衰減校正後達 61%）**，並主張未來研究不該只算時數，而該量測專注度、分析與解題品質（研究依據）。另有結合智力與練習的終身技能發展研究（PubMed 31451633, 2019）與運動領域刻意練習統合分析（PubMed 27217246）也共同指向：**練習極為重要，但從來不是唯一變數**（研究依據）。
+3. **「天賦 vs. 運氣」的代理模型模擬（Pluchino, Biondo & Rapisarda, *Advances in Complex Systems* / arXiv:1802.07068）**：義大利物理學家與經濟學家團隊建構了 40 年職涯隨機事件模擬模型，發現在天賦呈常態分布、成功卻呈冪律分布的世界裡，**最成功的極端個體幾乎從來不是天賦最高的人，而是天賦中上但連續遇到最多正向隨機事件（好運）的人**（研究依據）。把這個模型放回《巨人的方法》，答案再清楚不過：一百位頂尖受訪者的經驗裡，天然混雜了「可複用的練習品質」與「不可複製的時代紅利與運氣」；讀這本書最好的姿勢，是拆出具體可驗證的練習設計，而不是迷信誰的晨間儀式能帶你複製他的運氣。
+
 ### 6.2 給讀者的 3 週自我驗證實驗（含通過／失敗判據）
 - **動作**：從《巨人的方法》或任何你最近讀過的專家訪談中，挑出 **1 條**讓你最心動的具體建議，先用本文第四節的四步過濾表寫出它的「前提約束」與「底層機制」，再轉成一個 21 天的可逆小實驗（搭配 Plus / Minus / Next 紀錄）。
 - **通過判據**：21 天後，你能用自己記錄的客觀數據判斷這條建議在**你的約束條件下**究竟有效還是無效（無論留下或淘汰，只要是基於一手證據做的決定，實驗就通過）。
@@ -108,3 +116,8 @@ K. Anders Ericsson、Ralf Krampe 與 Clemens Tesch-Römer 在 1993 年《心理�
 - Jerker Denrell, "Vicarious Learning, Undersampling of Failure, and the Myths of Management", *Management Science*, 2003; 49(3):227–243（JSTOR）：https://www.jstor.org/stable/4135134
 - K. Anders Ericsson, Ralf Th. Krampe, & Clemens Tesch-Römer, "The Role of Deliberate Practice in the Acquisition of Expert Performance", *Psychological Review*, 1993; 100(3):363–406（Ovid / APA 論文頁面）：https://www.ovid.com/journals/plrev/fulltext/00006832-199307000-00003~the-role-of-deliberate-practice-in-the-acquisition-of-expert
 - Brooke N. Macnamara, David Z. Hambrick, & Frederick L. Oswald, "Deliberate practice and performance in music, games, sports, education, and professions: a meta-analysis", *Psychological Science*, 2014; 25(8):1608–1618（PubMed 摘要，職業領域 <1%）：https://pubmed.ncbi.nlm.nih.gov/24986855/
+- Brooke N. Macnamara & Megha Maitra, "The role of deliberate practice in expert performance: revisiting Ericsson, Krampe & Tesch-Römer (1993)", *Royal Society Open Science*, 2019（PubMed 摘要，雙盲複製研究）：https://pubmed.ncbi.nlm.nih.gov/31598236/
+- K. Anders Ericsson & Kyle W. Harwell, "Deliberate Practice and Proposed Limits on the Effects of Practice on the Acquisition of Expert Performance: Why the Original Definition Matters and Recommendations for Future Research", *Frontiers in Psychology*, 2019（PubMed 摘要，再分析解釋力 29%／校正後 61%）：https://pubmed.ncbi.nlm.nih.gov/31708836/
+- PubMed 31451633, "The joint influence of intelligence and practice on skill development throughout the life span"（2019，智力與練習的共同影響）：https://pubmed.ncbi.nlm.nih.gov/31451633/
+- Brooke N. Macnamara, David Moreau & David Z. Hambrick, "The Relationship Between Deliberate Practice and Performance in Sports: A Meta-Analysis", *Perspectives on Psychological Science*, 2016（PubMed 摘要）：https://pubmed.ncbi.nlm.nih.gov/27217246/
+- Alessandro Pluchino, Andrea Emanuele Biondo & Andrea Rapisarda, "Talent vs Luck: the role of randomness in success and failure", *arXiv:1802.07068*（2018，天賦與運氣模擬研究）：https://arxiv.org/abs/1802.07068
