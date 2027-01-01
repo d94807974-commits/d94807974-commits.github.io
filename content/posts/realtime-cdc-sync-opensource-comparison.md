@@ -1,7 +1,7 @@
 ---
 title: "開源即時 CDC 同步選型：帶 Web 設定、MySQL/SQL Server→Kafka/Doris/ClickHouse、全量+增量（2026-11 核實）"
 date: 2026-11-05T13:52:00+08:00
-lastmod: 2026-12-31T20:30:00+08:00
+lastmod: 2027-01-01T00:50:00+08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["CDC", "資料同步", "SeaTunnel", "Flink CDC", "InLong", "Apache Doris", "ClickHouse", "Kafka", "DBSyncer", "開源選型", "資料整合"]
@@ -15,9 +15,7 @@ TocOpen: true
 > 📊 **圖解版**：[目標鏈路、全量切增量流程與橫向對比](/visual/realtime-cdc-sync-opensource-comparison.html)（單頁 HTML，由 answer-me-with-html 產生）
 
 > [!VIEWPOINT] 核心觀點
-> 要用一條帶 Web 設定的鏈路，把 MySQL 與 SQL Server 全量加增量同步到 Kafka、Doris、ClickHouse，優先選 SeaTunnel 加 SeaTunnel Web。已有 Flink 平臺，就選 Flink CDC 搭配 Dinky 或 StreamPark。DBSyncer 功能吻合，但 star 未過 1k，只適合能接受自行加固的單機場景。
->
-> 選型之後，資料是否正確取決於位點、快照與增量的銜接、重複事件處理和結構變更。這些要按官方文件確認，並用端到端驗收檢查。
+> 對照功能表選出一套開源 CDC 工具只要十分鐘，但三個月後在凌晨三點叫醒你的，從來不是「有沒有 Web 介面」，而是位點漂移、快照與增量銜接斷裂，以及無人敢動的黑盒任務。在 MySQL／SQL Server 到 Kafka／Doris／ClickHouse 的鏈路上，SeaTunnel 加 SeaTunnel Web（或既有 Flink 平臺上的 Flink CDC）只是起點，真正決定成敗的是你如何驗證整條鏈路的端到端正確性。
 
 **調研邊界（請先讀）**：本文只討論同時滿足下列條件的開源專案：
 
@@ -450,6 +448,24 @@ SeaTunnel MySQL-CDC 的 `schema-changes.enabled` 預設為 `false`。文件寫�
 3. 目標寫入是否冪等，或者是否參與同一個交易？
 
 只有三段合起來，才能說明目標端看到的結果。本文沒有對各方案做端到端的一致性測試。
+
+## 十二、強反方辯護：Web 介面這麼方便，為什麼老派資料團隊反而抗拒「點選式」同步平臺？
+
+如果請一位維護過百條資料管線的資深資料工程師來反駁「必須有 Web 頁面可配置任務」這個前提，他會提出三個極尖銳的質疑：
+
+1. **Click-Ops 消滅了程式碼審查與變更追蹤**：在網頁表單裡改一個欄位映射、點一下儲存就上線，往往沒有 Git Diff、沒有 PR Review，也沒有一鍵回滾。三個月後資料對不上，沒有人知道是誰、為了哪個需求改了哪個勾選項。
+2. **環境一致性極難保證**：在測試環境點出來的 20 條同步任務，搬到正式環境時如果靠人工重填，漏勾一個序列化參數或時區設定，就會造成靜默資料失真。
+3. **Web 層多了一層故障面與版本耦合**：開源專案的 Web 模組更新節奏常落後於引擎本體（例如 SeaTunnel Web 與核心引擎版本對應），遇到新特性或熱修時，Web 介面反而變成瓶頸。
+
+**正面回應**：這個反方完全點中要害。**「有 Web 介面」不該等於「放棄 Git 作為唯一真相來源」**。比較穩妥的落地方式，是把 Web 介面定位在「觀測、啟停、狀態巡檢與低門檻初建」，同時要求所有正式任務的設定檔（HOCON / JSON / SQL）必須能匯出並納入 Git 版控與 CI 檢核。如果一個平臺只能點選、不能版控，規模一過 20 條任務就會開始反噬。
+
+## 十三、留給讀者的幾個問題
+
+1. 你堅持要「Web 介面配置任務」，是因為團隊真的沒有寫設定檔的能力，還是因為沒有人想建立 Git 版控與 CI 發布流程？
+2. 如果明天同步工具的 Web 服務掛了，底層同步任務會不會跟著停？你能只靠命令列或設定檔在 15 分鐘內恢復同步嗎？
+3. 在你目前的選型評分表裡，「首次跑通要花幾小時」佔了多少權重，「出錯後需要幾小時才能查出少了哪 100 筆資料」又佔了多少權重？
+
+**延伸思考**：關於多源 MySQL 進 Kafka 的底層機制與容量估算，見[Debezium 多源 MySQL 同步至 Kafka 實戰](/posts/debezium-mysql-multi-source-kafka/)；關於排程與重跑語義的跨工具對比，見[Python 定時任務排程平臺選型：Dagu、Windmill 與 Kestra](/posts/python-scheduler-dagu-windmill-kestra-selection/)。
 
 ## 參考資料
 
