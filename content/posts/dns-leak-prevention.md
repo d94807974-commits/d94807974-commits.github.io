@@ -1,7 +1,7 @@
 ---
 title: "避免 DNS 洩漏：先管住誰能看到內網名稱"
 date: 2026-11-30T15:51:00+08:00
-lastmod: 2027-01-01T00:50:00+08:00
+lastmod: 2027-01-01T08:44:53-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["DNS", "安全", "AdGuard Home", "Windows", "macOS", "隱私"]
@@ -170,6 +170,14 @@ sudo ./AdGuardHome -s start
 
 設定完成後，按第二章的威脅模型逐項檢查旁路。旁路包括 IPv6 DNS、瀏覽器自帶安全 DNS、VPN 或新介面的 DNS。也包括 Windows 的 LLMNR / NetBIOS，以及 macOS 的 Private Relay。若系統會走 IPv6 DNS，建議把 IPv6 DNS 也設成 `::1`，並讓 AdGuard Home 的 `dns.bind_hosts` 同時包含 `127.0.0.1` 與 `::1`。[3] 這是建議，本文沒有實測。
 
+### 5.1 2025–2026 標準與威脅更新：NIST SP 800-81、CISA Protective DNS 與 DoH 旁路（2027-01 核實）
+
+2025 至 2026 年間，DNS 安全治理從「單純防明文竊聽」進一步轉向「把解析器本身當成安全控制點」，有三個與本文直接相關的更新：
+
+- **NIST 發布最終版《Secure DNS Deployment Guide》（文件依據）**：NIST 於 **2026 年 3 月 19 日**正式發布安全 DNS 部署指南最終版，系統化規範了 DNSSEC、加密傳輸（DoT/DoH）與企業內部解析器的信任邊界[18][19]。它與本文第二節的結論一致：**加密傳輸只保護鏈路，不取代解析器授權邊界**。
+- **CISA Protective DNS（文件依據）**：美國 CISA 於 **2026 年 12 月**更新《Protective DNS Fact Sheet》，強調企業與政府機構應將所有端點 DNS 查詢收斂至受控的防護型解析器，在解析層就阻斷惡意網域與資料外滲通道[20]。
+- **DoH（443 埠）讓純網路層攔截失效（文件依據／媒體報導）**：歐盟 CRA 配套的 VPN 標準草案 **ETSI EN 304 620** 在修訂中明確指出，VPN 客戶端只能可靠識別傳統 53 埠與 DoT 853 埠，**走 443 埠的 DoH 無法單靠傳輸層埠號識別**[21]。同時，DomainTools 在 2026 年的調查亦記錄了攻擊者與封鎖環境下透過 DNS 通道繞過監控的實例[22]。因此，企業端點除了本機分流，還必須透過作業系統策略（如企業瀏覽器政策停用未受控的第三方 DoH）封堵應用層旁路。
+
 ## 六、工程問題：Windows 上的埠被佔用
 
 ### 6.1 管理埠 `3000` 被佔用
@@ -329,3 +337,8 @@ macOS 用 `dig @127.0.0.1 example.com`，判斷標準相同：有回答，且查
 11. AdGuard DNS Knowledge Base，[Getting started](https://adguard-dns.io/kb/adguard-home/getting-started/)。官方發布與安裝、首次啟動監聽 `0.0.0.0:3000`、服務控制，以及 macOS 工作目錄應放在 `/Applications`。查核日期：2026-11-30。
 12. AdGuard DNS Knowledge Base，[Setting up AdGuard Home securely](https://adguard-dns.io/kb/adguard-home/running-securely/)。本機使用時應選擇回環裝置；可用 `dns.bind_hosts` 限制監聽位址；安裝目錄與二進位應限制擁有權和權限。查核日期：2026-11-30。
 13. AdGuard DNS Knowledge Base，[FAQ：How do I change dashboard interface’s address?](https://adguard-dns.io/kb/adguard-home/faq/)。停止服務後修改 `http.address`，例如改為只在回環位址監聽，再啟動服務。查核日期：2026-11-30。
+- [18] NIST 新聞稿，Secure Domain Name System (DNS) Deployment Guide | Final publication（2026-03-19）：<https://www.nist.gov/news-events/news/2026/03/secure-domain-name-system-dns-deployment-guide-final-publication>
+- [19] NIST 出版物，Secure Domain Name System (DNS) Deployment Guide：<https://www.nist.gov/publications/secure-domain-name-system-dns-deployment-guide-5>
+- [20] CISA，Protective DNS Fact Sheet（2026-12）：<https://www.cisa.gov/sites/default/files/2026-12/protective-dns-fact-sheet.pdf>
+- [21] ETSI STAN4CRA / EN 304 620-1 修訂紀錄（DoH 與 port 53/853 識別邊界）：<https://labs.etsi.org/rep/stan4cra/en-304-620-1/-/commit/750222f5a7d4c5f533af7d3fe6ff854f8f245b68>
+- [22] DomainTools Investigations，It Always Comes Back to DNS（2026）：<https://dti.domaintools.com/securitysnacks/it-always-comes-back-to-dns-iranian-vpn-over-dns-activity-in-the-2026-conflict>

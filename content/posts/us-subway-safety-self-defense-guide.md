@@ -1,7 +1,7 @@
 ---
 title: "美國地鐵安全與自衛指南：從月台預防到要害防護"
 date: 2026-12-13T10:45:00+08:00
-lastmod: 2027-01-01T01:08:00+08:00
+lastmod: 2027-01-01T08:44:53-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["地鐵安全", "個人安全", "自衛", "紐約 MTA", "BART", "CTA", "LA Metro", "急救", "防身用品"]
@@ -255,6 +255,13 @@ MTA 也建議記下車廂編號，必要時拍下車號照片，求援時最有�
 - **加州（BART、LA Metro）**：補列加州刑法 Penal Code § 22810（2026-12-31 可開）。條文規定防身噴霧須為氣溶膠、淨重不逾 2.5 盎司，並附警語與效期。未成年人及特定重罪或襲擊定罪者不得持有使用。各交通系統或場所額外限制未查核。
 - **其他州與伊利諾州（CTA 所在州）**：本文未逐一查核各州條文，不對紐約與加州以外的合法性作任何主張。
 
+### 10.1 2025–2026 紐約地鐵最新統計與硬體防護進展（2027-01 核實）
+
+把視野延伸到 2025 至 2026 年底的公開統計與設施進展，可以看到「短期改善」與「長期基準仍偏高」並存的真實輪廓，這與本文「不製造恐慌、也不掉以輕心」的立場完全一致：
+
+- **短期年減與長期基準的雙面事實（官方數據／媒體報導）**：根據 NYPD 公開的大眾運輸犯罪月報系統[18]以及媒體對年度數據的整理，2025 年紐約地鐵重大犯罪總量較 2024 年下降約 **4%**（amNewYork 引述 NYPD 數據，2025-12）[19]。但截至 2026 年 12 月初，全年累計仍錄得 **2,039 起**重大地鐵犯罪，換算單趟乘次遭遇重大犯罪的機率仍高於疫情前 2014 年的歷史低點（約每 77.7 萬乘次 1 起）（New York Post 引述 NYPD 數據，2026-12-09；The Boston Globe，2026-12-23）[20][21]。
+- **月台物理防護持續擴建（媒體報導）**：針對最致命的月台推擠與落軌風險，紐約大都會運輸署（MTA）在 2025–2026 年持續擴大安裝月台邊緣防護欄（Platform Barriers）（Trains，2025-12-18）[22]。不過全網數百座車站的覆蓋仍需多年推進，因此在無防護欄的月台，「背靠牆體／立柱、遠離月台邊緣直到列車完全進站停穩」依然是成本最低、最有效的第一道防線。
+
 ## 十一、強反方辯護：整套「三道防線」會不會把日常通勤變成過度警覺的焦慮源？
 
 站在重視生活品質與公共信任的居民立場，把搭地鐵當成戰術環境來設計三道防線，有兩個值得正視的反面代價：
@@ -292,6 +299,11 @@ MTA 也建議記下車廂編號，必要時拍下車號照片，求援時最有�
 16. Mayo Clinic，Spinal injury: First aid：https://www.mayoclinic.org/first-aid/first-aid-spinal-injury/basics/art-20056677
 
 17. California Legislative Information，California Penal Code § 22810（Tear Gas / Self-Defense Spray）：https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=PEN&sectionNum=22810.
+18. NYPD 官方統計入口，Transit-Bus Crime Reports：https://www.nyc.gov/site/nypd/stats/reports-analysis/transit-bus.page
+19. amNewYork（引述 NYPD 數據），Subway crime dipped 4% in 2025 compared to the previous year（2025-12）：https://www.amny.com/news/subway-crime-drop-2025-nypd/
+20. New York Post（引述 NYPD 數據），NYC straphangers are now more likely to see subway crime compared to pre-pandemic（2026-12-09）：https://nypost.com/2026/12/09/us-news/nyc-straphangers-are-now-more-likely-to-see-subway-crime-compared-to-pre-pandemic/
+21. The Boston Globe，How safe is the NYC subway? Here’s what the data shows（2026-12-23）：https://www.bostonglobe.com/2026/12/23/nation/how-safe-is-nyc-subway-heres-what-data-shows/
+22. Trains，Increase in platform barriers part of ongoing safety efforts in New York subways（2025-12-18）：https://www.trains.com/pro/passenger/rapid-transit/increase-in-platform-barriers-part-of-ongoing-safety-efforts-in-new-york-subways/
 
 ## 資料不足
 

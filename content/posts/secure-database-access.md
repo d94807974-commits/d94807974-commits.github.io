@@ -1,7 +1,7 @@
 ---
 title: "安全存取資料庫：先把憑證、權限與資料邊界做對"
 date: 2026-11-28T07:35:00+08:00
-lastmod: 2027-01-01T00:50:00+08:00
+lastmod: 2027-01-01T08:44:53-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["資料庫", "安全", "最小權限", "TLS", "稽核", "MySQL", "Apache Doris", "PostgreSQL", "PyMySQL", "Python"]
@@ -191,6 +191,14 @@ ALTER USER 'readonly_user'@'192.0.2.%'
 - 一人一帳號，不共用。共用帳號在稽核紀錄裡無法區分是誰。
 - 人員離職或調動時，立刻撤銷權限或刪除帳號，並輪換他曾經知道的共用密碼。
 - 定期列出帳號與權限，對照實際使用情形，收回長期未用的權限。
+
+### 8.1 2025–2026 趨勢對照：常駐憑證退場、短生命週期憑證與 AI 代理存取邊界（2027-01 核實）
+
+2025 至 2026 年的重大資料外洩與企業實踐，把本文的「憑證、權限、結果集邊界」推進到兩個新門檻：
+
+- **常駐密碼已成主要攻擊載體（研究依據／媒體報導）**：Cloud Security Alliance（CSA）在 2026 年研究報告《Credentials as the Payload: Secret Harvesting and Revocation Debt》指出，攻擊者愈來愈常直接竊取未啟用 MFA 的常駐憑證與 API 金鑰，而企業往往面臨龐大的「撤銷債（Revocation Debt）」[22]。以 Snowflake 相關憑證竊取事件為例，資訊竊取木馬（Infostealer）搭配缺失 MFA 與過寬網路白名單，讓攻擊者無須利用資料庫零日漏洞就能直接拖走大量資料（Huntress 事件整理）[23]。
+- **以短生命週期憑證取代共享密碼（文件依據／廠商技術文）**：主流零信任資料庫存取方案（如 Teleport 等，2026-06）已將「每次連線核發綁定個人身分的短生命週期 X.509 憑證、搭配按任務申請的即時提權（JIT）」列為消除共享資料庫密碼的標準模式[24]。這代表本文第二節「密碼不落明文」只是第一步，中大型團隊的下一步是**徹底消滅靜態長效密碼**。
+- **AI 代理存取資料庫必須沿用同一套護欄（文件依據）**：隨著 **MCP（Model Context Protocol）**於 2025 年 12 月加入 Linux Foundation[25]，以及 **OWASP Top 10 for Agentic Applications for 2026**（2025-12-09）發布[26]，愈來愈多團隊透過 MCP Server 讓 AI 代理直接查庫。切記：AI 代理本質上仍是「高頻率、可能受提示詞注入影響的資料庫用戶端」，必須強制使用獨立唯讀帳號、查詢逾時、行數上限與完整稽核日誌，絕不可共用人類 DBA 的高權限憑證。
 
 ## 九、實作：一個輕量的互動式用戶端
 
@@ -694,3 +702,8 @@ LIMIT 20;
 19. [PyMySQL：Connection 參數](https://pymysql.readthedocs.io/en/latest/modules/connections.html)
 20. [Python：`readline`](https://docs.python.org/3/library/readline.html)
 21. [PostgreSQL：預定義角色](https://www.postgresql.org/docs/current/predefined-roles.html)
+- [22] Cloud Security Alliance (CSA) Research Note，Credentials as the Payload: Secret Harvesting and Revocation Debt（2026）：<https://labs.cloudsecurityalliance.org/research/csa-research-note-credential-harvesting-systemic-shift-20261/>
+- [23] Huntress Threat Library，Snowflake Data Breach: What Happened, Impact, and Lessons：<https://www.huntress.com/threat-library/data-breach/snowflake-data-breach>
+- [24] Teleport Engineering Blog，How to Eliminate Shared Database Passwords: MySQL, PostgreSQL, and More（2026-06-05）：<https://goteleport.com/blog/eliminate-shared-database-passwords/>
+- [25] The GitHub Blog，MCP joins the Linux Foundation（2025-12-09）：<https://blog.github.com/open-source/maintainers/mcp-joins-the-linux-foundation-what-this-means-for-developers-building-the-next-era-of-ai-tools-and-agents/>
+- [26] OWASP GenAI Security Project，OWASP Top 10 for Agentic Applications for 2026（2025-12-09）：<https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/>

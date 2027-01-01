@@ -1,7 +1,7 @@
 ---
 title: "資料庫透過 HTTP 提供存取：先分清遠端 SQL、指標 API 與業務 API"
 date: 2026-12-10T10:49:32+08:00
-lastmod: 2027-01-01T00:50:00+08:00
+lastmod: 2027-01-01T08:44:53-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["Apache Avatica", "HTTP", "JDBC", "資料 API", "Apache Doris", "Trino", "SQLREST", "資料庫存取"]
@@ -360,6 +360,14 @@ Apache Druid 的 Avatica 實作寫得很直白：Broker 之間不共享連線狀
 
 **對多數以 Doris 為分析核心的團隊，實用組合是：Doris 負責計算；HTTP 資料服務負責指標介面；Avatica 只給「確實需要 JDBC 自由 SQL」的內部 Java 用戶端提供 HTTPS 接入。** 三者職責分開後，才不會在同一個入口上同時追求靈活 SQL、穩定契約與安全邊界。
 
+### 12.1 2025–2026 生態進展：Avatica 1.29、開源語意層與 MCP 資料存取邊界（2027-01 核實）
+
+從 2025 至 2026 年的開源與企業架構演進來看，本文把 HTTP 資料庫存取拆成「遠端 SQL、指標 API、業務 API」三類的邊界不只沒有過時，反而因為 AI 代理的加入變得更加清晰：
+
+- **遠端 SQL 協定持續演進（文件依據）**：Apache Calcite Avatica 在 2026 年仍穩定維護，陸續於 2026 年 5 月發布 **1.28.0**、2026 年 9 月 20 日發布 **1.29.0**，持續修正依賴與容器映像問題[15]。它依然適合既有 JDBC 生態與自研引擎的遠端驅動層，而不適合直接暴露給外部業務前端。
+- **指標 API 走向開放語意標準（官方公告）**：在本文第六節討論的「固定口徑指標服務」上，dbt Labs 於 **2025 年 12 月**將 **MetricFlow** 以 Apache 2.0 授權開源，並推動 **Open Semantic Interchange（OSI）**，讓看板與 AI 代理都能透過受治理的指標介面取數，而不必各自拼裝 SQL[16]。
+- **AI 代理與 MCP 不等於開門放裸 SQL（文件依據／分析）**：2025 年 12 月 MCP 加入 Linux Foundation[17]，例如 Apache Doris 亦推出官方 **`apache/doris-mcp-server` 1.0.0**[18]。但無論底層傳輸是 REST、GraphQL 還是 MCP，只要面向第三方或 AI 代理，都直接落在 **OWASP API Security Top 10**（特別是 API1 物件層級授權失效 BOLA 與 API2 身分驗證失效）與 **OWASP Agentic Top 10（2026）**的防護範圍內[19][20]。工程原則不變：**對內分析才給受控 SQL，對外與對代理一律優先給語意化指標 API 或業務 API**。
+
 ## 十三、邊界與未驗證項
 
 - 本文依據各專案官方文件整理，沒有部署 Avatica Server，也沒有對 Doris、MySQL、PostgreSQL 做協定相容性或效能實測。
@@ -464,3 +472,9 @@ Client                         Server                    Database
 8. Apache Phoenix，[Query Server](https://phoenix.apache.org/docs/features/query-server/)。基於 Avatica；服務端代管連線；負載平衡需 sticky session。查核日期：2026-12-10。
 9. PostgREST，[Documentation](https://docs.postgrest.org/en/stable/)。依 PostgreSQL 結構與權限提供 REST API。查核日期：2026-12-10。
 10. Apache Druid，[Avatica JDBC driver API](https://druid.apache.org/docs/latest/querying/sql-jdbc-avatica/)。Broker 不共享連線狀態；需黏滯或經 Router；官方建議優先考慮不需黏滯的 Druid JDBC。查核日期：2026-12-10。
+- [15] Apache Calcite Avatica 官方發布頁（Release 1.29.0，2026-09-20）：<https://calcite.apache.org/avatica/news/avatica-releases/>
+- [16] dbt Labs 官方部落格，Announcing open source MetricFlow（2025-12-18）：<https://www.getdbt.com/blog/open-source-metricflow-governed-metrics>
+- [17] The GitHub Blog，MCP joins the Linux Foundation（2025-12-09）：<https://blog.github.com/open-source/maintainers/mcp-joins-the-linux-foundation-what-this-means-for-developers-building-the-next-era-of-ai-tools-and-agents/>
+- [18] GitHub，apache/doris-mcp-server（2027-01-01 核實，v1.0.0）：<https://github.com/apache/doris-mcp-server>
+- [19] OWASP API Security Top 10（官方專案）：<https://owasp.org/API-Security/>
+- [20] OWASP GenAI Security Project，OWASP Top 10 for Agentic Applications for 2026（2025-12-09）：<https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/>
