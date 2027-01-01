@@ -1,7 +1,7 @@
 ---
 title: "你好，世界：本站導讀"
 date: 2026-11-04T14:06:59+08:00
-lastmod: 2027-01-01T01:02:00+08:00
+lastmod: 2027-01-01T08:48:49-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 categories: ["工程反思"]
@@ -32,21 +32,23 @@ TocOpen: true
 
 | 分類 | 內容 | 入口 |
 |---|---|---|
-| 工程實踐 | 資料工程、監控、安全、AI Agent 的做法與選型 | [工程實踐](/categories/工程實踐/) |
-| 工程反思 | 工程判斷、技術與生活的相通之處、AI 時代的個人價值 | [工程反思](/categories/工程反思/) |
-| 閱讀筆記 | 書籍與文章的整合筆記，附工程落點與侷限 | [閱讀筆記](/categories/閱讀筆記/) |
-| 技術管理 | 企業導入 AI 的風險與治理 | [技術管理](/categories/技術管理/) |
-| 生命與醫療 | 生前預囑與預先決策 | [生命與醫療](/categories/生命與醫療/) |
-| 生活安全 | 日常安全與自我保護 | [生活安全](/categories/生活安全/) |
-| 科幻短篇 | 「冷存紀元」三部曲與《第五條協議》 | [科幻短篇](/categories/科幻短篇/) |
+| 工程實踐（22 篇） | 資料工程、Doris、監控、安全、AI Agent 的做法與選型 | [工程實踐](/categories/工程實踐/) |
+| 閱讀筆記（18 篇） | 書籍與文章的整合筆記，附工程落點、反方辯護與侷限 | [閱讀筆記](/categories/閱讀筆記/) |
+| 工程反思（15 篇） | AI 提速與資安分析、Vibe Coding、工程判斷與個人價值 | [工程反思](/categories/工程反思/) |
+| 科幻短篇（4 篇） | 「冷存紀元」三部曲與《第五條協議》 | [科幻短篇](/categories/科幻短篇/) |
+| 生命與醫療（2 篇） | 生前預囑（含臺灣病主法修法進度）與呼吸控制證據邊界 | [生命與醫療](/categories/生命與醫療/) |
+| 生活安全（1 篇） | 日常安全與自我保護 | [生活安全](/categories/生活安全/) |
+| 技術管理（1 篇） | 企業導入 AI 的風險與治理 | [技術管理](/categories/技術管理/) |
 
-全部文章按時間排列在[文章列表](/posts/)，也可以從[標籤](/tags/)按主題查找。
+截至 **2027 年 1 月**，全站已累積 **63 篇文章**（均於 2027 年初完成一輪來源查核、版本與法規更新及完整圖解版重建）。全部文章按時間排列在[文章列表](/posts/)，也可以從[標籤](/tags/)按主題查找。
 
 ## 三、幾條閱讀路線
 
 - **資料同步與 Doris**：先看 [Debezium 多源同步 Kafka](/posts/debezium-mysql-multi-source-kafka/)。再看 [Doris 業務指標監控](/posts/doris-business-metric-monitoring/)。
 - **監控與 AI Agent**：[AI 時代的業務監控方案](/posts/ai-era-business-monitoring-scenarios-and-planning/) → [在 Doris 指標層之上組建獨立的 AI Agent 團隊](/posts/doris-metric-monitoring-agent-team/)。
 - **類比與決策**：[技術選擇與生活決定](/posts/tech-choices-and-life-decisions/)討論類比何時成立。[網約車餘量分析](/posts/shanghai-ride-hailing-spare-capacity-amplification/)用分母與餘量分析一個具體事件。
+- **2027 AI 深度專題**：先讀[2027 年 AI 真的在十倍提速嗎？](/posts/ai-10x-acceleration-2027-engineer-strategy/)，接著看[AI 時代的資安真的在快速惡化嗎？](/posts/ai-era-cybersecurity-deterioration-analysis-and-playbook/)與[Vibe Coding 的成本轉移、理解債與驗收](/posts/vibe-coding-idea-to-launch-cost-shift-and-acceptance/)。
+- **生命、醫療與教養**：[醫生的「三不治」與生前預囑](/posts/advance-directive-three-no-treatment-rules/)、[用呼吸調養身體，哪些說法站得住？](/posts/breathing-control-evidence-and-boundaries/)，以及[所謂的性格，是狀態的外形嗎？](/posts/character-as-state-parenting-self-cultivation/)。
 - **科幻短篇**：從[冷存紀元（一）：低效的承諾](/posts/cold-storage-era-the-inefficient-promise/)開始，依序讀第二篇、第三篇，再讀[《第五條協議》](/posts/the-fifth-protocol/)。
 
 ## 四、文章與圖解版的關係

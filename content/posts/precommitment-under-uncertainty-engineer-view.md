@@ -1,7 +1,7 @@
 ---
 title: "不確定條件下的預先決策：從醫生的「三不治」看工程師熟悉的決定規則"
 date: 2026-12-26T10:55:00+08:00
-lastmod: 2027-01-01T01:22:00+08:00
+lastmod: 2027-01-01T08:48:49-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["預先承諾", "決策", "不確定性", "事故處理", "SLO", "錯誤預算", "斷路器", "生前預囑", "工程反思"]
@@ -97,6 +97,14 @@ Gary Klein 在 2007 年《Harvard Business Review》的〈Performing a Project P
 | 事前驗屍 | 假設失敗，找出原因 | 假設意願沒被執行，找出原因 |
 
 ---
+
+
+### 3.6 2026 年的新戰場：AI 代理的 Policy-as-Code 與護欄工程
+
+預先承諾在 2026 年出現了一個極具代表性的工程延伸——**對非決定性 AI 代理的執行期硬護欄**。
+
+- **Policy-as-Code 勝過口頭提示詞**：一篇於 2026 年 12 月發布的金融大語言模型治理研究（arXiv:2612.47399）直接比較了「純提示詞防護」與「版本化、可執行、可稽核的 Policy-as-Code 執行期控制」，證明把可信度、數字一致性、不確定性與決策邊界寫成可執行的外部政策，才能真正讓治理承諾落地（研究依據，Chagas et al. 2026-12-29）。
+- **把信任門檻做成外部驗證護欄**：Martin Fowler 在 2026 年 4 月提出「護欄工程（Harness Engineering）」，指出面對非決定性模型，必須先用自動化測試與執行邊界鎖住風險（文件依據，Martin Fowler 2026-04-02）；Thoughtworks Technology Radar 第 35 期（2026-11-04）也將代理沙盒與威脅建模列入 Adopt 環，並警告缺乏產能支撐的「人機協作劇場（human in the loop theater）」只會讓臨場人工核准形同虛設（文件依據，Thoughtworks 2026-11-04）。這正好呼應預先承諾的核心洞見：**如果承諾只在「當下提醒自己要小心」，壓力一來就會失靈；必須把它變成無法隨意繞過的結構邊界**。
 
 ## 四、不確定下怎麼決定
 
@@ -195,6 +203,9 @@ SRE 工作手冊建議定期檢視並更新事故管理計畫與處理手冊（�
 | 更新方式 | 定期檢視處理手冊 | 定期重看，可撤回或變更 |
 
 ---
+
+
+> **臺灣法制對照更新（2026-12-22）**：在醫療預先決定的法制面，臺灣立法院已於 2026 年 12 月 22 日三讀通過《病人自主權利法》部分條文修正案，將醫療機構或醫師從「得」改為「應」依病人預立醫療決定執行、明定家屬等關係人不得妨礙或代為撤回／變更，並新增「最低意識狀態」與電子簽章存記機制（媒體報導與衛福部說明，自由健康網 2026-12-22；詳見站內[〈醫生的「三不治」〉](/posts/advance-directive-three-no-treatment-rules/)）。這在制度設計上正是把「預先承諾」的執行約束力進一步硬化，同時仍保留「病人當下書面意願優先」的逃生閥。
 
 ## 八、類比在哪裡失效
 
@@ -314,6 +325,12 @@ SRE 工作手冊建議定期檢視並更新事故管理計畫與處理手冊（�
 14. 全國法規資料庫，病人自主權利法：https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=L0020189
 15. Albrecht GL, Devlieger PJ. The disability paradox: high quality of life against all odds. Soc Sci Med. 1999. PubMed 10390038：https://pubmed.ncbi.nlm.nih.gov/10390038/
 16. Couser GT. A Disability Perspective on Advance Directives. Bioethics Today（2022-06-07）：https://bioethicstoday.org/blog/a-disability-perspective-on-advance-directives/
+
+17. Chagas V, Dilly L, Sanchez D, et al. Making AI Governance Enforceable through Policy-as-Code Runtime Controls for Financial LLMs（arXiv:2612.47399，2026-12-29）：https://arxiv.org/abs/2612.47399
+18. Martin Fowler，〈Harness engineering for coding agent users〉（2026-04-02）：https://martinfowler.com/articles/harness-engineering.html
+19. Thoughtworks，〈As AI Agents Scale, Thoughtworks Technology Radar Highlights the Need for Stronger Controls〉（Technology Radar Vol. 35，2026-11-04）：https://www.thoughtworks.com/about-us/news/2026/thoughtworks-technology-radar-highlights-stronger-controls
+20. 自由健康網，〈落實善終權益！病主法三讀 衛福部揭4大修法重點〉（2026-12-22）：https://health.ltn.com.tw/article/breakingnews/5680352
+21. 衛生福利部中央健康保險署，〈強化自主醫療決策 健保擴大預立醫療照護諮商給付〉（2025-04-30）：https://dep.mohw.gov.tw/pro/fp-2731-82352-120.html
 
 ## 資料不足
 

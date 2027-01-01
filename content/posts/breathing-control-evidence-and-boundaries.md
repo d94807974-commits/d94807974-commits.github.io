@@ -1,6 +1,7 @@
 ---
 title: "用呼吸調養身體，哪些說法站得住？慢呼吸、嘆氣式呼吸與幾種流行方法的證據和邊界"
 date: 2027-01-01T23:10:59+08:00
+lastmod: 2027-01-01T08:48:49-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["呼吸練習", "慢呼吸", "嘆氣式呼吸", "方形呼吸", "Buteyko", "Wim Hof", "調息", "心率變異", "壓力", "氣喘", "健康資訊"]
@@ -72,6 +73,12 @@ Bentley 等人 2023 年的系統性回顧納入 58 項研究、72 種介入，�
 
 ---
 
+
+2025 至 2026 年的新發綜述進一步支持本文「核心在放慢節奏與自主神經調節，而非迷信單一流派招牌」的判斷：
+
+- **流派選擇真的那麼重要嗎？**：一篇發表於 2026 年並收錄於 PubMed 的綜述〈Breathwork for Chronic Stress and Mental Health: Does Choosing a Specific Technique Matter?〉（PMID 40843749）全面比對了主流呼吸技術，指出該研究領域因方法繁多而高度碎片化，且近年新證據已挑戰多項傳統流派的理論前提；作者強調，不同呼吸法發揮心理健康效益的共同核心，仍是透過節奏與呼吸參數影響自主神經系統（研究依據，PubMed PMID 40843749）。
+- **慢呼吸與心率變異（HRV）生物回饋**：另一篇收錄於 PubMed 的範疇綜述（Scoping Review，PMID 40252198）分析 6 項針對健康成人的研究，再次確認慢呼吸與 HRV 生物回饋屬於非侵入式方法，與增強自主神經調節、提升迷走神經張力及心血管／壓力指標改善有關（研究依據，PubMed PMID 40252198）。
+
 ## 四、嘆氣式呼吸：一項每天五分鐘、持續一個月的研究
 
 Balban 等人 2023 年在《Cell Reports Medicine》發表史丹佛大學的遠距隨機對照研究。108 名受試者被分到四組：正念冥想 24 人、循環嘆氣式呼吸 30 人、方形呼吸 21 人、循環過度換氣加憋氣 33 人。每組每天練習 5 分鐘，持續一個月（研究依據）。
@@ -134,6 +141,12 @@ Garg 等人 2024 年的統合分析納入 15 項研究，發現呼吸練習使�
 **分析**：呼吸練習可能讓血壓小幅下降，但這不代表可以停用降壓藥。血壓的處理應由醫師決定。
 
 ---
+
+
+2026 年底發表的兩項針對高血壓成人的系統綜述與統合分析，讓血壓這條證據線更加完整：
+
+- **高血壓成人慢呼吸統合分析（2026-12-04）**：發表於 *Advances in Respiratory Medicine* 的系統綜述與統合分析（Themistocleous et al., 2026，doi: 10.3390/arm94060084）專門評估慢呼吸介入對高血壓成人血壓參數的效果（研究依據，MDPI 2026-12-04）。
+- **高血壓患者瑜伽調息（Pranayama）系統綜述（2026）**：另一項依循 PRISMA 規範並於 PROSPERO 預先註冊（CRD42024597502）的系統綜述與統合分析（PubMed PMID 41580026）彙整了來自 PubMed、Cochrane Library 與 Scopus 的隨機對照試驗，專門檢視瑜伽調息對高血壓患者心率與血壓的調節效果，同時指出其臨床定位仍是藥物與生活型態調整之外的輔助手段，不能取代正規高血壓治療（研究依據，PubMed PMID 41580026）。
 
 ## 八、快速過度換氣與 Wim Hof 法：機制存在，風險也具體
 
@@ -289,6 +302,11 @@ NHS inform 提醒，如果恐慌影響日常生活、沒有照顧好自己，或
 25. NHS inform, Breathing and relaxation exercises：https://www.nhsinform.scot/healthy-living/mental-wellbeing/breathing-and-relaxation-exercises/
 26. Penguin Random House, Breath by James Nestor：https://www.penguinrandomhouse.com/books/547761/breath-by-james-nestor/9780735213630/
 27. Wikipedia, Breath: The New Science of a Lost Art（書評整理）：https://en.wikipedia.org/wiki/Breath:_The_New_Science_of_a_Lost_Art
+
+28. PubMed（PMID 40843749，2026），*Breathwork for Chronic Stress and Mental Health: Does Choosing a Specific Technique Matter?*：https://pubmed.ncbi.nlm.nih.gov/40843749/
+29. PubMed（PMID 40252198，2026），*Breathe better, live better: the science of slow breathing and heart rate variability*（Scoping Review）：https://pubmed.ncbi.nlm.nih.gov/40252198/
+30. Themistocleous I-C, Spanou M, Constantinou P, et al. *The Effects of Slow-Breathing Interventions on Blood Pressure Parameters in Adults with Hypertension: A Systematic Review with Meta-Analysis*, *Advances in Respiratory Medicine* 2026, 94(6), 84（2026-12-04）：https://www.mdpi.com/2543-6031/94/6/84
+31. PubMed（PMID 41580026，2026），*The effect of yogic breathing (Pranayama) on heart rate and blood pressure in patients with hypertension: A systematic review and meta-analysis*（PROSPERO: CRD42024597502）：https://pubmed.ncbi.nlm.nih.gov/41580026/
 
 ## 資料不足
 
