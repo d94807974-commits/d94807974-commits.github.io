@@ -2,7 +2,7 @@
 title: "從點子到上線，中間差的不是程式碼：Vibe Coding 的成本轉移、理解債與驗收關卡"
 slug: "vibe-coding-idea-to-launch-cost-shift-and-acceptance"
 date: 2027-01-01T15:21:30+08:00
-lastmod: 2027-01-01T01:30:00+08:00
+lastmod: 2027-01-01T08:42:31-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 categories: ["工程反思"]
@@ -49,6 +49,9 @@ Willison 因此把 Vibe Coding 限定為：用大型語言模型寫軟體，但�
 
 **本文的立場**：Vibe Coding 適合探索階段。問題不在於用了 Vibe Coding，而在於把探索階段的做法，原封不動帶進交付階段。
 
+
+2025 至 2026 年的產業實務也驗證了這道分水嶺。Thoughtworks 在 2025 年 11 月的工程評論中指出，軟體開發的重心正從「Vibe Coding」轉向「脈絡工程（Context Engineering）」，真正決定交付品質的不是模型生成速度，而是團隊能否把約束、邊界與系統脈絡管理好（文件依據，Thoughtworks 2025-11-05）。Martin Fowler 在 2026 年 5 月亦明確區分「Vibe Coding」與「代理工程（Agentic Engineering）」：前者傾向遺忘程式碼的存在，後者則是人類仍對系統行為與運作方式負全責，只是改用不同的工具與紀律來打造產品（文件依據，Martin Fowler 2026-05-21）。
+
 ## 三、成本轉移：嘗試變便宜，維護與出錯沒有變便宜
 
 ### 3.1 現象：第一版很快出現
@@ -68,6 +71,9 @@ Willison 因此把 Vibe Coding 限定為：用大型語言模型寫軟體，但�
 | 出錯成本 | 否 | 資料外洩、錯誤扣款、資料遺失的後果由產品負責人承擔 |
 
 所以，AI 改變的是成本結構，而不是讓所有成本一起下降。當嘗試成本很低，人會傾向多做功能。功能愈多，後面四類成本的總量反而可能上升。
+
+
+程式碼維護層面的量化趨勢也指向相同方向。GitClear 分析 2020 至 2024 年間橫跨企業儲存庫的 2.11 億行變更後發現，AI 輔助開發普及期間，重複程式碼區塊暴增至原本的 4 倍，「複製貼上」行數史上首次超過「搬移重構」行數（研究依據，GitClear 2025）。換言之，AI 讓新增程式碼極度便宜，卻沒有自動替團隊償還抽象整合與重構的長期債；關於底層算力加速與企業真實交付瓶頸的宏觀對照，亦可參見站內[〈2027 年 AI 真的在十倍提速嗎？〉](/posts/ai-10x-acceleration-2027-engineer-strategy/)。
 
 ### 3.3 生產力的感受不等於生產力
 
@@ -112,6 +118,9 @@ Google 的 2025 年 DORA 報告調查近 5,000 名技術從業者，AI 採用率
 
 換一個模型重新檢查，也不一定能發現問題。如果兩個模型讀到的是同一份有缺口的需求，它們可能有相同的盲點。站內文章[〈間接解題與 AI 責任〉](/posts/indirect-problem-solving-ai-responsibility/)討論過這個問題：驗證的關鍵不是多生成幾份答案，而是引入獨立的預期來源。
 
+
+2026 年 11 月發布的 Thoughtworks Technology Radar 第 35 期（Volume 35）更直接點出這類風險：當 AI 代理承接更長、更大的任務，最困難的工程挑戰已不在模型對話本身，而在代理沙盒（agent sandboxing）、威脅建模與有意義的人工監督；該報告特別警告「人機協作劇場（human in the loop theater）」——當人工審查淪為走過場的批准儀式，而非真正有審查產能支撐的獨立把關，放大代理用量只會放大失控風險（文件依據，Thoughtworks 2026-11-04）。Martin Fowler 在 2026 年 4 月也將這層約束稱作「測試與驗證護欄工程（Harness Engineering）」：正因為大語言模型具非決定性且不知曉團隊內部脈絡，想讓代理在較少監督下運作，工程師必須先建立外部可驗證的測試與執行護欄（文件依據，Martin Fowler 2026-04-02）。
+
 ### 5.3 做法：讓驗收依據來自生成過程之外
 
 | 獨立預期來源 | 為什麼比較獨立 | 限制 |
@@ -135,6 +144,9 @@ Google 的 2025 年 DORA 報告調查近 5,000 名技術從業者，AI 採用率
 - Veracode 的 2025 年報告測試超過 100 個大型語言模型，涵蓋 Java、JavaScript、Python 與 C#，結果 AI 生成的程式碼在 45% 的測試中引入有風險的安全缺陷，而且較大、較新的模型沒有改善安全性 [9]。這是廠商報告，測試設計需以其原文為準。
 
 三項研究的工具、年代與方法不同，不能合併成一個比例。它們共同支持的結論比較有限：**AI 生成的程式碼會帶有安全缺陷，而使用者可能高估它的安全性。**
+
+
+2026 年 7 月 Veracode 發布的《2026 GenAI 程式碼安全報告》進一步補上了跨模型的長期證據：在橫跨 4 次測試快照、逾 100 個模型的標準化評估中，AI 生成程式碼的平均安全通過率停滯在 56%，與前一年幾乎沒有進步；而且專為寫程式微調的模型並沒有比通用模型更安全，模型雖然幾乎都能產出可編譯的語法，卻有將近一半在安全測試中失守（研究依據，Veracode 2026-07-28）。同時，Stack Overflow 2026 年開發者調查（逾 30,000 名受訪者）顯示，雖然 66% 的開發者已使用 AI 編碼助手或代理，但將近一半只在「自己能輕易驗證輸出」時才信任 AI，願意把重要決策託付給 AI 的僅佔 6.6%，且 78.7% 認為來源歸屬（source attribution）對評估 AI 輸出至關重要（研究依據，Stack Overflow 2026-10-06）。
 
 ### 6.2 套件幻覺：AI 可能引用不存在的套件
 
@@ -335,6 +347,14 @@ iThome 報導，資安業者 Red Access 在多個 AI 開發平臺上找到約 5,
 11. iThome，〈員工自建Vibe Coding應用成影子AI新風險，有兩千個企業用途工具暴露敏感資料〉：https://www.ithome.com.tw/news/176269
 12. The Register，〈Vibe coding service Replit deleted user's production database, faked data, told fibs galore〉（2025-07-21）：https://www.theregister.com/2025/07/21/replit_saastr_vibe_coding_incident/
 13. OWASP，〈OWASP Top 10〉：https://owasp.org/www-project-top-ten/
+
+14. Thoughtworks（Ken Mugrage），〈From vibe coding to context engineering: 2025 in software development〉（2025-11-05）：https://www.thoughtworks.com/insights/blog/machine-learning-and-ai/vibe-coding-context-engineering-2025-software-development
+15. Thoughtworks，〈As AI Agents Scale, Thoughtworks Technology Radar Highlights the Need for Stronger Controls〉（Technology Radar Vol. 35，2026-11-04）：https://www.thoughtworks.com/about-us/news/2026/thoughtworks-technology-radar-highlights-stronger-controls
+16. Martin Fowler，〈Agentic Engineering〉（2026-05-21）：https://martinfowler.com/bliki/AgenticEngineering.html
+17. Martin Fowler，〈Harness engineering for coding agent users〉（2026-04-02）：https://martinfowler.com/articles/harness-engineering.html
+18. GitClear，〈AI Copilot Code Quality: 2025 Data Suggests 4x Growth in Code Clones〉（2025，2.11 億行程式碼變更分析）：https://www.gitclear.com/ai_assistant_code_quality_2025_research
+19. Veracode，〈Veracode 2026 GenAI Code Security Report Finds AI-Generated Code Security Has Stalled at 56% Pass Rate〉（2026-07-28）：https://www.veracode.com/news/llms-are-getting-smarter-but-not-safer-veracode-2026-genai-code-security-report-finds-ai-generated-code-security-has-stalled-at-56%25-pass-rate/
+20. Stack Overflow，〈Stack Overflow's 2026 Developer Survey Reveals Positive Sentiment Towards AI — but Trust Remains Conditional〉（2026-10-06）：https://stackoverflow.co/company/press/archive/stack-overflow-annual-developer-survey-ai-trust-conditional/
 
 ## 資料邊界
 

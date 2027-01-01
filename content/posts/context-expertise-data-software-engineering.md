@@ -1,7 +1,7 @@
 ---
 title: "答案沒有錯，為什麼系統還是失敗？場景才是專家的考題"
 date: 2026-11-18T10:39:00+08:00
-lastmod: 2027-01-01T01:30:00+08:00
+lastmod: 2027-01-01T08:42:31-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["大數據開發", "軟體工程", "架構設計", "工程文化"]
@@ -47,6 +47,9 @@ Spark 4.0.1 文件說明，自適應查詢執行（AQE）會利用執行期間�
 
 同一項調整，也不一定適用另一條排程。晨間硬截止的報表，和可以慢些完成、但要節省總資源的歷史重算，並不相同。兩者對額外複製、網路傳輸與平行度的容忍度可能不同。專業不是選出永遠最快的引擎，而是先說清楚，我們在什麼限制下最佳化什麼。
 
+
+> **版本進度註記（查核至 2026 年底）**：本文最初以 Apache Spark 4.0.1 的調優文件為錨點。隨後於 2025 年 12 月發布的 **Apache Spark 4.1** 進一步推出宣告式管線（Spark Declarative Pipelines, SDP）與結構化串流的即時模式（Real-Time Mode，無狀態工作負載可達毫秒級延遲）（文件依據，Databricks Blog 2025-12-22）。引擎的抽象層越來越高、延遲越來越低，但「資料分布是否偏斜、哪張表該廣播、哪類延遲能容忍」依然不會自動消失——它們依然是藏在業務場景裡的前提。
+
 ## 二、把遲到資料丟掉，系統更快，數字卻可能更不對
 
 第二個原創情境來自同一批交易事件。營運希望儀表板盡早反映趨勢，容許後續修正；財務需求則設定為：到約定截止點形成可稽核版本。之後的更正要保留調整軌跡，而不是悄悄覆寫已確認的結果。
@@ -72,6 +75,9 @@ Apache Beam 以事件時間視窗、watermark 與觸發機制處理這類問題�
 最小驗證不必先重建整條資料管線。我們可以準備一組已知應得結果的事件，並刻意改變抵達順序。讓部分事件在允許範圍內或之外抵達。再核對儀表板修正與結算調整是否符合約定。超出視窗保留範圍的資料，也要有明確處置，不能誤以為串流引擎會永久替我們等候。[4](https://beam.apache.org/releases/javadoc/2.61.0/org/apache/beam/sdk/transforms/windowing/Window.html)
 
 「持續更新」在營運趨勢場景裡有用。到了已確認的結算版本，它可能變成破壞可追查性的覆寫。為結算設計的保守等待，放到即時觀察又可能失去決策價值。錯的不一定是技術，而是把一種正確性的定義搬到了另一種用途。
+
+
+> **版本進度註記（查核至 2026 年底）**：本文核對事件時間與 watermark 語意時固定採用 Apache Beam 2.61.0。截至 2026 年 9 月，Apache Beam 已推進至 **2.70.0**（支援 Flink 1.20、移除已終止維護的 Python 3.9）並透過「十週年現代化計畫」演進至 **2.75.0**（2.69.0 支援 Java 25、2.74.0 移除 Java 8 支援）（文件依據，Apache Beam Blog 2025-12-16、2026-09-30）。儘管執行期與 SDK 持續現代化，事件時間與遲到資料「丟棄、更新或補帳」的取捨，本質上仍是上游業務口徑問題，不會隨版本升級而有標準答案。
 
 ## 三、Shopify 的選擇：需要邊界，不一定需要更多部署單位
 
@@ -109,6 +115,9 @@ Shopify 的 Kirsten Westeinde 在 2019 年官方工程文章中，描述核心 R
 
 可維護的場景，不是把所有背景存起來，而是讓下一位修改者知道：什麼訊號出現時，不該照抄這個答案。
 
+
+這個「前提比答案更值錢」的規律，在 AI 輔助開發普及後的 2025 至 2026 年變得更加明顯。Thoughtworks 在 2025 年 11 月指出，軟體工程正從 Vibe Coding 轉向「脈絡工程（Context Engineering）」，原因正是模型最缺的不是語法知識，而是團隊真實的系統邊界與業務脈絡（文件依據，Thoughtworks 2025-11-05）。Martin Fowler 在 2026 年 4 月談論編碼代理的護欄工程（Harness Engineering）時亦指出，大語言模型具非決定性且不知曉團隊內部脈絡，因此工程師必須把隱含前提顯性化為可執行的測試與約束（文件依據，Martin Fowler 2026-04-02）。
+
 ## 五、專家也要知道，什麼時候不能給答案
 
 若我們只有資料總量，沒有分布與執行計畫，就不該保證加多少資源能準時；若沒有人願意定義遲到交易的歸屬，就不該宣稱某個參數保證業務正確。
@@ -118,6 +127,9 @@ Shopify 的 Kirsten Westeinde 在 2019 年官方工程文章中，描述核心 R
 這也不表示每次都要重新發明。資源有限、跨程序呼叫可能失敗、重複輸出必須有一致的解讀，這些原理仍能遷移。場景決定我們如何滿足它們，不會把它們取消。敏感資料的存取控制，更不能因為測試很急或團隊很小就被略過。
 
 AI 可以協助列出方案的反例、比對文件與設定、檢查哪些假設還沒有證據。但它不知道未提供的私有業務規則，也不能因為生成了一份完整建議，就視為已辨認所有限制。比較有用的問法不是只請它選技術，而是請它指出：哪項未知一旦答案不同，就會推翻目前建議；我們再用真實資料與負責人的確認去核對。
+
+
+勞動市場的實證數據也替這個觀察補上了宏觀註腳。史丹佛數位經濟實驗室於 2026 年 8 月更新的 ADP 薪資追蹤研究發現，AI 衝擊最劇烈的並不是所有工程工作，而是高度依賴「可編碼知識」（教科書與文件裡就能查到的標準答案）的初階職位——22 至 25 歲在高度 AI 暴露職業的就業落後同儕 19%；相反地，仰賴實戰與場景判斷的「默會知識」職位，有經驗者的就業持續增加（研究依據，Stanford Digital Economy Lab 2026-08-12）。當標準答案變得近乎免費，專家真正無可取代的，正是辨識「這題的前提成立嗎」的能力。
 
 ## 六、資料偏斜在執行時發生了什麼
 
@@ -238,3 +250,9 @@ Kahneman 與 Klein 在 2009 年討論直覺式專業能力。摘要指出，判�
 5. [Kirsten Westeinde，Shopify，2019：Deconstructing the Monolith](https://shopify.engineering/deconstructing-monolith-designing-software-maximizes-developer-productivity)。真實工程案例，包含痛點調查、模組化單體取捨及邊界演進。文章是當時團隊的公開敘述，不代表其目前全部架構，也不能推出普遍效能優勢。
 6. [Dean 與 Barroso：The Tail at Scale](https://doi.org/10.1145/2408776.2408794)。Communications of the ACM 56(2)，2013，74–80。依摘要說明延遲變異；與 shuffle 偏斜的對照只限「完成時間由最慢部分決定」。
 7. [Kahneman 與 Klein：Conditions for Intuitive Expertise: A Failure to Disagree](https://doi.org/10.1037/a0016755)。American Psychologist 64(6)，2009，515–526。依摘要說明環境可預測性、學習機會與主觀確信；不是軟體工程研究。
+8. [Databricks Blog（2025-12-22）：Introducing Apache Spark 4.1](https://www.databricks.com/blog/introducing-apache-sparkr-41)。說明 Spark Declarative Pipelines（SDP）與 Structured Streaming Real-Time Mode（RTM）等新特性；屬官方發布說明，用來標註 Spark 4.0.1 之後的版本演進。
+9. [Apache Beam Blog（2025-12-16）：Apache Beam 2.70.0](https://beam.apache.org/blog/beam-2.70.0/)。記錄 Flink 1.20 支援、Python 3.9 移除等版本更新。
+10. [Apache Beam Blog（2026-09-30）：Beam modernization at project 10-year mark](https://beam.apache.org/blog/beam-modernization-10y/)。總結 Beam 2.68.0 至 2.75.0（十週年版本）的現代化進度，包含 Java 25 支援與移除 Java 8。
+11. [Thoughtworks（Ken Mugrage，2025-11-05）：From vibe coding to context engineering](https://www.thoughtworks.com/insights/blog/machine-learning-and-ai/vibe-coding-context-engineering-2025-software-development)。說明軟體開發重心如何由生成程式碼轉向脈絡管理。
+12. [Martin Fowler（2026-04-02）：Harness engineering for coding agent users](https://martinfowler.com/articles/harness-engineering.html)。論述因模型非決定性且不知曉團隊脈絡，必須以可驗證護欄承載前提。
+13. [Stanford Digital Economy Lab（2026-08-12）：Canaries in the Coal Mine 修訂版摘要](https://digitaleconomy.stanford.edu/news/canariesaug26/)。以 ADP 薪資資料區分可編碼知識與默會知識在 AI 時代的就業分化。

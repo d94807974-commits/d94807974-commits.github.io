@@ -1,7 +1,7 @@
 ---
 title: "電梯不再需要駕駛員之後：AI 時代，人的價值會移向哪裡？"
 date: 2026-12-30T11:45:00+08:00
-lastmod: 2027-01-01T01:30:00+08:00
+lastmod: 2027-01-01T08:42:31-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 categories: ["工程反思"]
@@ -105,6 +105,12 @@ TocOpen: true
 
 這篇論文的核心提醒非常直接：**自動化總是降低既有生產結構中的勞動份額；即使生產率上升，也不能自動推出就業與工資一定同步成長。** 只有當「新任務」被持續創造出來，而且這些新任務剛好需要人的比較優勢時，勞動需求才會重新擴大。（註：該論文是建立在任務模型的總體經濟與美國歷史產業實證上，並非針對當代生成式 AI 的具體就業數字預測。）
 
+
+2026 年下半年發布的兩份大型實證資料，讓這個「總體未崩盤、結構已分化」的圖景變得更加清晰：
+
+- **史丹佛數位經濟實驗室（2026-08-12 修訂版）**：Erik Brynjolfsson、Bharat Chandar 與 Ruyu Chen 利用 ADP 薪資資料追蹤 ChatGPT 問世後的就業變化，指出目前尚未見到全面性的經濟失業潮，但 **22 至 25 歲年輕工作者在高度暴露於 AI 的職業中，就業水準已落後低暴露同儕約 19%**（較 2025 年 7 月資料版的 15% 進一步擴大），且調整主要透過「減少招募新人」而非大幅裁員發生；相較之下，有經驗的工作者未出現同等落差（研究依據，Stanford Digital Economy Lab 2026-08-12；Ars Technica 2026-08 報導）。研究團隊更點出關鍵機制：**高度依賴「可編碼知識（codified knowledge）」的初階職位承壓最重，而依賴實戰、師徒傳承與反覆處境判斷的「默會知識（tacit knowledge）」職位，資深就業反而成長**。
+- **Anthropic 經濟指數報告《Undercurrents》（2026-12-15）**：追蹤美國產業數據指出，2025 年以來，AI 暴露度最高的前四分之一產業（如資訊科技與金融），年化勞動生產力增速比其他產業快了 6 個百分點（但報告明言 AI 未必是唯一原因），同時總體失業率與薪資差距尚未出現明顯分化；受訪的 Claude 使用者在 2026 年 4 月至 10 月間，認為 AI 大幅提升生產力的比例從 73% 升至 84%（研究依據，Anthropic 2026-12-15）。這正印證了本文的結構判斷：生產力上升與「新人入口收窄」可以同時發生。
+
 ### 2.3 對個人更有用的四個提問
 
 對個人來說，反覆追問「AI 會不會取代我的工作」太過籠統。更有操作性的做法，是把自己的工作拆成任務，問四個問題：
@@ -161,6 +167,9 @@ TocOpen: true
 
 汽車的車頭潰縮區（crumple zone），是為了在撞擊時吸收衝擊力，保護車內的駕駛。而在高度複雜的自動化系統裡，卻常出現反過來的結構：當控制權分散在演算法、資料與流程裡，人類操作員其實只有非常有限的實際控制權；可一旦系統出大錯，這位距離現場最近的人類，卻會被當成吸收法律與道德衝擊的「潰縮區」，承擔大部分的指責，藉此保護技術系統本身的完整與聲譽。
 
+
+在 2026 年 11 月的 Thoughtworks Technology Radar 第 35 期中，顧問團隊在企業導入 AI 代理的現場觀察到同樣的陷阱，並將其命名為「人機協作劇場（human in the loop theater）」：當代理產出遠超過人類審查產能，所謂的「人工核准」會退化成例行公事的點擊按鈕，名義上有人把關、實質上只剩背鍋風險（文件依據，Thoughtworks 2026-11-04）。
+
 ### 4.3 判斷人工介入是否真實有效的三個條件
 
 因此，衡量一個人機協作流程是否健康，絕不能只看「有沒有放一個人工確認按鈕」。更有意義的標準，是檢查**權責是否對等**：
@@ -211,6 +220,9 @@ TocOpen: true
 | 設計協作 | 哪些動作可自動執行？何時觸發人工接管？出錯怎麼退？ | 只加一個「人工點擊確認」按鈕，沒有證據包也沒有回滾 | 最小權限邊界、帶狀態差異的交接介面、止損與恢復預案 |
 | 改進系統 | 這次人工介入，怎樣減少下一次同類問題發生？ | 把自己當成系統的固定補丁，靠重複救火證明存在感 | 可複用的工具、規則、檢查清單、知識庫與前後對比的改進紀錄 |
 
+
+Stack Overflow 2026 年開發者調查（逾 30,000 人填答）也側面印證了這四個方向的稀缺性：74% 的開發者認為 AI 在程式碼實作上很有用，66% 認為在除錯與重構上有用，但一進入團隊溝通（45%）與系統設計（50%）等高度依賴人際與脈絡的任務，實用度立刻大幅滑落；至於重要決策，僅有 6.6% 的開發者願意信任 AI（研究依據，Stack Overflow 2026-10-06）。
+
 ### 6.1 為什麼「提升判斷力」不能離開領域知識與基礎實作？
 
 這四個方向都不是懸在空中的軟實力，它們全都依賴**具體的領域知識**。不理解業務的真實成本結構，就寫不出有意義的目標與底線；沒踩過這個領域常見的坑，也設計不出能抓出隱性錯誤的驗證案例。空泛地喊「提升批判性思維」或「提升判斷力」，並不能替代對專業細節的掌握。
@@ -245,6 +257,9 @@ TocOpen: true
 經驗不能只靠「旁觀 AI 產出的正確答案」長出來。組織如果想要未來的資深接管者，就必須主動設計新的訓練機制：例如讓新人獨立拆解歷史案例、在不看模型結論的前提下先寫出判斷依據、參與真實故障復盤與驗證集建構，把「訓練判斷力」變成明確可檢驗的流程。
 
 ---
+
+
+世界經濟論壇（WEF）在 2026 年 3 月引用 Revelio Labs 資料指出，過去 18 個月美國初階職缺刊登量驟降 35%，其中很大一部分與 AI 導入有關；但文章同時警告，若企業為了短期省錢而砍掉金字塔底層，長期將面臨接班斷層與 AI 應用落地反而變慢的反噬（媒體報導與機構評論，WEF 2026-03-26）。這與史丹佛 ADP 資料呈現的「19% 年輕就業缺口」互相呼應。
 
 ## 八、馬上可做的實踐：讓個人價值跟著約束一起移動
 
@@ -296,5 +311,12 @@ TocOpen: true
 3. **勞動經濟學任務框架（學術文獻）**：Daron Acemoglu、Pascual Restrepo，[Automation and New Tasks: How Technology Displaces and Reinstates Labor](https://www.aeaweb.org/articles?id=10.1257/jep.33.2.3)，*Journal of Economic Perspectives*，vol. 33, no. 2, pp. 3–30，2019（DOI: `10.1257/jep.33.2.3`）。用於支撐位移效應、生產率效應與恢復效應（新任務）的區分，非針對當代生成式 AI 的具體就業預測。
 4. **自動化人因工程（學術文獻）**：Lisanne Bainbridge，〈Ironies of Automation〉，*Automatica*，vol. 19, no. 6, pp. 775–779，1983（DOI: `10.1016/0005-1098(83)90046-8`；公開條目參考：[Ironies of Automation — Wikipedia](https://en.wikipedia.org/wiki/Ironies_of_Automation)）。用於討論人工監控退化與異常接管困難；原始研究語境為工業過程控制，套用到 AI 產品仍需結合實證驗證。
 5. **人機責任分配（學術文獻）**：Madeleine Clare Elish，[Moral Crumple Zones: Cautionary Tales in Human-Robot Interaction](https://estsjournal.org/index.php/ests/article/view/260)，*Engaging Science, Technology, and Society*，vol. 5, pp. 40–60，2019。用於說明控制權有限的人類操作員在自動化系統出錯時吸收道德與法律責任的結構性風險。
+
+6. Stanford Digital Economy Lab（Erik Brynjolfsson, Bharat Chandar, Ruyu Chen），〈No Widespread Displacement, but the AI Employment Gap for Young Workers Has Widened to 19%〉（2026-08-12）：https://digitaleconomy.stanford.edu/news/canariesaug26/
+7. Ars Technica，〈AI is hitting entry-level jobs hardest, Stanford study finds〉（2026-08）：https://arstechnica.com/ai/2026/08/ai-is-hitting-entry-level-jobs-hardest-stanford-study-finds/
+8. World Economic Forum，〈How AI is changing the nature of entry level work〉（2026-03-26，引用 Revelio Labs 數據）：https://www.weforum.org/stories/2026/03/how-ai-is-changing-the-nature-of-entry-level-work/
+9. Anthropic，〈Anthropic Economic Index report: Undercurrents〉（2026-12-15）：https://www.anthropic.com/research/economic-index-december-2026-report
+10. Thoughtworks，〈As AI Agents Scale, Thoughtworks Technology Radar Highlights the Need for Stronger Controls〉（Technology Radar Vol. 35，2026-11-04）：https://www.thoughtworks.com/about-us/news/2026/thoughtworks-technology-radar-highlights-stronger-controls
+11. Stack Overflow，〈Stack Overflow's 2026 Developer Survey Reveals Positive Sentiment Towards AI — but Trust Remains Conditional〉（2026-10-06）：https://stackoverflow.co/company/press/archive/stack-overflow-annual-developer-survey-ai-trust-conditional/
 
 **資料不足與分析邊界**：文中「自動處理採購申請的 AI」與「十人流程縮為一人」均為結構分析用的**示意場景**，不代表特定市售產品的實測表現，也不能用來預測特定產業的裁員比例；個人能力模型與五步實踐清單屬於作者基於公開文獻的工程反思與分析建議。
