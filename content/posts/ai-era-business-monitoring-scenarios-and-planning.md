@@ -1,7 +1,7 @@
 ---
 title: "AI 時代的業務監控方案：先分清場景差異，再談即時大資料架構與分階段規劃"
 date: 2026-12-26T11:05:00+08:00
-lastmod: 2027-01-01T01:02:00+08:00
+lastmod: 2027-01-01T08:47:01-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["業務監控", "可觀測性", "即時計算", "Apache Flink", "資料可觀測性", "異常偵測", "SLO", "AIOps", "LLM"]
@@ -244,6 +244,15 @@ Google SRE 工作手冊〈Alerting on SLOs〉提出了評估告警策略的四�
 7. 接入 LLM 時先做摘要與上下文關聯，不讓模型直接執行無護欄的線上止損。
 
 ---
+
+### 5.4 2025–2026 產業調查與標準進展對規劃路線的校準（2027-01 核實）
+
+把本文的分階段規劃對照 2025 至 2026 年底的公開調查與開源生態進展，有四個訊號值得納入 2027 年的實作基線：
+
+- **Prometheus 與 OpenTelemetry 雙軌並行成為事實標準（調查依據）**：根據 Grafana Labs 第三屆年度可觀測性調查（2025-03-26），**71%** 的組織已同時使用 Prometheus 與 OpenTelemetry（其中 **34%** 兩者皆部署於生產環境），且超過半數組織持續增加開源可觀測性投入[18]；2026 年初 OpenTelemetry 亦發布《Demystifying OpenTelemetry》指南協助跨團隊落地（InfoQ，2026-02-20）[19]。
+- **指標語意層走入開源互通（官方公告）**：針對本文反覆強調的「口徑衝突」難題，dbt Labs 於 **2025 年 12 月**將 **MetricFlow** 改採 Apache 2.0 授權開源，並推動 **Open Semantic Interchange（OSI）**，讓業務指標在 BI 與 AI 診斷代理之間共享單一口徑[20]。
+- **Doris 4.2.0 與 Agent Observability（文件依據／廠商公告）**：Apache Doris 4.2.0（2026-12-14）強化了面向 Agent Trace 的 `VARIANT` 值索引、OpenTelemetry 整合與細粒度計算群組隔離[21]；Monte Carlo 亦於 2026 年 3 月推出 Agent Observability，主張對 AI 代理的上下文、效能與輸出進行端到端監控[22]。
+- **治理滯後於部署速度（研究依據）**：Gartner 在 2026 年 4 月指出，僅有 **13%** 的組織認為自己具備合適的 AI Agent 治理機制[23]。這再次印證本文的核心順序：**先分清監控場景與口徑，再接入 AI 輔助，永遠不要顛倒**。
 
 ## 六、可行性、驗證方法與可複用範本
 
@@ -652,6 +661,12 @@ The payment success rate is below its SLO and consuming the error budget quickly
 15. 美團技術團隊，AIOps 在美團的探索與實踐——事件管理篇（2023-12-22）：https://tech.meituan.com/2023/12/22/AIOps-Based-Incident-Management.html
 16. 本站，哪些網際網路業務適合用 Apache Doris 做即時計算？：https://d94807974-commits.github.io/posts/doris-realtime-internet-business/
 17. 本站，AI 時代的大資料、業務可觀測性與監控：先釐清四類判斷，再談發展路徑：https://d94807974-commits.github.io/posts/ai-era-data-observability-monitoring-career/
+- [18] Grafana Labs，The state of observability in 2025: a deep dive on our third annual Observability Survey（2025-03-26）：<https://grafana.com/blog/observability-survey-takeaways/>
+- [19] InfoQ，OpenTelemetry Project Publishes “Demystifying OpenTelemetry” Guide to Broaden Observability Adoption（2026-02-20）：<https://www.infoq.com/news/2026/02/opentelemetry-observability/>
+- [20] dbt Labs 官方部落格，Announcing open source MetricFlow（2025-12-18）：<https://www.getdbt.com/blog/open-source-metricflow-governed-metrics>
+- [21] Apache Doris 官方文件，Release 4.2.0（2026-12-14）：<https://doris.apache.org/releases/v4.2/release-4.2.0/>
+- [22] Business Wire，Monte Carlo’s New Agent Observability Delivers End-to-End Visibility（廠商公告，2026-03-12）：<https://www.businesswire.com/news/home/20260312700545/en/Monte-Carlos-New-Agent-Observability-Delivers-End-to-End-Visibility-Across-Context-Performance-Behavior-and-Outputs>
+- [23] Gartner 新聞稿，Gartner Identifies Six Steps to Manage AI Agent Sprawl（2026-04-28）：<https://www.gartner.com/en/newsroom/press-releases/2026-04-28-gartner-identifies-six-steps-to-manage-artificial-intelligence-agent-sprawl>
 
 ## 資料不足
 

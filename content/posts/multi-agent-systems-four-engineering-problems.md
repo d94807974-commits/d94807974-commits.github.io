@@ -1,7 +1,7 @@
 ---
 title: "多代理系統的四道工程題：執行環境、身分授權、隔離半徑與追蹤熔斷"
 date: 2026-12-13T21:30:00+08:00
-lastmod: 2027-01-01T01:08:00+08:00
+lastmod: 2027-01-01T08:47:01-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["AI Agent", "多代理系統", "系統架構", "身分與授權", "OAuth", "SPIFFE", "沙盒隔離", "OpenTelemetry", "Kubernetes", "熔斷開關"]
@@ -404,6 +404,14 @@ class DenialTracker:
 9. 記錄暫停與還原後需要重建的連線與權杖。
 10. 寫下每一項控制的失效假設，並指定對應的後備。
 
+### 6.1 2025–2026 產業收斂：四道題各自長出了什麼標準答案（2027-01 核實）
+
+如果把本文拆解的四道工程題放回 2025 下半年至 2026 年底的開源與雲端生態，四個維度都已出現清晰的收斂方向：
+
+1. **執行環境與隔離半徑**：針對「閒置多、有狀態、不可信任程式碼執行」的負載，2026 年主流沙盒方案已分化出明確光譜——以 **Firecracker microVM** 為主的硬隔離與狀態暫停／恢復（如 E2B，且 Docker 亦在 2026 年將 microVM 選為 Agent 隔離邊界）、以 **gVisor** 為主的彈性 GPU 沙盒（如 Modal），以及輕量邊緣容器（如 Cloudflare Sandbox SDK）[25][26]。核心原則沒變：絕不讓代理直接共享宿主機核心與憑證。
+2. **身分與授權標準化**：**MCP**（2025-12-09）與 **Agent2Agent（A2A）**（2025-07-01，並於 2026-08-19 與 MCP 同歸 Agentic AI Foundation）雙雙進入 Linux Foundation 治理[27][28][29]，前者規範「代理連工具」、後者規範「代理連代理」；搭配 **OWASP Top 10 for Agentic Applications for 2026**（2025-12-09）[30]，明確要求每次跨代理委派都必須做權限縮減而非權限繼承。
+3. **追蹤與熔斷**：OpenTelemetry（InfoQ，2026-02-20）與資料庫原生追蹤能力（如 Apache Doris 4.2.0 的 Agent Observability `VARIANT` 值索引，2026-12-14）[31][32]，讓多代理的跨步呼叫鏈、token 消耗與錯誤堆疊得以在統一遙測層實現即時熔斷與事後重放。
+
 ## 七、本文不宣稱什麼
 
 1. **不宣稱原文的所有預測成立。** 模型會變強、漏洞修補落後這類主張未驗證。
@@ -479,3 +487,11 @@ class DenialTracker:
 18. gVisor，What is gVisor?：https://gvisor.dev/docs/
 19. Firecracker，README：https://github.com/firecracker-microvm/firecracker
 20. Kata Containers：https://katacontainers.io/
+- [25] Flavio Copes，E2B vs Cloudflare Sandbox SDK: dedicated Firecracker vs edge containers（2026-12-30）：<https://flaviocopes.com/agent-sandboxes/e2b-vs-cloudflare-sandbox/>
+- [26] StartupHub.ai，Docker picks microVMs as the agent boundary（2026）：<https://www.startuphub.ai/ai-news/artificial-intelligence/2026/docker-picks-microvms-as-the-agent-boundary>
+- [27] The GitHub Blog，MCP joins the Linux Foundation（2025-12-09）：<https://blog.github.com/open-source/maintainers/mcp-joins-the-linux-foundation-what-this-means-for-developers-building-the-next-era-of-ai-tools-and-agents/>
+- [28] InfoQ，Google's Agent2Agent Protocol Enters the Linux Foundation（2025-07-01）：<https://www.infoq.com/news/2025/07/agent2agent-linux-foundation/>
+- [29] Forbes，Agent2Agent Joins The Agentic AI Foundation Alongside MCP（2026-08-19）：<https://www.forbes.com/sites/janakirammsv/2026/08/19/agent2agent-joins-the-agentic-ai-foundation-alongside-mcp/>
+- [30] OWASP GenAI Security Project，OWASP Top 10 for Agentic Applications for 2026（2025-12-09）：<https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/>
+- [31] InfoQ，OpenTelemetry Project Publishes “Demystifying OpenTelemetry” Guide（2026-02-20）：<https://www.infoq.com/news/2026/02/opentelemetry-observability/>
+- [32] Apache Doris 官方文件，Release 4.2.0（2026-12-14）：<https://doris.apache.org/releases/v4.2/release-4.2.0/>

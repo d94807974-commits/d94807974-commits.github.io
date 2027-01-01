@@ -1,7 +1,7 @@
 ---
 title: "從 crontab 到 AI 驅動的任務平臺：Python 定時任務的開源選型與工程實踐（Dagu / Windmill / Kestra）"
 date: 2026-11-12T11:58:00+08:00
-lastmod: 2027-01-01T00:55:00+08:00
+lastmod: 2027-01-01T08:47:01-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["定時任務", "任務排程", "工作流編排", "Dagu", "Windmill", "Kestra", "Python", "冪等", "MCP", "開源選型"]
@@ -371,6 +371,21 @@ except Exception as exc:
 4. **重跑驗證清單**：升級前後各跑一次第十二節的清單，比較結果。
 5. **記錄差異**：如果行為改變，更新任務設定和驗收記錄。
 
+### 13.1 2027-01-01 三大平臺與主流排程生態最新複核（實測 `gh api`）
+
+2027 年 1 月 1 日透過 GitHub REST API 與官方授權頁重新核實三個主角與三大傳統 Python 編排平臺的最新狀態，確認三者皆處於極高頻維護，且版本與授權邊界有重要更新：
+
+| 平臺 | GitHub 倉庫 | 2027-01-01 Stars | 最新 Release（日期） | 授權與企業功能邊界 |
+| --- | --- | ---: | --- | --- |
+| **Dagu** | [dagucloud/dagu](https://github.com/dagucloud/dagu)（原 dagu-org） | **5,011** | `v2.32.2`（2027-01-01） | **GPL-3.0**；社群版不限伺服器免費自託管，SSO／RBAC／稽核日誌與事件路由屬付費 Team/Pro 授權[16] |
+| **Windmill** | [windmill-labs/windmill](https://github.com/windmill-labs/windmill) | **19,332** | `v1.924.2`（2026-12-31） | **AGPL-3.0** 核心＋專有企業版（Enterprise）；以腳本即工作流與內建 UI 見長[17] |
+| **Kestra** | [kestra-io/kestra](https://github.com/kestra-io/kestra) | **30,637** | `v2.1.3`（2026-12-29） | **Apache-2.0**；自 1.0 起主打宣告式 Agentic 編排，現已演進至 2.1 系列，自託管不限流程與執行數[18][19] |
+| **Apache Airflow**（對照） | [apache/airflow](https://github.com/apache/airflow) | **48,139** | `3.4.1`（2026-12-14） | **Apache-2.0**；適合超大規模資料團隊與既有生態 |
+| **Prefect**（對照） | [PrefectHQ/prefect](https://github.com/PrefectHQ/prefect) | **24,416** | `3.10.0`（2026-12-30） | **Apache-2.0**；Python 原生動態工作流代表 |
+| **Dagster**（對照） | [dagster-io/dagster](https://github.com/dagster-io/dagster) | **16,605** | `1.13.35`（2026-12-18） | **Apache-2.0**；資料資產導向（Asset-centric）代表 |
+
+**選型校準（分析）**：若團隊在意商用二開與寬鬆開源條款，**Kestra（Apache-2.0，30k+ stars）**在授權上比 **Dagu（GPL-3.0）**與 **Windmill（AGPL-3.0 核心）**更無顧慮；若團隊只需要極輕量、無資料庫依賴地替換數十個 `crontab`，**Dagu v2.32** 依然是最省資源的選擇；若目標是讓 Python 指令碼立刻長出內部工具表單與審批介面，**Windmill** 仍是首選。三者皆已深度支援 AI Agent 步驟，但請務必對齊本文第四、五節的「時間視窗與冪等契約」，不可讓非確定性 LLM 呼叫直接破壞可重跑性。
+
 ## 十四、官方文件中的重疊與補跑行為
 
 下面整理三個平臺官方文件在 2026-12-31 查閱時寫明的行為。這些行為可能隨版本改變，落地時要按固定版本複核。
@@ -435,3 +450,9 @@ except Exception as exc:
 13. [Windmill：Schedules](https://www.windmill.dev/docs/core_concepts/scheduling)（重疊與跳過的觸發；2026-12-31 查閱）
 14. [Kestra：Schedule Trigger](https://kestra.io/docs/workflow-components/triggers/schedule-trigger)（並行、漏掉排程的恢復與 Backfill；2026-12-31 查閱）
 15. [Kestra：Triggers](https://kestra.io/docs/workflow-components/triggers)（觸發的並行限制；2026-12-31 查閱）
+- [16] Dagu 官方文件，Plans and Licenses（2026-12-28）：<https://docs.dagu.sh/overview/self-host-license>
+- [17] Kestra 官方對比文件，Kestra vs Windmill: Workflow Orchestration at Scale：<https://kestra.io/vs/windmill>
+- [18] Kestra 官方發布頁，Introducing Kestra 1.0: The Declarative Agentic Orchestration Platform：<https://kestra.io/1-0>
+- [19] GitHub，kestra-io/kestra（2027-01-01 核實，30,637 stars，v2.1.3，2026-12-29）：<https://github.com/kestra-io/kestra>
+- [20] GitHub，dagucloud/dagu（2027-01-01 核實，5,011 stars，v2.32.2，2027-01-01）：<https://github.com/dagucloud/dagu>
+- [21] GitHub，windmill-labs/windmill（2027-01-01 核實，19,332 stars，v1.924.2，2026-12-31）：<https://github.com/windmill-labs/windmill>

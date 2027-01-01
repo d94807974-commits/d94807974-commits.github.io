@@ -1,7 +1,7 @@
 ---
 title: "AI 時代的大資料、業務可觀測性與監控：先釐清四類判斷，再談發展路徑"
 date: 2026-12-10T14:39:32+08:00
-lastmod: 2027-01-01T01:02:00+08:00
+lastmod: 2027-01-01T08:47:01-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["AI", "資料工程", "業務可觀測性", "監控", "SRE", "SLO", "OpenTelemetry", "職業發展", "資料可靠性"]
@@ -235,6 +235,14 @@ Komodor（2026）認為未來 SRE 的關鍵能力在分散式系統功底、智�
 
 **建議**：三條線的人都值得關注「AI 系統的可觀測性」：記錄智能體呼叫了什麼、依據什麼、花了多少成本、答案對不對。這同時需要資料工程、遙測與評估能力。
 
+### 5.1 2025–2026 產業證據：為什麼「接縫處」的稀缺性正在擴大（2027-01 核實）
+
+2025 至 2026 年底的四組公開訊號，進一步證實了本文關於「從寫管道／盯告警，上移到語意契約與 AI 治理」的職涯判斷：
+
+- **可觀測性成本與複雜度壓力升高（調查依據／媒體報導）**：Grafana Labs 年度可觀測性調查指出，71% 的組織已同時運作 Prometheus 與 OpenTelemetry（2025-03-26）[31]，而後續調查更凸顯企業導入 AI 協助可觀測性時，最迫切的痛點在於**成本壓力與系統複雜度失控**（BigDATAwire 報導）[32]——單純會「加指標、配看板」的人愈來愈可替代，能決定「該砍掉哪些無效指標並對齊業務結果」的人愈來愈值錢。
+- **語意層成為 AI 時代的新基礎設施（官方公告）**：dbt Labs 於 2025 年 12 月以 Apache 2.0 開源 MetricFlow 並串聯 Open Semantic Interchange（OSI）[33]，意味著資料工程師的核心產出正從「一次性的 ETL 腳本」轉向「能同時被 BI 與 AI 代理安全消費的語意契約」。
+- **AI 代理治理缺口高達 87%（研究依據）**：Gartner（2026-04-28）指出僅有 **13%** 的組織認為自己具備合適的 AI Agent 治理能力，並於 2026 年 5 月進一步警告「一刀切」治理將導致失敗[34][35]。配合 OWASP Top 10 for Agentic Applications for 2026（2025-12-09）落地[36]，能把 SRE 熔斷、最小權限與資料品質閘門接上 AI 代理的工程師，正站在未來三到五年需求最明確的交叉點上。
+
 ## 六、若三條線都關心：一條可執行的優先序（建議）
 
 以下整節都是**建議**，不是來源原文。
@@ -339,3 +347,9 @@ Komodor（2026）認為未來 SRE 的關鍵能力在分散式系統功底、智�
 26. 資料管道 SLO 實踐筆記（2025-04）：https://atabak.net/cloud/2025/04/28/data-pipelines-need-slos.html
 27. Citi，SRE Observability Specialist 招聘（2026-10）：https://jobs.citi.com/job/pune/sre-observability-specialist-vice-president/287/102161064384
 28. OpenTelemetry GenAI 語義約定：https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-agent-spans.md
+- [31] Grafana Labs，The state of observability in 2025（2025-03-26）：<https://grafana.com/blog/observability-survey-takeaways/>
+- [32] BigDATAwire，Grafana Labs Survey Highlights AI Adoption, Cost Pressures, and Complexity in Observability：<https://www.hpcwire.com/bigdatawire/this-just-in/grafana-labs-survey-highlights-ai-adoption-cost-pressures-and-complexity-in-observability/>
+- [33] dbt Labs 官方部落格，Announcing open source MetricFlow（2025-12-18）：<https://www.getdbt.com/blog/open-source-metricflow-governed-metrics>
+- [34] Gartner 新聞稿，Gartner Identifies Six Steps to Manage AI Agent Sprawl（2026-04-28）：<https://www.gartner.com/en/newsroom/press-releases/2026-04-28-gartner-identifies-six-steps-to-manage-artificial-intelligence-agent-sprawl>
+- [35] Gartner 新聞稿，Applying Uniform Governance Across AI Agents Will Lead to Enterprise AI Agent Failure（2026-05-26）：<https://www.gartner.com/en/newsroom/press-releases/2026-05-26-gartner-says-applying-uniform-governance-across-ai-agents-will-lead-to-enterprise-ai-agent-failure>
+- [36] OWASP GenAI Security Project，OWASP Top 10 for Agentic Applications for 2026（2025-12-09）：<https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/>

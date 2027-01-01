@@ -1,7 +1,7 @@
 ---
 title: "如何用提示詞引導 AI 做出優秀的軟體設計：把提示詞寫成一份小型設計任務書"
 date: 2026-11-12T14:16:00+08:00
-lastmod: 2027-01-01T00:55:00+08:00
+lastmod: 2027-01-01T08:47:01-08:00
 draft: false
 author: ["Donald", "Grok Bot"]
 tags: ["提示詞工程", "AI 輔助設計", "軟體設計", "互動設計", "使用者體驗", "冪等", "競態條件", "無障礙", "驗收標準"]
@@ -400,6 +400,14 @@ HTTP 規範對此有明確的區分。如果一個方法重複送出相同請求
 
 小任務可以合併階段。修改一處按鈕間距，不需要重新做一輪產品研究。方法的複雜度要與任務規模匹配。
 
+### 9.1 2025–2026 軟體工程方法論印證：Spec-Driven Development 登上技術雷達（2027-01 核實）
+
+本文把提示詞寫成「小型設計任務書」的做法，在 2025 下半年至 2026 年的軟體工程界獲得了更正式的名稱與方法論對照——**規格驅動開發（Spec-Driven Development, SDD）**：
+
+- **Thoughtworks Technology Radar Vol. 33（2025-11）收錄進入 Assess 象限（媒體報導／行業評估）**：Thoughtworks 指出，隨著 AI 編程代理從自動補全進化為跨檔案修改，單靠零散對話已經無法約束設計品質，團隊開始先以結構化規格書定義需求、邊界條件、非功能性約束與驗收標準，再交由 AI 分階段實作與驗證[13][14]。
+- **與本文的互補與邊界（分析）**：Thoughtworks 同時提醒，規格驅動開發不等於退回「重型瀑布式文件」——規格書必須保持輕量、可演進，並與自動化測試和人工審查綁定[15]。這正好呼應本文第八節與第十三節的提醒：**探索期先做低成本原型，進入交付期再收斂成設計任務書**；沒有外部測試與可觀測驗證，再漂亮的提示詞與自我審查都無法保證系統正確性。
+- **語意與安全約束必須寫進任務書（文件依據）**：結合 OWASP Top 10 for Agentic Applications for 2026（2025-12-09）[16]與開放語意層趨勢（dbt MetricFlow 開源，2025-12）[17]，在設計資料看板或 AI 應用的任務書裡，除了視覺與互動狀態外，還應明確寫出「資料口徑來源、權限邊界、錯誤降級與不可觸碰的副作用」。
+
 ## 十、一份可直接複用的綜合提示詞
 
 以下模板適合軟體頁面、內部工具和資料看板。使用時刪去無關部分，並補充真實約束。
@@ -556,3 +564,8 @@ HTTP 規範對此有明確的區分。如果一個方法重複送出相同請求
 10. [Stripe API 文件：Idempotent requests](https://docs.stripe.com/api/idempotent_requests)
 11. [IETF 草案：The Idempotency-Key HTTP Header Field（draft-ietf-httpapi-idempotency-key-header）](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/)
 12. [Claude 文件：Prompting best practices，Be clear and direct](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#be-clear-and-direct)
+- [13] Thoughtworks Technology Radar Vol. 33，Spec-driven development（2025-11，Assess）：<https://www.thoughtworks.com/en-au/radar/techniques/spec-driven-development>
+- [14] Thoughtworks 新聞稿，Thoughtworks Technology Radar Highlights The Rapid Evolution of AI Assistance in 2025（2025-11）：<https://www.thoughtworks.com/about-us/news/2025/thoughtworks-tech-radar-33-rapid-ai>
+- [15] Thoughtworks Insights，Spec-driven development with AWS: Turning AI coding speed into business value：<https://www.thoughtworks.com/insights/blog/machine-learning-and-ai/spec-driven-development-with-aws--turning-ai-coming-speed-into-b>
+- [16] OWASP GenAI Security Project，OWASP Top 10 for Agentic Applications for 2026（2025-12-09）：<https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/>
+- [17] dbt Labs 官方部落格，Announcing open source MetricFlow（2025-12-18）：<https://www.getdbt.com/blog/open-source-metricflow-governed-metrics>
