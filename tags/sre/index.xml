@@ -1,0 +1,812 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>SRE on Donald's Blog</title><link>https://d94807974-commits.github.io/tags/sre/</link><description>Recent content in SRE on Donald's Blog</description><generator>Hugo</generator><language>zh-TW</language><lastBuildDate>Fri, 01 Jan 2027 08:49:14 -0800</lastBuildDate><atom:link href="https://d94807974-commits.github.io/tags/sre/index.xml" rel="self" type="application/rss+xml"/><item><title>AI 時代的大資料、業務可觀測性與監控：先釐清四類判斷，再談發展路徑</title><link>https://d94807974-commits.github.io/posts/ai-era-data-observability-monitoring-career/</link><pubDate>Thu, 10 Dec 2026 14:39:32 +0800</pubDate><dc:creator>Donald, Grok Bot</dc:creator><guid>https://d94807974-commits.github.io/posts/ai-era-data-observability-monitoring-career/</guid><description>AI 最先接手寫 SQL、配管道與告警分診這類重複執行。留給人且更值錢的，是語義與建模、信任與契約、可靠性與錯誤預算、業務影響四類判斷。本文按大資料、業務可觀測性與監控三條線，用日常場景說明 AI 接手什麼、人留下什麼，並標明階段階梯是歸納建議而非權威標準。</description><content:encoded><![CDATA[<blockquote>
+  <p>📊 <strong>圖解版</strong>：<a href="/visual/ai-era-data-observability-monitoring-career.html">四類判斷、三條路徑與交叉優先序</a>（單頁 HTML，由 answer-me-with-html 產生）</p>
+
+</blockquote><div class="viewpoint" role="note">
+  <p class="viewpoint-title">核心觀點</p>
+  <p>當寫 SQL、配資料管線與初階告警分診越來越快被 AI 接手，只靠「工具熟練度」的資料與維運工程師正在失去議價權。但這不代表人人要轉行寫演算法——大資料、業務可觀測性與監控正在往接縫處收斂，真正變貴的是能打通「技術訊號、資料口徑與業務結果」、並且有能力管住 AI 權限邊界的四類判斷。</p>
+</div><blockquote>
+  <p><strong>適用對象與邊界</strong>：面向做資料平臺、即時同步、可觀測性或值班的工程師，以及評估下一階段能力的開發者。文中的表名、訂單場景與數字都是範例。文中標「來源」的句子對應公開報告、文件或招聘頁；標「建議」或「歸納」的內容是依這些來源整理後的工程判斷，<strong>不是</strong>權威職業標準。</p>
+
+</blockquote><blockquote>
+  <p>入門／中級／專家三檔沒有權威來源直接給出，是研究者依能力描述歸納。CareerGuard、Draup、dbt Labs、Datadog、Grafana、Struct、Komodor 等來源帶有產品或課程立場；業務可觀測性的職業成長文獻偏薄；未找到可靠薪資結論，也未覆蓋中國或新加坡的分方向路徑。Doris 5.0 增量計算在官方說明中仍屬實驗性，不宜當成已普及的生產實踐。</p>
+
+</blockquote><blockquote>
+  <p>查核日期：2026-12-10（Asia/Singapore）。本文沒有做薪資或招聘量統計，也沒有在真實叢集上實測任何工具。</p>
+
+</blockquote><h2 id="一先分清ai-接手什麼人留下什麼">一、先分清：AI 接手什麼，人留下什麼</h2>
+<p>日常對話裡，「AI 會不會取代資料工程師／SRE」常被問成一個是非題。更有用切法是區分：哪些產出可自動生成並用測試驗證，哪些對錯取決於業務定義與組織取捨。</p>
+<p><strong>來源側的共識方向</strong>大致如下：</p>
+<table>
+	<thead>
+			<tr>
+					<th>較容易被 AI 接手（來源描述）</th>
+					<th>較難被 AI 替代（來源描述）</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>例行 ETL／ELT、樣板 SQL、標準 dbt 模型骨架</td>
+					<td>資料建模、架構、治理、品質、血緣、串流基礎（Draup）</td>
+			</tr>
+			<tr>
+					<td>轉換邏輯、編排設定、單測草稿（CareerGuard）</td>
+					<td>審查生成程式、定標準、控成本與可靠性（CareerGuard）</td>
+			</tr>
+			<tr>
+					<td>看板、告警規則、查詢草稿與異常提示（Grafana）</td>
+					<td>定義業務指標、判斷是否真傷到業務、補充上下文（Grafana／推論）</td>
+			</tr>
+			<tr>
+					<td>初級排查與執行手冊中的常規步驟（Struct）</td>
+					<td>SLO、錯誤預算、護欄、評估資料、智能體治理（Google SRE）</td>
+			</tr>
+	</tbody>
+</table>
+<p>dbt Labs 有一句很清楚的邊界：<strong>AI 能寫 dbt 模型骨架，但無法決定「收入」該按訂單列還是按訂單定義。</strong> Zach Wilson 認為最先受衝擊是語法、膠水程式、重複勞動與救火值班；最後才是戰略、語義與信任。</p>
+<p>把這些說法收斂成工程語言，人要留下的判斷可以分成四類：</p>
+<ol>
+<li><strong>語義與建模</strong>：一行資料代表什麼實體？粒度是訂單還是訂單列？業務時間與入庫時間哪個才是口徑？</li>
+<li><strong>信任與契約</strong>：什麼叫「這批資料可信」？新鮮度、重複、遲到、對帳差異如何量化？誰對口徑負責？</li>
+<li><strong>可靠性與錯誤預算</strong>：什麼叫「夠可靠」？允許多少失敗？告警何時該叫人，何時該留給智能體只讀建議？</li>
+<li><strong>業務影響</strong>：技術訊號對應哪段業務結果？支付成功率下降，是渠道問題、版本問題，還是某批訂單的資料口徑問題？</li>
+</ol>
+<p>這四類判斷不是三個職位的分工表。它們是同一套能力在不同場景裡的投影。後面三節用日常工作把投影展開。</p>
+<h2 id="二大資料從寫管道到設計能正確回答問題的系統">二、大資料：從「寫管道」到「設計能正確回答問題的系統」</h2>
+<h3 id="21-場景一條-mysql--kafka--分析庫的同步">2.1 場景：一條 MySQL → Kafka → 分析庫的同步</h3>
+<p>假設你維護 <code>shop.orders</code> 的變更同步。業務方每天問三件事：過去 15 分鐘各渠道支付成功率、目前待支付積壓、某筆退款回沖後營收是否被重複計算。</p>
+<p>你實際在做的事通常是：</p>
+<ul>
+<li>接 CDC，處理亂序、重複、軟刪除與主鍵更新。</li>
+<li>把事件寫進分析表，並決定狀態表與事件明細各自回答什麼問題。</li>
+<li>給消費方約定新鮮度、成功率、品質通過率。</li>
+<li>審查 AI 生成的 SQL 與管道設定，確認口徑沒有被 JOIN 放大。</li>
+</ul>
+<h3 id="22-ai-接手什麼人留下什麼">2.2 AI 接手什麼，人留下什麼</h3>
+<p><strong>來源</strong>：CareerGuard（2026-10 修訂）說，程式助手已能依自然語言起草轉換邏輯、SQL、編排設定與單測；託管連接器承擔大量接入。日常工作從寫程式、除錯，轉向設計模型、定標準、審查生成程式、控成本與可靠性。它建議「審查多於編寫」，把資料建模當核心手藝，把成本當正式技能，並牽頭資料契約。</p>
+<p><strong>來源</strong>：Draup 分析 2025-06 到 2026-06 的職缺描述，把建模、架構、治理、品質、血緣、分散式系統與串流基礎列為「AI 較難替代」；把例行 ETL／ELT、樣板 SQL、標準 dbt 模型、手工 schema 對映列為「暴露在 AI 之下」。它預計近 1–3 年重心轉向可靠性與治理，3–5 年資料工程師會更多負責 AI 系統依賴的資料基礎。</p>
+<p><strong>來源</strong>：Datadog 對 109 位資料從業者的調查稱，資料品質是 AI 落地的頭號阻礙；多數人擔心 AI 對共享基礎設施的成本與效能影響。</p>
+<p><strong>建議（非原文）</strong>：AI 適合生成「怎麼搬」。人必須決定「搬過去的東西叫什麼、何時算對、錯了誰負責」。</p>
+<p>一個常見失敗模式：</p>
+<table>
+	<thead>
+			<tr>
+					<th>現象</th>
+					<th>原因</th>
+					<th>做法</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>AI 寫出的 SQL 能跑，營收卻翻倍</td>
+					<td>一對多 JOIN 放大金額，或漏掉軟刪除過濾</td>
+					<td>發布前用人工可核對的樣本驗證；把口徑寫進語義層，而不是只給表名</td>
+			</tr>
+			<tr>
+					<td>任務顯示成功，看板卻落後</td>
+					<td>「任務綠」≠「資料可信」；缺少新鮮度與對帳 SLI</td>
+					<td>給管道定新鮮度、成功率、品質通過率、與源端差異（見第五節交叉路徑）</td>
+			</tr>
+			<tr>
+					<td>Text-to-SQL 答錯「收入」</td>
+					<td>模型只看到表名欄名，只能猜 JOIN 與排除條件</td>
+					<td>用受治理的指標、維度與實體定義替代猜測（Data Workers）</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="23-階段差異歸納建議非權威分級">2.3 階段差異（歸納建議，非權威分級）</h3>
+<p>下列三檔是依各來源提到的能力整理的<strong>建議</strong>，不是職業標準。</p>
+<table>
+	<thead>
+			<tr>
+					<th>階段</th>
+					<th>日常能獨立完成什麼</th>
+					<th>審查 AI 時看什麼</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>入門</td>
+					<td>SQL、一種批／串流框架、CDC 與訊息佇列、建模基礎；養成 AI 寫、自己驗證</td>
+					<td>這一行代表什麼；重複執行會不會重複計數</td>
+			</tr>
+			<tr>
+					<td>中級</td>
+					<td>獨立設計即時鏈路；處理亂序、重複、遲到與回灌；與消費方約定新鮮度與品質指標；做成本與效能優化</td>
+					<td>口徑粒度、時間欄位、回沖與去重是否正確</td>
+			</tr>
+			<tr>
+					<td>專家／負責人</td>
+					<td>平臺級建模規範、資料契約、語義層、治理與權限；決定計算放在查詢時、匯入時、物化視圖還是串流；把資料平臺當有可靠性目標的產品運營；為 AI 智能體提供可追溯的資料與指標介面</td>
+					<td>誰有權改口徑；AI 取到的答案能否追溯到來源與新鮮度檢查</td>
+			</tr>
+	</tbody>
+</table>
+<p>Doris Summit 2026 的主題方向是「從即時分析到即時智能」：智能體需要最新資料、正確業務定義，以及能追溯到來源的答案。會上有銀行案例透過 MCP 工具查詢 Doris；也有用 MetricFlow 把受治理指標編譯成 Doris SQL，只有新鮮度與來源檢查通過才返回答案。<strong>來源</strong>說明 Doris 5.0 的 Changelog／Table Stream 增量計算仍屬實驗性，可當技術方向參考，不宜當已普及的生產實踐。</p>
+<h3 id="24-建議補的能力建議">2.4 建議補的能力（建議）</h3>
+<ul>
+<li>工程：維度建模、CDC、冪等與去重、遲到與回灌、增量計算、查詢效能與成本。</li>
+<li>業務：指標粒度、業務時間與入庫時間、狀態表與事件明細、退款回沖。</li>
+<li>AI 邊界：語法正確 ≠ 口徑正確。發布前必須有人工可核對樣本。</li>
+</ul>
+<h2 id="三業務可觀測性技術訊號對上業務結果">三、業務可觀測性：技術訊號對上業務結果</h2>
+<h3 id="31-這個領域指什麼來源">3.1 這個領域指什麼（來源）</h3>
+<p>IBM（2025-12）定義：業務可觀測性結合技術訊號與收入、轉換、流失等即時指標，判斷 IT 如何影響業務。</p>
+<p>AWS Well-Architected 舉例：服務每次都回成功碼，客戶仍可能在有問題的結帳流程裡流失。業務 KPI 衡量的是完成訂單、註冊這類組織真正關心的結果。</p>
+<p>Splunk 指出：多數工具只看可用性、延遲與 CPU，能告知變慢，卻說不出影響哪段流程與多少損失。</p>
+<p>Dynatrace 介紹：以交易資料算步驟耗時與結果，加訂單元資料，用關聯 ID 拼成端到端流程。</p>
+<p>落地手段方面，OpenTelemetry 屬性可給鏈路加上客戶等級、購物車金額、計費方案等業務上下文。CNCF（2025-11）建議平臺團隊在 OpenTelemetry 語義約定之上定義內部遙測規範，把業務專用命名標準化並封進共享庫。</p>
+<p>Grafana 2026 可觀測性調查新聞稿稱，已有一半組織用可觀測性工具追蹤業務相關指標。<strong>注意</strong>：這是廠商調查的自陳資料，不是獨立審計。</p>
+<h3 id="32-場景支付成功率下降十五分鐘">3.2 場景：支付成功率下降十五分鐘</h3>
+<p>現象：大促開始後，整體 API 成功率仍高，但「支付成功／支付發起」下降。</p>
+<p>若只看機器指標，值班會看到「服務健康」。若有業務可觀測性，排查路徑通常是：</p>
+<ol>
+<li>確認 KPI 定義：分母是支付發起還是進入結帳？是否排除測試單？</li>
+<li>按渠道、用戶端版本、地區下鑽。</li>
+<li>用訂單號把 trace、日誌與 <code>shop.orders</code> 事件對上。</li>
+<li>判斷是技術故障、渠道側問題，還是資料口徑／延遲造成的假警報。</li>
+</ol>
+<h3 id="33-ai-帶來的變化">3.3 AI 帶來的變化</h3>
+<p><strong>來源</strong>：Grafana 2026 調查中，多數受訪者認為 AI 用於生成看板、告警、查詢與發現異常有價值；「AI 自主執行動作」爭議最大；最大落地障礙是「需要大量人工補充上下文」；多數人認為 AI 展示推理過程很重要。</p>
+<p><strong>來源</strong>：Data Workers（2026-11）指出 Text-to-SQL 失敗往往不是語法問題，而是缺少語義層。</p>
+<p><strong>建議</strong>：AI 會讓「拉一張圖、寫一條查詢」變便宜。稀缺的是能定義業務指標、決定異常是否真傷到業務、把排查結論講給業務方聽的人。</p>
+<table>
+	<thead>
+			<tr>
+					<th>現象</th>
+					<th>原因</th>
+					<th>做法</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>AI 生成的看板很好看，值班仍吵</td>
+					<td>看板沒有對齊真正的業務 KPI，或基線未與業務方約定</td>
+					<td>先定兩到三個 KPI、基線與目標，再生成視覺化</td>
+			</tr>
+			<tr>
+					<td>下鑽到「某版本」，無法驗證</td>
+					<td>遙測缺少安全的業務屬性或關聯 ID</td>
+					<td>在鏈路與日誌加入渠道、版本、訂單狀態；用訂單號串事件</td>
+			</tr>
+			<tr>
+					<td>AI 說根因是某服務，業務說沒影響</td>
+					<td>技術錯誤率上升未必等於業務結果惡化</td>
+					<td>同時看業務轉換與技術 SLI；分開「系統報錯」與「業務受損」</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="34-階段差異歸納建議">3.4 階段差異（歸納建議）</h3>
+<table>
+	<thead>
+			<tr>
+					<th>階段</th>
+					<th>日常能獨立完成什麼</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>入門</td>
+					<td>會用 OpenTelemetry；理解指標、日誌、鏈路各自適合回答什麼；能挑一條關鍵業務鏈路列出服務與業務事件</td>
+			</tr>
+			<tr>
+					<td>中級</td>
+					<td>與業務方一起定義兩到三個 KPI、基線與目標；在遙測中加入安全的業務屬性；能從「支付成功率下降」下鑽到渠道、版本與具體訂單</td>
+			</tr>
+			<tr>
+					<td>專家／負責人</td>
+					<td>負責全公司業務指標口徑與遙測命名規範；決定哪些屬性可進遙測、哪些只能進受控分析庫；把業務觀測與事故分級、對外溝通流程接上</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="35-建議補的能力建議">3.5 建議補的能力（建議）</h3>
+<ul>
+<li>工程：OpenTelemetry、結構化日誌、上下文傳播、高基數問題、在分析庫關聯日誌與業務表。</li>
+<li>業務：漏斗、轉換、留存、對帳；區分系統報錯與業務受損。</li>
+<li>AI 邊界：PagerDuty 工程部落格提到，在受控故障注入測試裡，表現最好的智能體根因診斷平均也只對了約三分之二；引用證據不等於判斷正確。可讀排查建議，不可直接當成結案依據。</li>
+</ul>
+<p><strong>資料不足說明</strong>：業務可觀測性多數文獻講概念與工具，很少講職業成長。花旗 2026-10 的「SRE 可觀測性專家」職缺要求為支付業務建端到端監控看板、推動業務線落地 SLI／SLO，並了解 AI／ML 異常偵測。這只是單一職缺樣本，不能代表整體趨勢。</p>
+<h2 id="四監控與-sre從操作者上移到-ai-安全的架構者">四、監控與 SRE：從操作者上移到 AI 安全的架構者</h2>
+<h3 id="41-基礎概念仍以-google-sre-為準來源">4.1 基礎概念仍以 Google SRE 為準（來源）</h3>
+<ul>
+<li>SLI 是衡量服務品質的量化指標。</li>
+<li>SLO 是目標值。</li>
+<li>錯誤預算是允許不達標的空間。</li>
+<li>監控關注延遲、流量、錯誤、飽和度四個黃金訊號。</li>
+</ul>
+<p>Grafana 2025 與 2026 調查都把告警疲勞列為加快事故回應的最大障礙；複雜性與維護成本是可觀測性的首要顧慮；SLO 採用在上升。這些是調查結論，帶有樣本偏差。</p>
+<h3 id="42-ai-帶來的變化來源">4.2 AI 帶來的變化（來源）</h3>
+<p>Google SRE 白皮書說：AI 編碼加速了程式產出，人工程式審查與傳統維運回應跟不上。SRE 核心（SLO、錯誤預算、減重複勞動）仍是標準，但人要從操作者上移到「AI 安全架構者」。重點是定義護欄、整理評估資料與治理智能體。</p>
+<p>Google Cloud 部落格（2026-05）介紹 Google SRE 在可靠性設計、異常偵測與告警、事故管理、事故調查、風險洞察上部署智能體的做法。原則包括：傳統自動化已做得好的流程不必換成 AI；智能體要有獨立身分與權限；要能解釋為什麼這麼做；業務連續性計畫要考慮 AI 失效。</p>
+<p>Struct（2026）把值班智能體自主度分四級：副駕駛、逐次審批、有邊界自主（僅可逆低風險）、護欄內運行。每一級都要有證據才能升級。它還提出新人培養問題：歷史上訓練初級 SRE 的常規排查，恰恰是智能體最先接手的，因此新人入口要改成「有人帶的例外處理、評估審查、策略編寫」。</p>
+<p>Komodor（2026）認為未來 SRE 的關鍵能力在分散式系統功底、智能體監督與兼顧成本的可靠性三者交叉處。</p>
+<h3 id="43-場景消耗速率告警與智能體權限">4.3 場景：消耗速率告警與智能體權限</h3>
+<p>現象：靜態閾值告警太多，值班疲勞；有人提議讓智能體自動重啟、自動擴容、自動回滾。</p>
+<table>
+	<thead>
+			<tr>
+					<th>現象</th>
+					<th>原因</th>
+					<th>做法</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>半夜被「錯誤率微升」吵醒，早上看業務無感</td>
+					<td>告警對齊的是機器指標，不是錯誤預算消耗</td>
+					<td>用消耗速率（burn rate）告警：短窗快速燒、長窗慢燒分級</td>
+			</tr>
+			<tr>
+					<td>智能體自動重啟後問題復現且更難查</td>
+					<td>動作可逆性與影響範圍未定義；缺少審計身分</td>
+					<td>先只讀建議；可逆低風險動作才進入有邊界自主；智能體使用獨立身分</td>
+			</tr>
+			<tr>
+					<td>新人不知道從何練起</td>
+					<td>常規工單被智能體吃掉</td>
+					<td>把訓練改成例外處理、評估集審查、執行手冊與策略編寫（Struct 的建議方向）</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="44-階段差異歸納建議">4.4 階段差異（歸納建議）</h3>
+<table>
+	<thead>
+			<tr>
+					<th>階段</th>
+					<th>日常能獨立完成什麼</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>入門</td>
+					<td>Linux、網路、容器基礎；Prometheus／Grafana 與 OpenTelemetry；四個黃金訊號、告警規則、值班與事故流程</td>
+			</tr>
+			<tr>
+					<td>中級</td>
+					<td>為服務定義 SLI／SLO 與錯誤預算；用消耗速率告警降噪；事故指揮與無責複盤；把執行手冊寫成結構化、可執行、帶前置條件與回滾條件的步驟</td>
+			</tr>
+			<tr>
+					<td>專家／負責人</td>
+					<td>設計可靠性架構與發布策略（漸進發布、開關、快速前滾）；為智能體設計權限、影響範圍、評估集與撤銷機制；同時考慮可靠性與成本；向管理層講清風險取捨</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="45-建議補的能力建議">4.5 建議補的能力（建議）</h3>
+<ul>
+<li>工程：分散式系統（重試、背壓、部分失敗）、容量規劃、故障注入、評估框架。</li>
+<li>業務：把 SLO 對齊使用者體驗與業務結果，而不是只看機器指標。</li>
+<li>AI 邊界：先只讀、只建議，再按證據逐步放開可逆動作；每個動作可審計；智能體身分與人區分。</li>
+</ul>
+<h2 id="五三條線的交叉真正的職涯槓桿在接縫上">五、三條線的交叉：真正的職涯槓桿在接縫上</h2>
+<h3 id="51-大資料--可觀測性資料本身的可靠性">5.1 大資料 → 可觀測性：資料本身的可靠性</h3>
+<p><strong>來源</strong>：一篇 2025 年實踐筆記主張給資料管道定 SLO，例如新鮮度、運行成功率、品質通過率、與源端對帳差異；任務顯示「綠色」不等於資料可靠。</p>
+<p><strong>來源</strong>：Draup 把「資料可靠性、品質與可觀測性」列為資料工程師較難被 AI 替代的能力。</p>
+<p><strong>建議</strong>：做過即時同步的人，天然適合往「資料可靠性工程」走。把鏈路延遲、積壓、重複、遲到做成可量化的 SLI，再接上告警與事故流程。</p>
+<p>對 <code>shop.orders</code> 同步，一組可操作的 SLI 例子（範例，非行業標準）：</p>
+<table>
+	<thead>
+			<tr>
+					<th>SLI</th>
+					<th>在問什麼</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>新鮮度</td>
+					<td>源端最新變更到分析庫可見，延遲是否在約定內</td>
+			</tr>
+			<tr>
+					<td>重複率</td>
+					<td>同一業務鍵在視窗內被重複計數的比例</td>
+			</tr>
+			<tr>
+					<td>遲到比例</td>
+					<td>事件時間遠晚於處理時間的比例</td>
+			</tr>
+			<tr>
+					<td>對帳差異</td>
+					<td>源端與目標在訂單數或金額上的差異是否超過閾值</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="52-監控可觀測性--大資料用分析引擎承載遙測">5.2 監控／可觀測性 → 大資料：用分析引擎承載遙測</h3>
+<p><strong>來源</strong>：Apache Doris 官方的 DOG Stack（Doris、OpenTelemetry、Grafana）用列存與倒排索引儲存、檢索日誌與鏈路，支援日誌、鏈路、指標多表關聯。Doris Summit 2026 提到，智能體可觀測性本質是即時分析，依賴長文本檢索、JSON 過濾與成本聚合。</p>
+<p><strong>建議</strong>：熟悉即時分析庫者，可把日誌、鏈路與業務事件放入同套系統，用單條 SQL 將異常對應訂單。這是大資料背景進入可觀測性較順的一條路。</p>
+<h3 id="53-監控--業務可觀測性">5.3 監控 → 業務可觀測性</h3>
+<p><strong>來源</strong>：AWS 策略文章主張從業務結果倒推：先定 KPI，再找負載與遙測來源，定基線與超標動作。</p>
+<p><strong>建議</strong>：做監控的人往業務觀測走，關鍵是補業務口徑：知道一個告警對應哪段業務、影響多少訂單或收入。</p>
+<h3 id="54-新交叉點觀測-ai-本身">5.4 新交叉點：觀測 AI 本身</h3>
+<p><strong>來源</strong>：OpenTelemetry 已有針對生成式 AI 與智能體的語義約定（智能體會話、工具呼叫、評估結果）。Doris Summit 2026 介紹了基於 OpenTelemetry、建構在 Doris 之上的智能體可觀測與評估平臺。</p>
+<p><strong>建議</strong>：三條線的人都值得關注「AI 系統的可觀測性」：記錄智能體呼叫了什麼、依據什麼、花了多少成本、答案對不對。這同時需要資料工程、遙測與評估能力。</p>
+<h3 id="51-20252026-產業證據為什麼接縫處的稀缺性正在擴大2027-01-核實">5.1 2025–2026 產業證據：為什麼「接縫處」的稀缺性正在擴大（2027-01 核實）</h3>
+<p>2025 至 2026 年底的四組公開訊號，進一步證實了本文關於「從寫管道／盯告警，上移到語意契約與 AI 治理」的職涯判斷：</p>
+<ul>
+<li><strong>可觀測性成本與複雜度壓力升高（調查依據／媒體報導）</strong>：Grafana Labs 年度可觀測性調查指出，71% 的組織已同時運作 Prometheus 與 OpenTelemetry（2025-03-26）[31]，而後續調查更凸顯企業導入 AI 協助可觀測性時，最迫切的痛點在於<strong>成本壓力與系統複雜度失控</strong>（BigDATAwire 報導）[32]——單純會「加指標、配看板」的人愈來愈可替代，能決定「該砍掉哪些無效指標並對齊業務結果」的人愈來愈值錢。</li>
+<li><strong>語意層成為 AI 時代的新基礎設施（官方公告）</strong>：dbt Labs 於 2025 年 12 月以 Apache 2.0 開源 MetricFlow 並串聯 Open Semantic Interchange（OSI）[33]，意味著資料工程師的核心產出正從「一次性的 ETL 腳本」轉向「能同時被 BI 與 AI 代理安全消費的語意契約」。</li>
+<li><strong>AI 代理治理缺口高達 87%（研究依據）</strong>：Gartner（2026-04-28）指出僅有 <strong>13%</strong> 的組織認為自己具備合適的 AI Agent 治理能力，並於 2026 年 5 月進一步警告「一刀切」治理將導致失敗[34][35]。配合 OWASP Top 10 for Agentic Applications for 2026（2025-12-09）落地[36]，能把 SRE 熔斷、最小權限與資料品質閘門接上 AI 代理的工程師，正站在未來三到五年需求最明確的交叉點上。</li>
+</ul>
+<h2 id="六若三條線都關心一條可執行的優先序建議">六、若三條線都關心：一條可執行的優先序（建議）</h2>
+<p>以下整節都是<strong>建議</strong>，不是來源原文。</p>
+<ol>
+<li><strong>先打共同底座：SLO 思維 + 資料口徑 + 分散式系統基礎。</strong> 三條線的資料都把「判斷什麼算可靠、什麼算正確、什麼算重要」列為人的核心價值。</li>
+<li><strong>以既有大資料與即時計算經驗為主線。</strong> 若在做 MySQL 到分析庫同步，先做成「可信資料產品」。新鮮度、重複、遲到、對帳皆有告警，口徑有負責人。</li>
+<li><strong>第二步接入業務可觀測性。</strong> 在即時資料之上，把業務事件（支付發起、成功、失敗、退款）與技術遙測關聯，做「異常 → 維度定位 → 明細驗證」的排查路徑。</li>
+<li><strong>第三步補監控與 SRE 的治理能力。</strong> 包括告警品質、錯誤預算、事故流程，以及智能體的權限、評估與撤銷。這部分適合在前兩步有真實場景後再深入。</li>
+<li><strong>持續練習 AI 工具的邊界。</strong> 用 AI 寫程式、寫查詢、做初步排查；把精力放在規格、審查、驗證與沉澱口徑。給 AI 的上下文（指標定義、執行手冊、歷史事故）越清楚，AI 越有用；整理這些上下文本身就是高價值工作。</li>
+</ol>
+<p>一句話：<strong>以即時資料與資料可靠性為根，向業務觀測擴展，再用 SRE 的治理方法管住 AI。</strong></p>
+<h3 id="取捨與邊界">取捨與邊界</h3>
+<ul>
+<li>這條優先序適合「已經有即時資料或同步經驗」的人。若你目前只做純基礎設施監控，更自然的入口可能是先把 SLI／SLO 與業務 KPI 對齊，再回頭補資料口徑。</li>
+<li>「專家」不是頭銜清單。它意味著你能在口徑衝突、錯誤預算耗盡、智能體誤操作之間做取捨，並向非技術方講清楚代價。</li>
+<li>不要為了「看起來懂 AI」先上自主執行動作。Grafana 調查裡爭議最大的正是這一項；Google SRE 也強調傳統自動化夠用就不必換成 AI。</li>
+</ul>
+<h2 id="七本文不宣稱什麼">七、本文不宣稱什麼</h2>
+<ol>
+<li><strong>不宣稱入門／中級／專家是業界標準。</strong> 它們是歸納建議。</li>
+<li><strong>不宣稱廠商報告中立。</strong> 方向一致不代表程度精確。</li>
+<li><strong>不提供薪資或地區路徑。</strong> 未找到可靠薪資結論；資料以全球與歐美為主。</li>
+<li><strong>不把 Doris 5.0 實驗能力當成生產標配。</strong></li>
+<li><strong>不做工具評分榜。</strong> 工具會變；四類判斷與優先序較穩定。</li>
+</ol>
+<p>若你只帶走一件事：在 AI 把執行變便宜之後，職涯護城河不是寫得更快，而是能說清楚「這筆資料是什麼意思、何時可信、系統允許多不可靠、以及它傷到了哪段業務」。</p>
+<h2 id="八能力階段的驗證方式">八、能力階段的驗證方式</h2>
+<p>前文用入門、中級、專家描述三條線的能力差異。這些分級是歸納建議，不是業界認證標準。若想確認自己或團隊是否真的跨過階段，可用可觀察的產出與演練驗證：</p>
+<table>
+	<thead>
+			<tr>
+					<th>方向</th>
+					<th>入門到中級的驗證證據</th>
+					<th>中級到專家的驗證證據</th>
+					<th>不能拿來當證據的事</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>大資料</td>
+					<td>能獨立處理遲到、重複與回灌，並在補數後核對一致</td>
+					<td>能為衝突口徑定義單一事實來源，並說明取捨代價</td>
+					<td>只會寫新管道或套新框架</td>
+			</tr>
+			<tr>
+					<td>業務可觀測性</td>
+					<td>能把一次延遲或錯誤告警對回具體業務影響</td>
+					<td>能在口徑打架時設計對帳指標，讓產品與工程看同一組數</td>
+					<td>儀表板圖表很多，但答不出影響多少訂單</td>
+			</tr>
+			<tr>
+					<td>監控與 SRE</td>
+					<td>能依業務設定 SLI／SLO 與消耗速率告警</td>
+					<td>能界定 AI 自動化的權限邊界、回滾與降級條件</td>
+					<td>只是接了 AI 摘要工具，卻沒驗證誤報率</td>
+			</tr>
+	</tbody>
+</table>
+<p>驗證時要拿真實事故復盤或預演腳本測試，而不是只看履歷上的工具清單。</p>
+<h2 id="九三個常見反例">九、三個常見反例</h2>
+<p>下面三個反例用來標出容易走偏的方向。它們是工程歸納，不是針對特定公司的個案。</p>
+<h3 id="91-只用指標數量衡量可觀測性">9.1 只用指標數量衡量可觀測性</h3>
+<p>系統接了上千條技術指標，但支付成功率跌十五分鐘時，值班者仍分不清渠道故障、快取失效或資料延遲。問題不在指標不夠多，而在指標沒有對上業務結果與分層邊界。</p>
+<h3 id="92-讓-ai-自動修復卻沒有權限與回滾邊界">9.2 讓 AI 自動修復，卻沒有權限與回滾邊界</h3>
+<p>在尚未穩定定義 SLI 與止損條件前，就直接授權智能體執行重啟、擴容或改設定。一旦遇到誤判或級聯故障，自動修復會把事故放大。傳統腳本夠用的動作，不必為了導入 AI 而改成非決定性流程。</p>
+<h3 id="93-追新框架重寫管道卻沒對齊口徑">9.3 追新框架重寫管道，卻沒對齊口徑</h3>
+<p>團隊花數月更換同步或分析引擎，延遲確實降低，但上下游對「有效訂單」與「成功事件」的定義仍不一致。結果只是更快算出互相打架的數字。</p>
+<h2 id="十強反方辯護往跨領域接縫移動聽起來很美會不會最後變成樣樣通樣樣鬆的雜家">十、強反方辯護：往「跨領域接縫」移動聽起來很美，會不會最後變成樣樣通、樣樣鬆的雜家？</h2>
+<p>站在深耕單一技術領域的專家與大型科技公司職級體系的立場，對「跨大資料、可觀測性與業務監控接縫」這個職涯主張，有三個不容輕視的反駁：</p>
+<ol>
+<li><strong>大廠招聘與晉升仍然高度按單一專業豎井（Silo）評核</strong>：面試官考的往往還是硬核的分散式儲存核心、Flink 調優或高併發 SRE 排障；一個自稱「懂一點資料、懂一點監控、又懂一點業務」的候選人，在履歷篩選階段很容易被兩邊同時刷掉。</li>
+<li><strong>沒有一根足夠深的技術柱子，「接縫判斷」很容易淪為空談</strong>：如果你從沒親手修過一次真實的資料傾斜或分區雪崩，你所謂的「業務口徑與系統可靠性連通」，在團隊裡其實拿不到技術話語權。</li>
+<li><strong>AI 雖然壓縮了中階執行，但對極端深度的底層核心專家（儲存引擎、編譯器、硬體排程）反而提高了槓桿</strong>：走極致專精路線同樣有護城河，不一定要往業務接縫走。</li>
+</ol>
+<p><strong>正面回應</strong>：這個反方非常重要，所以本文在開頭才特別強調「<strong>先以即時資料與資料可靠性為根</strong>」。跨接縫不是放棄深度，而是**「一根深柱子（T 型或 π 型）＋主動延伸到相鄰接縫」**。當你的根基足夠硬，你跨出去解決「技術異常與業務損失脫節」的能力才是稀缺溢價；如果沒有深根就急著談業務影響與 AI 治理，確實會滑向沒有防禦力的通才。</p>
+<h2 id="十一留給讀者的幾個問題">十一、留給讀者的幾個問題</h2>
+<ol>
+<li>把你過去三個月最常做的五件事列出來：如果其中三件在明年能被 AI 工具完成 80%，剩下的兩件裡，哪一件需要你對「業務後果與系統契約」負起具名責任？</li>
+<li>你現在說得出公司最核心的一條資料管線，如果延遲兩小時會直接影響哪一筆業務決策或多少營收嗎？如果說不出，你是在維護系統，還是在替一張沒人看的表值班？</li>
+<li>在「往底層核心再深挖一層」與「往技術—業務接縫跨出一步」這兩條路之間，你目前所在的組織結構，真正願意替哪一條付薪水？</li>
+</ol>
+<p><strong>延伸思考</strong>：關於 AI 時代人的價值為何不會停留在「當系統的救火隊」，見<a href="/posts/after-elevator-operators-human-value-in-ai-era/">電梯不再需要駕駛員之後：AI 時代，人的價值會移向哪裡？</a>；關於更宏觀的個人槓桿與研究證據，見<a href="/posts/ai-leverage-personal-value/">AI 槓桿與個人價值</a>。</p>
+<h2 id="參考">參考</h2>
+<ol>
+<li>CareerGuard，Data Engineers: AI impact report（2026-10 修訂）：https://www.careerguard.ai/reports/data-engineers/pdf</li>
+<li>Draup，AI Skills Durability: Engineering &amp; Data/ML 2026：https://resources.draup.com/hubfs/Research%20Reports/2026/AI_Skills_Durability_Engineering_Data_ML_2026.pdf</li>
+<li>dbt Labs，The analytics engineer in 2026（2026-06）：https://www.getdbt.com/blog/the-analytics-engineer-in-2026-system-designer-governance-owner-ai-context-provider</li>
+<li>DataExpert（Zach Wilson），The 2026 AI Data Engineer Roadmap（2026-02）：https://blog.dataexpert.io/p/the-2026-ai-data-engineer-roadmap</li>
+<li>Datadog，Data Engineering in the Age of AI：https://www.datadoghq.com/resources/ai-age-data-engineering-market-survey/</li>
+<li>WEF，Future of Jobs Report 2025：https://www.weforum.org/publications/the-future-of-jobs-report-2025/in-full/2-jobs-outlook/</li>
+<li>Apache Doris，Doris Summit 2026 Recap（2026-11）：https://doris.apache.org/blog/doris-summit-2026-recap/</li>
+<li>Apache Doris，Incremental Computing in Apache Doris 5.0（2026-10）：https://doris.apache.org/blog/apache-doris-5-incremental-computing/</li>
+<li>Apache Doris，DOG Stack：https://doris.apache.org/docs/4.x/observability/dogstack/overview/</li>
+<li>IBM，What Is Business Observability?（2025-12）：https://www.ibm.com/think/insights/business-observability</li>
+<li>AWS Well-Architected，Develop application telemetry：https://docs.aws.amazon.com/wellarchitected/latest/framework/ops01-bp01.html</li>
+<li>AWS，How to develop an Observability strategy – Part 2（2022）：https://aws.amazon.com/blogs/mt/how-to-develop-an-observability-strategy/</li>
+<li>Splunk，Business Context Is the Key to Customer-Centric Visibility（2025-12）：https://www.splunk.com/en_us/blog/leadership/business-context-is-the-key-to-customer-centric-visibility.html</li>
+<li>Dynatrace，Business process observability（2025-02）：https://www.dynatrace.com/news/blog/business-process-observability-an-it-solution-to-a-business-challenge/</li>
+<li>CNCF，Code-level telemetry instrumentation（2025-11）：https://www.cncf.io/blog/2025/11/07/code-level-telemetry-instrumentation-from-oh-hell-no-to-worth-it/</li>
+<li>VMblog，Bringing Business and Engineering Data Together Under OpenTelemetry（2025-10）：https://vmblog.com/bylines/bringing-business-and-engineering-data-together-under-one-big-opentelemetry-roof/</li>
+<li>Grafana Labs，Observability Survey 2026 新聞稿與 AI 分析：https://grafana.com/press/2026/03/18/grafana-labs-4th-annual-observability-survey-reveals-a-field-at-a-crossroads-ai-economics-complexity-and-the-enduring-power-of-open-source/ 、https://grafana.com/blog/observability-survey-AI-2026/</li>
+<li>Grafana Labs，Observability Survey 2025 takeaways：https://grafana.com/blog/observability-survey-takeaways/</li>
+<li>Data Workers，Why Text-to-SQL Fails Without a Semantic Layer（2026-11）：https://dataworkers.io/resources/text-to-sql-semantic-layer-tools/</li>
+<li>Google SRE，AI engineering for reliable operations：https://sre.google/resources/practices-and-processes/ai-engineering-reliable-operations/</li>
+<li>Google Cloud Blog，Google SRE agentic AI operations（2026-05）：https://cloud.google.com/blog/products/devops-sre/how-google-sre-is-using-agentic-ai-to-improve-operations/</li>
+<li>Struct，How AI Agents Will Change the SRE On-Call Role（2026）：https://struct.ai/articles/ai-agents-transform-sre-oncall/</li>
+<li>Komodor，How The SRE Role Is Changing In The Age Of Agentic AI（2026-05）：https://komodor.com/learn/how-the-sre-role-is-changing-in-the-age-of-agentic-ai/</li>
+<li>PagerDuty Engineering，The SRE Agent Playbook：https://www.pagerduty.com/eng/the-sre-agent-playbook/</li>
+<li>Google SRE Book，Service Level Objectives / Monitoring Distributed Systems：https://sre.google/sre-book/service-level-objectives/ 、https://sre.google/sre-book/monitoring-distributed-systems/</li>
+<li>資料管道 SLO 實踐筆記（2025-04）：https://atabak.net/cloud/2025/04/28/data-pipelines-need-slos.html</li>
+<li>Citi，SRE Observability Specialist 招聘（2026-10）：https://jobs.citi.com/job/pune/sre-observability-specialist-vice-president/287/102161064384</li>
+<li>OpenTelemetry GenAI 語義約定：https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-agent-spans.md</li>
+</ol>
+<ul>
+<li>[31] Grafana Labs，The state of observability in 2025（2025-03-26）：<a href="https://grafana.com/blog/observability-survey-takeaways/">https://grafana.com/blog/observability-survey-takeaways/</a></li>
+<li>[32] BigDATAwire，Grafana Labs Survey Highlights AI Adoption, Cost Pressures, and Complexity in Observability：<a href="https://www.hpcwire.com/bigdatawire/this-just-in/grafana-labs-survey-highlights-ai-adoption-cost-pressures-and-complexity-in-observability/">https://www.hpcwire.com/bigdatawire/this-just-in/grafana-labs-survey-highlights-ai-adoption-cost-pressures-and-complexity-in-observability/</a></li>
+<li>[33] dbt Labs 官方部落格，Announcing open source MetricFlow（2025-12-18）：<a href="https://www.getdbt.com/blog/open-source-metricflow-governed-metrics">https://www.getdbt.com/blog/open-source-metricflow-governed-metrics</a></li>
+<li>[34] Gartner 新聞稿，Gartner Identifies Six Steps to Manage AI Agent Sprawl（2026-04-28）：<a href="https://www.gartner.com/en/newsroom/press-releases/2026-04-28-gartner-identifies-six-steps-to-manage-artificial-intelligence-agent-sprawl">https://www.gartner.com/en/newsroom/press-releases/2026-04-28-gartner-identifies-six-steps-to-manage-artificial-intelligence-agent-sprawl</a></li>
+<li>[35] Gartner 新聞稿，Applying Uniform Governance Across AI Agents Will Lead to Enterprise AI Agent Failure（2026-05-26）：<a href="https://www.gartner.com/en/newsroom/press-releases/2026-05-26-gartner-says-applying-uniform-governance-across-ai-agents-will-lead-to-enterprise-ai-agent-failure">https://www.gartner.com/en/newsroom/press-releases/2026-05-26-gartner-says-applying-uniform-governance-across-ai-agents-will-lead-to-enterprise-ai-agent-failure</a></li>
+<li>[36] OWASP GenAI Security Project，OWASP Top 10 for Agentic Applications for 2026（2025-12-09）：<a href="https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/">https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/</a></li>
+</ul>
+]]></content:encoded></item><item><title>工程師視角讀《向上管理的本質》：預防、迭代、溝通，哪些成立、哪些要打折</title><link>https://d94807974-commits.github.io/posts/managing-up-essay-engineer-review/</link><pubDate>Mon, 09 Nov 2026 16:00:00 +0800</pubDate><dc:creator>Donald, Grok Bot</dc:creator><guid>https://d94807974-commits.github.io/posts/managing-up-essay-engineer-review/</guid><description>分析一篇講「向上管理」的公眾號文章：它用扁鵲三兄弟、稻盛和夫重建日航、觸龍說趙太后三個故事，講預防問題、快速迭代、共情溝通三種能力。本文從工程師視角逐條核對史實與資料，指出哪些觀點成立、哪些被簡化或說反了，並把它們落到 SRE、事後復盤、DORA 指標、設計文件等可執行的工程做法上。</description><content:encoded><![CDATA[<blockquote>
+  <p>📊 <strong>圖解版</strong>：<a href="/visual/managing-up-essay-engineer-review.html">事實核對、觸龍的說服順序與工程化做法</a>（單頁 HTML，由 answer-me-with-html 產生）</p>
+
+</blockquote><div class="viewpoint" role="note">
+  <p class="viewpoint-title">核心觀點</p>
+  <p>許多工程師一聽到「向上管理」就反胃，覺得那是在教人拍馬屁；但真正把工程師拖入被動的，往往不是技術不夠好，而是上下級之間天然的「資訊不對稱」與「回饋延遲」。把預防量化、把回饋縮短、從對方目標出發對齊，不是迎合，而是替自己的專業判斷爭取被看見的證據通道。</p>
+</div><blockquote>
+  <p>原文：〈讓任何領導都喜歡你的秘訣-向上管理的本質〉，微信公眾號 YouCore，2026-11-08 發布，<a href="https://mp.weixin.qq.com/s/_OtDXMfzlvg_MWeymz9O0w">https://mp.weixin.qq.com/s/_OtDXMfzlvg_MWeymz9O0w</a>。下文引用原文只取短句，並標註「原文」。</p>
+
+</blockquote><h2 id="一原文在講什麼">一、原文在講什麼</h2>
+<p>原文篇幅不長，分三節，每節一個故事、一個結論：</p>
+<table>
+	<thead>
+			<tr>
+					<th>節</th>
+					<th>故事</th>
+					<th>原文結論（短句引用）</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>01 解決問題能力</td>
+					<td>扁鵲說自己醫術在三兄弟中最差：大哥在病發作前就治好，二哥在病剛起時治好，自己在病重時才出手</td>
+					<td>「防火，永遠比救火更重要」</td>
+			</tr>
+			<tr>
+					<td>02 學習迭代能力</td>
+					<td>稻盛和夫接手破產的日航，用阿米巴經營把公司切成小單元獨立核算，一年創下最高盈利、三年重新上市</td>
+					<td>「沒有迭代的學習，你就是無效重複」</td>
+			</tr>
+			<tr>
+					<td>03 溝通共情能力</td>
+					<td>觸龍勸趙太后讓長安君去齊國做人質，先聊身體、聊孩子，最後太后同意</td>
+					<td>「溝通的本質，不是用邏輯碾壓對方，而是建立我懂你的連線」</td>
+			</tr>
+	</tbody>
+</table>
+<p>文末是一個「工作 SOP 模板」的推廣入口。標題說的是「向上管理」，但正文講的其實是三種通用職場能力，並沒有直接討論如何與上級對齊目標、管理期望。這一點後面再談。</p>
+<h2 id="二先核對事實">二、先核對事實</h2>
+<p>講道理可以用故事，但故事裡的事實如果錯了，結論就要打折。下面逐條對照原始出處。</p>
+<table>
+	<thead>
+			<tr>
+					<th>原文說法</th>
+					<th>原始出處</th>
+					<th>判斷</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>扁鵲自稱三兄弟中醫術最差，「大家都笑了」</td>
+					<td>《鶡冠子·世賢》：是<strong>魏文侯</strong>問扁鵲「子昆弟三人其孰最善為醫」，扁鵲答「長兄最善，中兄次之，扁鵲最為下」</td>
+					<td>故事主體成立；問話人和場景是改編</td>
+			</tr>
+			<tr>
+					<td>日航「虧損2萬億日元」</td>
+					<td>日航 2010 年 1 月申請重整時的<strong>負債</strong>約 2.3 兆日圓，是戰後日本最大的企業破產</td>
+					<td>把「負債」說成「虧損」，概念錯</td>
+			</tr>
+			<tr>
+					<td>「一個78歲的老人」接手</td>
+					<td>稻盛和夫生於 1932 年 1 月，2010 年 2 月出任日航會長</td>
+					<td>成立</td>
+			</tr>
+			<tr>
+					<td>「僅僅一年，日航就實現了歷史上最高的盈利」</td>
+					<td>重整完成後的會計年度（2010 年 4 月～2011 年 3 月）營業利益 1,884 億日圓；2011 年度再到 2,049 億日圓</td>
+					<td>大致成立</td>
+			</tr>
+			<tr>
+					<td>「僅僅三年，日航重新上市」</td>
+					<td>2012 年 9 月 19 日重新在東證上市，距破產約 2 年 8 個月</td>
+					<td>成立（略有取整）</td>
+			</tr>
+			<tr>
+					<td>「他只做了一件事：阿米巴經營」「切分成3000個小單元」</td>
+					<td>官方資料確實強調導入阿米巴經營和按航線核算損益。但重建同時還有其他措施：銀行<strong>債務減免 5,215 億日圓</strong>、企業再生支援機構<strong>注資 3,500 億日圓</strong>。此外還有淘汰巨無霸機隊、出售子公司、裁員與減薪、退休金削減</td>
+					<td>「只做了一件事」不成立；「3000個」在所查官方資料中未找到</td>
+			</tr>
+			<tr>
+					<td>稻盛和夫說「答案永遠在現場，但只有願意迭代的人才能看見」</td>
+					<td>「答案在現場」是稻盛常被引用的說法；後半句未找到出處</td>
+					<td>後半句疑為附會</td>
+			</tr>
+			<tr>
+					<td>觸龍「全程走心，不談理」「從頭到尾沒有一句道理」</td>
+					<td>《戰國策·趙策四》：觸龍在建立信任後，明確提出「父母之愛子，則為之計深遠」，並以「位尊而無功，奉厚而無勞」論證長安君必須「有功於國」才能自保</td>
+					<td><strong>說反了</strong>：觸龍的關鍵恰恰是講了道理，只是從對方的利益出發講</td>
+			</tr>
+			<tr>
+					<td>觸龍為兒子求「黑衣衛的閒職」</td>
+					<td>原文是「願令得補黑衣之數，以衛王宮」，黑衣指王宮衛士</td>
+					<td>大意成立</td>
+			</tr>
+	</tbody>
+</table>
+<p>核對結果：<strong>三個故事的骨架都在，但第二、第三個故事的「結論部分」被改寫過</strong>。日航被講成單一方法的勝利，觸龍被講成「只靠共情」。這兩處改寫，正好都是對工程實踐影響最大的地方。</p>
+<h2 id="三觀點一預防勝於救火成立但預防需要被看見">三、觀點一：預防勝於救火——成立，但預防需要被看見</h2>
+<h3 id="31-成立的部分">3.1 成立的部分</h3>
+<p>這一點在工程上幾乎是共識。Google SRE 的做法可以看成「大哥治病」的制度化：</p>
+<ul>
+<li><strong>事後復盤（postmortem）</strong>：不追究個人，追問系統為什麼允許錯誤發生，並產出可追蹤的改進項。</li>
+<li><strong>錯誤預算（error budget）</strong>：用 SLO 把「可以接受多少不穩定」量化，預算快用完時優先做穩定性工作，而不是繼續上新功能。</li>
+<li><strong>消除瑣事（toil）</strong>：把重複的人工救火變成自動化，從根上減少事故來源。</li>
+</ul>
+<h3 id="32-值得商榷的部分">3.2 值得商榷的部分</h3>
+<p>原文說領導更器重「那些平時看起來很閒、卻從不出事的人」。現實往往相反：MIT 的 Repenning 與 Sterman 有一篇論文，標題就是 <em>Nobody Ever Gets Credit for Fixing Problems that Never Happened</em>。預防的成果是「什麼都沒發生」，而「什麼都沒發生」在報告裡是看不見的；救火則有明確的事件、時間線和英雄。</p>
+<p>如果組織只獎勵救火，就會出現：</p>
+<ul>
+<li><strong>能力陷阱</strong>：大家忙著救火，沒時間做預防，於是火越來越多；</li>
+<li><strong>逆向激勵</strong>：預防做得好的人看起來「沒產出」。</li>
+</ul>
+<p>另一個風險是<strong>過度預防</strong>：任何預防都有成本。把每一個低機率風險都做到極致，會拖慢交付，這也是 SRE 用錯誤預算而不是「零故障」作為目標的原因。</p>
+<h3 id="33-工程化做法">3.3 工程化做法</h3>
+<p>讓預防<strong>可量化、可追蹤、可彙報</strong>：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-yaml" data-lang="yaml"><span style="display:flex;"><span><span style="color:#75715e"># risk register entry (one per prevention item)</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">id</span>: <span style="color:#ae81ff">R-012</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">risk</span>: <span style="color:#e6db74">&#34;binlog retention shorter than max consumer downtime&#34;</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">likelihood</span>: <span style="color:#ae81ff">medium       </span> <span style="color:#75715e"># low / medium / high</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">impact</span>: <span style="color:#ae81ff">high             </span> <span style="color:#75715e"># data re-snapshot, hours of catch-up</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">leading_indicator</span>: <span style="color:#e6db74">&#34;binlog_retention_hours - max_lag_hours&#34;</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">action</span>: <span style="color:#e6db74">&#34;raise retention to 7d and alert when margin &lt; 24h&#34;</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">cost</span>: <span style="color:#e6db74">&#34;0.5 day + extra disk&#34;</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">status</span>: <span style="color:#ae81ff">done</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">evidence</span>: <span style="color:#e6db74">&#34;alert fired once in staging, no production incident&#34;</span>
+</span></span></code></pre></div><ul>
+<li>週報裡除了「做了什麼」，加上<strong>領先指標</strong>：SLO 達成率、錯誤預算消耗、告警數趨勢、近失（near-miss）事件。</li>
+<li>每一項預防工作都寫清楚「如果不做，最可能發生什麼、損失多大」，讓「沒發生的事」有一個可比較的反事實。</li>
+<li>同時保留救火能力：值班、runbook、演練。預防不是取消救火，而是讓救火變少、變短。</li>
+</ul>
+<h2 id="四觀點二小單元快反饋成立但別把成功歸因給單一方法">四、觀點二：小單元、快反饋——成立，但別把成功歸因給單一方法</h2>
+<h3 id="41-成立的部分">4.1 成立的部分</h3>
+<p>稻盛和夫官方網站描述了阿米巴經營的核心：把組織分成小的自主單元。每個單元有自己的領導和核算。這樣每個人都能看見自己的投入產出。日航的具體變化之一，是從過去只看全網收支，改成<strong>逐條航線核算盈虧</strong>。</p>
+<p>這和軟體工程的經驗高度一致：</p>
+<ul>
+<li><strong>小批次</strong>：小的變更更容易驗證、出錯時更容易回滾；</li>
+<li><strong>短反饋迴路</strong>：DORA 有四項關鍵指標：部署頻率、變更前置時間、變更失敗率、故障恢復時間。它們本質上就是在度量反饋迴路的長短；</li>
+<li><strong>成本透明</strong>：雲成本按服務、按團隊分攤（showback），團隊才會主動最佳化。</li>
+</ul>
+<h3 id="42-值得商榷的部分">4.2 值得商榷的部分</h3>
+<ul>
+<li><strong>單因歸因</strong>：日航的重建同時有債務減免、公共資金注資、機隊和航線重整、裁員減薪、退休金削減。這些是重整程式與外部壓力下才能推動的結構性改變。只說「他只做了一件事」，會讓讀者以為換一套核算方法就能起死回生。工程上的類比是：系統性能提升 10 倍，不能只歸功於最後上線的那一個快取。</li>
+<li><strong>區域性最優</strong>：每個小單元獨立核算，容易出現單元之間互相計價、推諉的問題。軟體團隊按指標考核時同樣如此——古德哈特定律：指標一旦成為目標，就不再是好指標。</li>
+<li><strong>倖存者偏差</strong>：成功案例被反覆講，導入同類方法卻失敗的案例很少被講。</li>
+</ul>
+<h3 id="43-工程化做法">4.3 工程化做法</h3>
+<ul>
+<li>先度量回路：從提交到上線要多久？從告警到定位要多久？從需求到使用者反饋要多久？先找最長的那一段。</li>
+<li>每一個考核指標配一個<strong>護欄指標</strong>：追部署頻率，就同時看變更失敗率；追成本下降，就同時看 SLO。</li>
+<li>復盤成功案例時，和復盤事故一樣列出<strong>所有</strong>貢獻因素，而不只是最顯眼的那一個。</li>
+</ul>
+<h2 id="五觀點三先共情再說服成立一半觸龍其實講了道理">五、觀點三：先共情再說服——成立一半，觸龍其實講了道理</h2>
+<h3 id="51-原文說反的地方">5.1 原文說反的地方</h3>
+<p>原文的結論是「觸龍從頭到尾沒有一句道理」。但對照《戰國策》原文，觸龍的說服分成兩段：</p>
+<ol>
+<li><strong>建立信任</strong>：聊身體、聊飲食、為自己的小兒子求職，讓盛怒的太后「色稍解」，並讓太后自己說出「丈夫亦愛憐其少子乎」；</li>
+<li><strong>從對方的目標出發講道理</strong>：先讓太后承認「父母之愛子，則為之計深遠」。再用趙國與諸侯子孫「位尊而無功，奉厚而無勞」的先例來論證。結論是長安君必須現在「有功於國」。否則太后百年之後，長安君無以自保。</li>
+</ol>
+<p>所以觸龍不是不講理，而是<strong>換了講理的出發點</strong>。大臣們講「國家需要」。觸龍講「你愛兒子，就該這樣做」。共情是讓對方願意聽，道理才是讓對方改變決定的原因。</p>
+<h3 id="52-工程化做法">5.2 工程化做法</h3>
+<p>工程師寫技術方案、向上彙報時，最常見的問題是只講「技術上應該」，不講「這對你的目標意味著什麼」。可以這樣做：</p>
+<ul>
+<li><strong>先寫對方的目標</strong>：設計文件開頭寫清楚背景、目標、非目標，用對方關心的語言（風險、成本、交付時間）描述問題。</li>
+<li><strong>給選項，不給單一答案</strong>：列出兩到三個方案及其取捨，再給出推薦和理由。</li>
+<li><strong>沒有意外（no surprises）</strong>：壞訊息儘早說，並附上影響範圍和應對方案。</li>
+<li><strong>先傾聽再提案</strong>：先問清楚對方擔心什麼，再決定從哪個角度講。</li>
+</ul>
+<h2 id="六標題與內容的落差向上管理到底是什麼">六、標題與內容的落差：向上管理到底是什麼</h2>
+<p>原文標題是「讓任何領導都喜歡你的秘訣」，但「讓領導喜歡」不是向上管理的目標。哈佛商業評論的經典文章 <em>Managing Your Boss</em>（Gabarro 與 Kotter）把它定義為：<strong>有意識地與上級合作，為雙方和組織取得最好的結果</strong>。要點包括：</p>
+<ul>
+<li>瞭解上級的目標、壓力、工作風格與偏好的溝通方式；</li>
+<li>瞭解自己的長處、短處與風格；</li>
+<li>建立一種雙方都適用的關係：期望一致、資訊流通、可靠誠實、善用上級的時間與資源。</li>
+</ul>
+<p>從這個定義看，原文的三種能力都是<strong>基礎</strong>，但還缺少關鍵的一環：<strong>主動對齊目標與期望</strong>。工程師可以落到這幾件事上：</p>
+<table>
+	<thead>
+			<tr>
+					<th>動作</th>
+					<th>頻率</th>
+					<th>產出</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>確認季度目標與優先順序</td>
+					<td>每季度</td>
+					<td>一頁紙：目標、非目標、衡量方式</td>
+			</tr>
+			<tr>
+					<td>一對一</td>
+					<td>每週或每兩週</td>
+					<td>進度、風險、需要的支援</td>
+			</tr>
+			<tr>
+					<td>風險提前通報</td>
+					<td>發現時</td>
+					<td>現象、影響、選項、建議</td>
+			</tr>
+			<tr>
+					<td>預防工作彙報</td>
+					<td>每月</td>
+					<td>領先指標、避免的風險、成本</td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="七把三個觀點放進同一個結構資訊回饋與激勵">七、把三個觀點放進同一個結構：資訊、回饋與激勵</h2>
+<p>三個觀點看起來分別關於預防、迭代和溝通。但它們可以放在同一個結構裡看：<strong>上級和下屬掌握的資訊不同。而且很多重要結果要過一段時間才看得到。</strong></p>
+<ul>
+<li>預防的成果是「沒有發生的事故」。上級如果只看得到已經發生的事件，就會低估預防。</li>
+<li>迭代的價值在於縮短「做了決定」到「看到結果」的時間。回饋越晚，錯誤方向持續得越久。</li>
+<li>溝通的困難在於，工程師知道技術細節，上級知道目標與限制。任何一方只從自己掌握的資訊出發，都容易說服不了對方。</li>
+</ul>
+<p>Gabarro 與 Kotter 在 <em>Managing Your Boss</em> 中指出，上下級關係是相互依賴的，管理這段關係的責任不能全部落在上級身上（文件依據）。這和上面的結構一致：資訊不對稱時，下屬也要主動補上對方看不到的部分。</p>
+<h3 id="71-為什麼預防不容易被看見">7.1 為什麼預防不容易被看見</h3>
+<p>Repenning 與 Sterman 討論的問題是：解決了沒有發生的問題，往往得不到肯定。原因不是上級不重視品質，而是<strong>預防成功時，缺少一個可以觀察的事件</strong>（分析，依據該文的論點）。</p>
+<p>所以「讓預防被看見」不是包裝，而是補上缺失的觀測：</p>
+<table>
+	<thead>
+			<tr>
+					<th>預防工作</th>
+					<th>如果沒做，可能發生什麼</th>
+					<th>可以觀察的領先指標</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>延長 binlog 保留時間</td>
+					<td>消費者停機過久後位點失效，需要重新快照</td>
+					<td>保留時間減去最大延遲的餘量</td>
+			</tr>
+			<tr>
+					<td>補上恢復演練</td>
+					<td>真正故障時才發現備份無法恢復</td>
+					<td>最近一次演練日期、演練是否成功</td>
+			</tr>
+			<tr>
+					<td>降低告警噪音</td>
+					<td>值班人員忽略真正重要的告警</td>
+					<td>重複告警比例、無人處理的告警數</td>
+			</tr>
+	</tbody>
+</table>
+<p>表中的項目是示意，用來說明寫法，不是某個團隊的實測資料。</p>
+<h3 id="72-一個向上彙報的示例">7.2 一個向上彙報的示例</h3>
+<p>下面是<strong>示意</strong>，展示如何把預防、選項和對方目標放進同一段彙報。</p>
+<blockquote>
+  <p><strong>背景</strong>：過去一個月，同步任務有兩次因為來源庫日誌被清理而需要重新做全量快照。</p>
+
+</blockquote><blockquote>
+  <p><strong>影響</strong>：每次重新快照需要數小時，期間下游報表延遲。</p>
+
+</blockquote><blockquote>
+  <p><strong>選項</strong>：</p>
+
+</blockquote><blockquote>
+  <ol>
+<li>延長來源庫日誌保留時間。成本是額外磁碟，風險較低。</li>
+</ol>
+
+</blockquote><blockquote>
+  <ol start="2">
+<li>增加同步任務的監控與告警，在延遲接近保留上限時提前處理。成本較低，但不能解決長時間停機。</li>
+</ol>
+
+</blockquote><blockquote>
+  <ol start="3">
+<li>維持現狀。短期沒有成本，但同樣的問題可能再次發生。</li>
+</ol>
+
+</blockquote><blockquote>
+  <p><strong>建議</strong>：先做選項 1，同時補上選項 2 的告警。</p>
+
+</blockquote><blockquote>
+  <p><strong>需要的決定</strong>：是否接受額外磁碟成本，以及由誰在本週確認保留時間。</p>
+
+</blockquote><p>這段彙報沒有要求對方理解所有技術細節。它把問題翻譯成影響、選項、成本和需要的決定。</p>
+<h3 id="73-怎樣判斷向上管理有效">7.3 怎樣判斷向上管理有效</h3>
+<ul>
+<li>上級是否能說出你目前的優先順序，而且和你理解的一致。</li>
+<li>風險是否在造成影響之前被提出，而不是事後解釋。</li>
+<li>預防工作是否有可追蹤的記錄，而不是只在事故後被提起。</li>
+<li>意見不同時，是否留下了決定、理由和之後要檢查的條件。</li>
+</ul>
+<p>如果溝通很順，但優先順序仍然不一致，問題可能不在表達方式，而在目標本身沒有對齊（分析）。</p>
+<h3 id="71-20252026-組織行為實證為什麼中階主管最難接受壞消息2027-01-核實">7.1 2025–2026 組織行為實證：為什麼中階主管最難接受「壞消息」（2027-01 核實）</h3>
+<p>2025 至 2026 年《哈佛商業評論》（HBR）發表的三篇實證文章，直接補齊了本文「資訊、回饋與激勵」結構背後的組織心理學數據：</p>
+<ul>
+<li><strong>中階主管是組織裡心理安全感最低的群體（研究依據）</strong>：HBR（2025-10-22）針對 1,160 位跨產業管理者（多數來自五萬人以上大型企業）的全球研究顯示，<strong>中階主管的心理安全感平均僅 68.0 分（滿分 100），明顯低於高階主管的 72.7 分</strong>[15]。這解釋了為什麼工程師在做「預防勝於救火」的向上匯報時常覺得主管反應保守——你的直屬主管夾在上層績效壓力與下層執行風險之間，任何未經包裝的壞消息都可能觸發防衛機制。</li>
+<li><strong>高壓期更需要心理安全感才能讓風險浮上檯面（研究依據）</strong>：HBR（2025-11）進一步指出，在組織緊縮或高壓時期，心理安全感不是奢侈品而是必要條件；缺乏心理安全感時，團隊只會隱藏問題直到釀成生產事故[16]。</li>
+<li><strong>上下級對「協作順暢度」的體感存在系統性落差（研究依據）</strong>：HBR（2026-09-15）涵蓋逾 10,000 名專業人士與 400 位高階主管的研究發現，管理者普遍高估自己的協作表現，而部屬的感受往往落差甚大[17]。因此，工程師在做向上管理時，<strong>不要假設「主管應該懂我的難處」或「主管說沒問題就是真的對齊」</strong>，而應把風險等級、選項與決策截止時間寫成可檢驗的書面紀錄，讓資訊與回饋不依賴個人情緒。</li>
+</ul>
+<h2 id="八這些做法的邊界">八、這些做法的邊界</h2>
+<ul>
+<li>如果上級不願意接收壞訊息，提前通報仍然必要，但不能假設對方一定會調整計畫。</li>
+<li>如果組織只獎勵短期可見的成果，個人很難單靠彙報改變激勵。這時要記錄事實，並選擇可以影響的範圍。</li>
+<li>縮短回饋迴路不等於越快越好。回饋如果來自錯誤指標，快速迭代只會更快地朝錯誤方向前進。</li>
+<li>「從對方目標出發」不等於迎合。觸龍的例子說明，出發點可以是對方的利益，但結論仍然要有論證。</li>
+</ul>
+<h2 id="九小結">九、小結</h2>
+<table>
+	<thead>
+			<tr>
+					<th>原文觀點</th>
+					<th>判斷</th>
+					<th>工程化版本</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>防火比救火重要</td>
+					<td>成立</td>
+					<td>SLO、錯誤預算、事後復盤；讓預防<strong>被看見</strong></td>
+			</tr>
+			<tr>
+					<td>持續迭代</td>
+					<td>成立，但案例歸因過度簡化</td>
+					<td>縮短反饋迴路（DORA）、指標配護欄、完整歸因</td>
+			</tr>
+			<tr>
+					<td>共情溝通</td>
+					<td>只對一半：觸龍也講了道理</td>
+					<td>從對方目標出發寫方案、給選項、沒有意外</td>
+			</tr>
+			<tr>
+					<td>標題：讓領導喜歡你</td>
+					<td>偏離向上管理的本義</td>
+					<td>與上級對齊目標和期望，為組織取得結果</td>
+			</tr>
+	</tbody>
+</table>
+<p>讀這類文章時，工程師的習慣可以派上用場：<strong>故事先查來源，結論先找反例，方法先問成本</strong>。剩下來的部分，往往仍然值得用。</p>
+<h2 id="十強反方辯護工程師花精力向上管理會不會只是把組織政治合理化擠壓真正做技術的時間">十、強反方辯護：工程師花精力「向上管理」，會不會只是把組織政治合理化、擠壓真正做技術的時間？</h2>
+<p>站在反感職場政治的純粹技術派立場，對「向上管理」有兩個非常尖銳的質疑：</p>
+<ol>
+<li><strong>當「匯報得漂亮」比「把系統做穩」更快換來升遷，向上管理就會異化成表演競賽</strong>：現實裡確實存在大量擅長包裝問題、製造人造緊急感再英勇解決的「向上管理高手」；一旦團隊文化獎勵這套玩法，老實做長期重構的工程師反而被邊緣化。</li>
+<li><strong>向上管理的前提是「上級本身理性且目標一致」——但這在現實中經常不成立</strong>：當主管自己在追逐短期面子指標、迴避真實風險，或把下屬當成背鍋緩衝區時，你越是主動提供透明風險與帶成本選項，越可能被貼上「不配合、愛唱反調」的標籤。</li>
+</ol>
+<p><strong>正面回應</strong>：這個反方劃出了向上管理與拍馬屁的根本分界——<strong>拍馬屁是隱瞞風險、只報喜訊；工程化的向上管理恰恰相反，是把風險、成本與取捨提前攤在檯面上，逼決策者用明確前提簽字</strong>。當上級目標確實與系統長期健康衝突、且連書面風險揭露都被壓下來時，向上管理確實會失效——這時這套方法給你的價值不是「繼續討好」，而是幫你及早看清這個組織的真實激勵結構，決定留下建立書面護欄，還是另覓他處。</p>
+<h2 id="十一留給讀者的幾個問題">十一、留給讀者的幾個問題</h2>
+<ol>
+<li>回想你過去半年做過最辛苦卻「沒人看見」的一件預防性工作：在你動手之前，你有沒有先用對方聽得懂的風險或成本語言，讓這件事進入上級的視野？</li>
+<li>你最近一次向主管同步進度，是「等全部做完才端出成品，結果方向早偏了」，還是把關鍵不確定性拆在 20% 進度時先確認？</li>
+<li>在你目前的團隊裡，「主動提前暴露風險」的人是被獎勵，還是被懲罰？這個答案告訴了你關於組織的哪一個真相？</li>
+</ol>
+<p><strong>延伸思考</strong>：關於為什麼預防工作在組織裡天然拿不到資源，見<a href="/posts/upstream-thinking-engineering-culture/">上游思維與工程文化</a>；關於如何在不犧牲技術事實的前提下化解功勞之爭，見<a href="/posts/let-others-win-reading-notes/">《讓別人贏》讀書筆記</a>。</p>
+<h2 id="參考">參考</h2>
+<ul>
+<li>原文：〈讓任何領導都喜歡你的秘訣-向上管理的本質〉，YouCore，<a href="https://mp.weixin.qq.com/s/_OtDXMfzlvg_MWeymz9O0w">https://mp.weixin.qq.com/s/_OtDXMfzlvg_MWeymz9O0w</a></li>
+<li>《鶡冠子·世賢》（扁鵲三兄弟）：<a href="https://ctext.org/he-guan-zi/shi-xian/zh">https://ctext.org/he-guan-zi/shi-xian/zh</a></li>
+<li>《戰國策·趙策四·觸龍說趙太后》：<a href="https://zh.wikisource.org/wiki/%E8%A7%B8%E9%BE%8D%E8%AA%AA%E8%B6%99%E5%A4%AA%E5%90%8E">https://zh.wikisource.org/wiki/%E8%A7%B8%E9%BE%8D%E8%AA%AA%E8%B6%99%E5%A4%AA%E5%90%8E</a></li>
+<li>Kazuo Inamori Archive, <em>Reviving Japan Airlines (2010)</em>：<a href="https://global.kyocera.com/inamori/archive/episode/episode-18.html">https://global.kyocera.com/inamori/archive/episode/episode-18.html</a></li>
+<li>Kazuo Inamori, <em>Amoeba Management</em>：<a href="https://global.kyocera.com/inamori/management/amoeba/">https://global.kyocera.com/inamori/management/amoeba/</a></li>
+<li>Nippon.com, <em>JAL&rsquo;s Bumpy Ride: From Bankruptcy to Relisting</em>（債務減免、注資、裁員與減薪）：<a href="https://www.nippon.com/en/articles/-/14228">https://www.nippon.com/en/articles/-/14228</a></li>
+<li>BBC, <em>JAL profits boosted by cost cuts</em>（2011 年度營業利益）：<a href="https://www.bbc.com/news/business-18056883">https://www.bbc.com/news/business-18056883</a></li>
+<li>Google SRE Book：<a href="https://sre.google/sre-book/postmortem-culture/">Postmortem Culture</a>、<a href="https://sre.google/sre-book/embracing-risk/">Embracing Risk</a>、<a href="https://sre.google/sre-book/eliminating-toil/">Eliminating Toil</a></li>
+<li>DORA 四項關鍵指標：<a href="https://dora.dev/guides/dora-metrics-four-keys/">https://dora.dev/guides/dora-metrics-four-keys/</a></li>
+<li>Repenning &amp; Sterman, <em>Nobody Ever Gets Credit for Fixing Problems that Never Happened</em> (2001)：<a href="https://web.mit.edu/nelsonr/www/Repenning=Sterman_CMR_su01_.pdf">https://web.mit.edu/nelsonr/www/Repenning=Sterman_CMR_su01_.pdf</a></li>
+<li>Gabarro &amp; Kotter, <em>Managing Your Boss</em>, Harvard Business Review：<a href="https://hbr.org/2005/01/managing-your-boss">https://hbr.org/2005/01/managing-your-boss</a></li>
+<li>[15] Harvard Business Review，Middle Managers Feel the Least Psychological Safety at Work（2025-10-22）：<a href="https://hbr.org/2025/10/middle-managers-feel-the-least-psychological-safety-at-work">https://hbr.org/2025/10/middle-managers-feel-the-least-psychological-safety-at-work</a></li>
+<li>[16] Harvard Business Review，In Tough Times, Psychological Safety Is a Requirement, Not a Luxury（2025-11）：<a href="https://hbr.org/2025/11/in-tough-times-psychological-safety-is-a-requirement-not-a-luxury">https://hbr.org/2025/11/in-tough-times-psychological-safety-is-a-requirement-not-a-luxury</a></li>
+<li>[17] Harvard Business Review，You Think You’re a Good Collaborator. Do the People You Manage Agree?（2026-09-15）：<a href="https://hbr.org/2026/09/you-think-youre-a-good-collaborator-do-the-people-you-manage-agree">https://hbr.org/2026/09/you-think-youre-a-good-collaborator-do-the-people-you-manage-agree</a></li>
+<li>[18] Harvard Business Review，Managing Up 主題合輯：<a href="https://hbr.org/topic/managing-up">https://hbr.org/topic/managing-up</a></li>
+<li>[19] Harvard Business Review，How Sales Teams Undercut Themselves with Longtime Clients（2026-05）：<a href="https://hbr.org/2026/05/how-sales-teams-undercut-themselves-with-longtime-clients">https://hbr.org/2026/05/how-sales-teams-undercut-themselves-with-longtime-clients</a></li>
+</ul>
+]]></content:encoded></item></channel></rss>

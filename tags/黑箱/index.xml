@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>黑箱 on Donald's Blog</title><link>https://d94807974-commits.github.io/tags/%E9%BB%91%E7%AE%B1/</link><description>Recent content in 黑箱 on Donald's Blog</description><generator>Hugo</generator><language>zh-TW</language><lastBuildDate>Fri, 01 Jan 2027 08:41:15 -0800</lastBuildDate><atom:link href="https://d94807974-commits.github.io/tags/%E9%BB%91%E7%AE%B1/index.xml" rel="self" type="application/rss+xml"/><item><title>《控制論與科學方法論》讀書筆記：把「控制」從下命令，重新理解為縮小可能性空間</title><link>https://d94807974-commits.github.io/posts/cybernetics-scientific-methodology-reading-notes/</link><pubDate>Fri, 01 Jan 2027 02:21:00 +0800</pubDate><dc:creator>Donald, Grok Bot</dc:creator><guid>https://d94807974-commits.github.io/posts/cybernetics-scientific-methodology-reading-notes/</guid><description>金觀濤、華國凡《控制論與科學方法論》（1983 首版 / 2025 萬有引力修訂版）讀書筆記：從可能性空間、負回饋、共軛控制、穩態結構、突變與黑箱認識論五章脈絡切入，對照 Ashby 必要多樣性定律與現代軟體／AI 系統的可觀測性與失控邊界。</description><content:encoded><![CDATA[<blockquote>
+  <p>📊 <strong>圖解版</strong>：<a href="/visual/cybernetics-scientific-methodology-reading-notes.html">可能性空間、負回饋延遲振盪與黑箱認識論</a>（單頁 HTML，由 answer-me-with-html 產生）</p>
+
+</blockquote><div class="viewpoint" role="note">
+  <p class="viewpoint-title">核心觀點</p>
+  <p>《控制論與科學方法論》最核心的思維轉換，是把「控制」重新定義為<strong>在可能性空間裡縮小不確定性</strong>，把「認識」重新定義為<strong>在可觀察變數與可控制變數受限的條件下逼近黑箱</strong>；這套框架幾乎原封不動地對應到現代分散式系統的可觀測性與 AI 代理護欄，但當面對開放演化、目標自身會漂移的複雜適應系統時，古典控制論的「固定目標＋穩態」假設也會顯露邊界。</p>
+</div><blockquote>
+  <p>素材說明：我沒有讀過《控制論與科學方法論》全書正文。本文對全書架構與核心概念的梳理，依據廣東人民出版社（萬有引力）2025 年 3 月修訂版的公開書籍介紹、完整五章目錄與公開書摘，以及控制論經典文獻背景（W. Ross Ashby 1956 <em>An Introduction to Cybernetics</em>）。文中明確區分「書中章節與公開主張」與「本文的工程分析與延伸」。</p>
+
+</blockquote><h2 id="一書籍資訊與時代背景">一、書籍資訊與時代背景</h2>
+<p>《控制論與科學方法論》由金觀濤、華國凡合著，最初於 1983 年由科學出版社出版，1988 年曾推出臺灣版，是 1980 年代華語世界「走向未來」思潮中最具影響力的科學方法論普及經典之一。2025 年 3 月，廣東人民出版社（萬有引力）推出了經過作者修訂增補的新版（240 頁，ISBN 9787218183282）。</p>
+<p>從公開書摘可以看到全書的哲學基調：</p>
+<blockquote>
+  <p>「與其說我們這個世界是建立在必然性之上的，倒不如說是建立在偶然性之上的，許多物理事件僅僅是大量時間統計平均的結果。從不確定性的角度來看待事物的發生和發展，是現代科學和經典決定論的一個重要區別。」</p>
+
+</blockquote><p>這句話放到今天看依然不過時。許多工程師在寫單機程式時習慣「決定論直覺」——給定輸入 A，必然得到輸出 B；但一旦進入分散式系統、網路延遲、高併發與大型語言模型（LLM）的機率輸出，世界立刻回到統計與不確定性的領域。</p>
+<p>從學科譜系來看，控制論由美國數學家諾伯特・維納（Norbert Wiener）於 1948 年出版的《控制論：或關於在動物和機器中控制和通訊的科學》（<em>Cybernetics: Or Control and Communication in the Animal and the Machine</em>）正式奠基，核心突破在於把「回饋（feedback）」與「資訊傳輸」抽離為跨生物與工程機器的統一分析語言（百科依據，Britannica）。其後英國管理控制論學者史塔福・比爾（Stafford Beer）進一步將阿什比的必備多樣性定律發展為組織治理框架「可存活系統模型」（Viable System Model, VSM），並在 1970 年代智利 Cybersyn 計畫中嘗試即時經濟回饋調控，也為後世留下「高度集中回饋系統遭遇政治與執行雜訊時會如何受挫」的歷史案例（文件依據，Neo-Cybernetics）。</p>
+<h2 id="二全書五章架構依-2025-年版公開目錄">二、全書五章架構（依 2025 年版公開目錄）</h2>
+<p>從 2025 年版完整目錄，可以清楚看到作者如何一步步把工程控制論上升為一套通用認識論：</p>
+<ol>
+<li><strong>第一章：控制和回饋</strong>
+<ul>
+<li>依序展開：可能性空間（1.1）→ 人透過選擇改造世界（1.2）→ 控制能力（1.3）→ 隨機控制、有記憶的控制、共軛控制（1.4–1.6）→ 負回饋調節與它如何擴大控制能力（1.7–1.8）→ 正回饋與惡性循環（1.9）。</li>
+</ul>
+</li>
+<li><strong>第二章：資訊、思維和組織</strong>
+<ul>
+<li>從「什麼是知道」（2.1）切入，討論資訊傳遞、通道容量、濾波（去偽存真）、資訊儲存、資訊加工與思維，最後落到「資訊和組織」（2.8）。</li>
+</ul>
+</li>
+<li><strong>第三章：系統及其演化</strong>
+<ul>
+<li>討論系統研究中的因果聯繫、相對孤立系統、穩態結構與預言、不穩定與週期性振盪、超穩定系統（3.7，這也是金觀濤在歷史研究中極著名的概念）、系統崩潰與自繁殖現象、自組織系統，以及智力放大與超級放大器（3.11）。</li>
+</ul>
+</li>
+<li><strong>第四章：質變的數學模型</strong>
+<ul>
+<li>引入突變論（Catastrophe Theory）視角，討論質變為何既可以透過漸變、也可以透過飛躍實現，包含穩態結構的數學表達、蝴蝶與燕尾節點、矯枉是否必須過正、極端共存等。</li>
+</ul>
+</li>
+<li><strong>第五章：黑箱認識論</strong>
+<ul>
+<li>把整個科學認識過程抽象為面對黑箱：可觀察變數與可控制變數的限制（5.3）、理論清晰性、模型逼近客觀真理的速度、回饋過度（5.6）與可判定條件（5.7）。</li>
+</ul>
+</li>
+</ol>
+<h2 id="三四個對工程師最有殺傷力的核心概念">三、四個對工程師最有殺傷力的核心概念</h2>
+<h3 id="1-控制不是發號施令而是縮小可能性空間">1. 控制不是「發號施令」，而是「縮小可能性空間」</h3>
+<p>日常生活裡，人們常把控制理解成權威與命令；但控制論把控制定義得極為冷靜：<strong>任何系統在演化前都有一個「可能性空間」（所有可能出現的狀態集合），控制就是透過選擇與約束，把系統的實際狀態壓縮到我們期望的子集合裡。</strong></p>
+<p>這個定義立刻和 W. Ross Ashby（1956）在《控制論導論》（<em>An Introduction to Cybernetics</em>）中提出的**必要多樣性定律（Law of Requisite Variety）**接軌：「只有多樣性才能吸收多樣性」（Only variety can absorb variety）。如果外部干擾有 100 種可能狀態，而你的控制器只有 3 種應對動作，無論你多努力、喊得多大聲，你都無法把系統穩在目標區間內。</p>
+<p>放到工程現場：如果一個線上服務會面對上游資料格式漂移、下游逾時、流量突刺與磁碟滿載四種完全不同的故障，而你的監控告警只有「重啟 Pod」這一種自動修復動作，這在控制論上就是<strong>控制器的多樣性低於干擾的多樣性</strong>——重啟不只救不了磁碟滿載或資料格式錯誤，還可能把問題放大成重啟風暴。</p>
+<h3 id="2-負回饋與正回饋穩定器與放大器只隔一條延遲線">2. 負回饋與正回饋：穩定器與放大器只隔一條延遲線</h3>
+<p>目錄中 1.7–1.9 與 3.6 把負回饋、正回饋與週期性振盪放在一起談。負回饋的核心是把「實際輸出與目標的偏差」送回輸入端，朝抵銷偏差的方向修正；正回饋則是把偏差朝同方向放大。</p>
+<p>但工程師最常栽跟頭的不是「搞錯正負號」，而是<strong>帶有延遲的負回饋會自動變成正回饋與振盪</strong>。例如自動擴容（Auto-scaling）：流量暴漲 → CPU 飆高 → 觸發擴容 → 新節點啟動與預熱需要 3 分鐘 → 期間流量已回落或請求已在佇列堆爆 → 擴完又觸發縮容 → 系統在過載與空轉之間劇烈振盪。這正是目錄 5.6 特別列出「回饋過度」的原因：當觀測延遲大於系統變化週期，積極干預反而會製造更大的不穩定（關於延遲如何造成系統振盪的簡化計算示例，也可參考本站<a href="/posts/obliquity-mit-essential-thinking-reading-notes/">《間接思考的藝術》×《麻省理工深度思考法》讀書筆記</a>）。</p>
+<h3 id="3-黑箱認識論與可觀察變數可控制變數的限制">3. 黑箱認識論與「可觀察變數／可控制變數」的限制</h3>
+<p>第五章把認識對象視為黑箱：我們看不到內部所有齒輪，只能透過改變<strong>可控制變數（輸入）</strong>、觀測<strong>可觀察變數（輸出）</strong>，在反覆互動中建立與修正內部模型。</p>
+<p>這與現代軟體工程的「可觀測性（Observability）」以及大型語言模型（LLM）的評估幾乎同構：</p>
+<ul>
+<li><strong>為什麼傳統測試抓不到 LLM 系統的漂移？</strong> 因為在 LLM 應用裡，模型權重對多數團隊是不可改的黑箱，我們能控制的變數只有提示詞、檢索上下文、工具定義與溫度參數；如果我們只觀察「最終有沒有回傳 HTTP 200」而沒觀察推理軌跡、工具呼叫成功率與事實幻覺率，就是<strong>可觀察變數過窄</strong>，根本無法判定內部狀態是否已經跑偏。</li>
+<li><strong>可判定條件（5.7）</strong>：一個模型如果無論系統怎麼表現都能事後圓回來，它就沒有可判定條件，也就無法透過回饋逼近真實。</li>
+</ul>
+<h3 id="4-質變與突變為什麼昨天還好好的系統會瞬間雪崩">4. 質變與突變：為什麼「昨天還好好的」系統會瞬間雪崩</h3>
+<p>第四章用突變論解釋系統為何在參數連續微調時，狀態會突然跳躍到另一個穩態。工程師對這件事再熟悉不過：資料庫連線池使用率從 50% 升到 85% 時，平均延遲可能只多了幾毫秒（漸變）；但過了某個臨界點，等待佇列開始堆積、逾時引發重試、重試進一步佔滿連線池（正回饋接管），系統在幾秒內從「健康」跳躍到「完全不可用」的另一個穩態。這時就算把流量降回 80%，系統也不會自動恢復——你必須把負載壓到遠低於臨界點（例如 30%），甚至清空佇列重啟，這在系統動力學裡稱為<strong>遲滯現象（Hysteresis）</strong>，正對應目錄 4.9 的提問：「矯枉必須過正嗎？」</p>
+<h2 id="四跨領域類比檢驗古典控制論套在軟體ai-系統上何時成立何時斷裂">四、跨領域類比檢驗：古典控制論套在軟體／AI 系統上，何時成立、何時斷裂？</h2>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: left">維度</th>
+					<th style="text-align: left">類比成立的前提（共同第一性原理）</th>
+					<th style="text-align: left">類比斷裂的邊界（不可硬套之處）</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: left"><strong>負回饋與延遲</strong></td>
+					<td style="text-align: left">只要存在「量測 → 決策 → 執行」迴路與時間延遲，無論是恆溫器、資料庫限流還是庫存補貨，延遲超過週期都會誘發振盪。</td>
+					<td style="text-align: left">機械系統的物理定律不變；但軟體團隊與使用者是<strong>會學習的博弈對象</strong>。一旦你把某個指標設成控制目標，使用者或團隊可能反過來繞過它（Goodhart 定律）。</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>黑箱輸入／輸出辨識</strong></td>
+					<td style="text-align: left">無法拆開看內部結構時，靠控制輸入與觀測輸出來收斂假設，適用於電路黑箱，也適用於封閉 API 與 LLM。</td>
+					<td style="text-align: left">古典黑箱假設內部機制在實驗期間相對穩定；但雲端 LLM 的底層模型可能靜默更新，讓昨天的黑箱辨識結果今天直接失效。</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>穩態與突變</strong></td>
+					<td style="text-align: left">資源受限＋正回饋（重試風暴、快取擊穿）確實會造就相變式雪崩。</td>
+					<td style="text-align: left">1970–80 年代流行的突變論（Catastrophe Theory）在社會科學與歷史領域曾被批評容易流於定性比喻而難以精確量化；在工程上，只有能畫出真實參數曲線與壓測邊界時，突變模型才有預測力。</td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="五一個可驗證的工程對照用黑箱視角檢查你的系統護欄">五、一個可驗證的工程對照：用黑箱視角檢查你的系統護欄</h2>
+<p>假設你負責一個線上即時資料同步與告警系統（以下為方法示範，非實測案例），可以用《控制論與科學方法論》的四個問題做一次 15 分鐘體檢：</p>
+<ol>
+<li><strong>列出可能性空間</strong>：這個系統最致命的 5 種異常狀態是什麼？你目前能觀測到幾種？</li>
+<li><strong>檢查必要多樣性</strong>：每一種異常狀態，是否都有對應且獨立的處置手段（限流、降級、切換、熔斷），而不是全部只靠「發告警叫人起床」？</li>
+<li><strong>量測回饋延遲</strong>：從異常發生到告警觸發、再到降級生效，總延遲是幾秒或幾分鐘？如果這個延遲比流量尖峰持續時間還長，你的自動調節很可能會變成「回饋過度」。</li>
+<li><strong>設計可判定條件</strong>：每一次上線新規則或新模型前，先寫下「看到什麼輸出就判定這個模型假設失敗」，而不是等出事後才回頭解釋。</li>
+</ol>
+<h2 id="六本書的時代侷限與閱讀提醒">六、本書的時代侷限與閱讀提醒</h2>
+<ol>
+<li><strong>固定目標假設</strong>：第一代控制論（Cybernetics）假設「目標是外部給定的」，系統只負責把偏差壓回目標。但在真實的組織管理與產品開發裡，最難的往往不是縮小偏差，而是<strong>目標本身就定義錯了</strong>。</li>
+<li><strong>從第一代控制論到複雜適應系統</strong>：1980 年代之後，複雜科學（Complex Adaptive Systems）、第二代控制論（把觀察者本身納入系統）與現代強化學習已經大大擴充了當年框架。讀這本書時，把它當作「建立系統思維底層詞彙的起點」，而不是終點，會更有收穫。</li>
+</ol>
+<p>在現代工程與韌性系統研究裡，這類邊界已被整理得更具體。例如針對網宇實體系統（Cyber-Physical Systems, CPS）的韌性分析綜述（PubMed 36646448）指出，當控制迴路本身建立在運算與通訊核心之上，它雖提升對受控子系統的調節能力，卻同時引入網路攻擊面，因此韌性評估必須拆成三步：系統描述、擾動情境辨識與韌性策略選擇（研究依據）。而 2024 年從複雜系統視角形式化心理與系統韌性的研究（PubMed 39432353）也強調，面對高維度非線性擾動，單純回到原平衡點的「反彈」往往不夠，系統還需要調整結構參數的適應能力（研究依據）。</p>
+<h2 id="七好調節器定理延遲振盪算例與三週驗證實驗">七、好調節器定理、延遲振盪算例與三週驗證實驗</h2>
+<h3 id="71-學界延伸好調節器定理good-regulator-theorem與模型代價">7.1 學界延伸：好調節器定理（Good Regulator Theorem）與模型代價</h3>
+<p>在 Ashby 必要多樣性定律之後，Conant 與 Ashby (1970) 在 <em>International Journal of Systems Science</em> 進一步證明了控制論的另一塊基石——<strong>好調節器定理</strong>：「任何對系統有效的調節器，其內部都必須包含該系統的模型」（Every good regulator of a system must be a model of that system）。放到軟體維運與 AI 代理系統裡，這條定理直接戳破了「不理解底層資料流與失敗模式、只想靠萬能告警規則或通用提示詞控住全局」的幻想：你的監控告警或 AI 護欄若沒有對上游延遲分布、下游限流閾值與業務不變量建立夠準確的內部模型，它就必然在邊界條件下誤報或失控。</p>
+<p>這條理論主線在 2026 年的自主智慧系統研究裡依然活躍。一篇 2026 年發表的論文（PubMed 42130429，〈A &lsquo;good&rsquo; regulator may provide a world model for intelligent systems〉）重新詮釋了好調節器定理：在自主學習系統中，調節器與受控系統之間的壓縮映射，本質上就是一個保留「有用多樣性（useful variety）」的世界模型（world model）；進一步延伸到二階控制論（second-order cybernetics）時，系統內部還需要一個觀察並監督「系統—調節器閉迴路」的內部模型（研究依據）。對正在建置 AI 代理的工程師而言，這等於用古典定理給出一個現代警訊：<strong>沒有足夠保真度世界模型與內部監控層的代理，不可能穩定調節複雜環境。</strong></p>
+<h3 id="72-工程實戰算例為什麼積極自動擴容反而製造雪崩示意場景與假設數字">7.2 工程實戰算例：為什麼「積極自動擴容」反而製造雪崩（示意場景與假設數字）</h3>
+<p>假設某線上 API 服務的流量尖峰持續時間為 <strong>90 秒</strong>，自動擴容（HPA）的指標採樣＋冷卻判斷需 <strong>60 秒</strong>，新容器啟動加上快取預熱需 <strong>120 秒</strong>（總回饋延遲 = <strong>180 秒</strong>，大於尖峰週期 90 秒；以上數字皆為<strong>假設數字</strong>）：</p>
+<ul>
+<li><strong>T = 0s</strong>：突發流量湧入，CPU 飆到 90%。</li>
+<li><strong>T = 60s</strong>：控制器判定過載，下令從 4 台擴到 12 台。</li>
+<li><strong>T = 90s</strong>：尖峰其實已經結束，舊節點開始恢復，但新節點還沒啟動完。</li>
+<li><strong>T = 180s</strong>：8 台新節點啟動並同時向資料庫暖機抓資料，反而把資料庫連線池打爆；控制器見 CPU 又降回 15% 立刻觸發縮容，下一波尖峰來臨時節點數不足再次過載。這正是書中目錄 5.6「回饋過度」在工程裡的精確顯影——解法不是把擴容閾值調更低，而是<strong>縮短觀測與啟動延遲，或改用事前限流＋佇列削峰</strong>。</li>
+</ul>
+<h3 id="73-給讀者的-3-週自我驗證實驗含通過失敗判據">7.3 給讀者的 3 週自我驗證實驗（含通過／失敗判據）</h3>
+<p>挑一套你目前負責的線上服務、資料管線或個人工作流：</p>
+<ul>
+<li><strong>動作</strong>：第 1 週畫出它的 3 個「可觀察變數」與 3 個「可控制變數」，並量測從異常發生到你發現、再到糾偏生效的總延遲；第 2–3 週針對延遲最長的環節加一個前置可判定指標（而不是事後人工救火）。</li>
+<li><strong>通過判據</strong>：3 週結束時，至少能把一類常見異常的「發現→處置延遲」縮短到<strong>短於異常擴散週期</strong>，且連續兩次異常沒有引發過度補償（例如手動亂重啟造成二次故障）。</li>
+<li><strong>失敗判據</strong>：3 週後依然只能靠事後客訴或人工看總表才發現異常，或每次調整閾值都引發新的誤報風暴——說明可觀察變數選錯，或回饋延遲仍大於系統變化週期。</li>
+</ul>
+<h2 id="八強反方辯護用控制論回饋與黑箱看世界會不會把複雜開放系統過度機械化">八、強反方辯護：用「控制論、回饋與黑箱」看世界，會不會把複雜開放系統過度機械化？</h2>
+<p>站在複雜適應系統（CAS）與人文社會科學的最強反方立場，把古典控制論套用到組織、市場與 AI 系統上有兩個硬傷：</p>
+<ol>
+<li><strong>古典控制論假設「目標函式在外部已給定」，但人類組織與社會的目標本身就在演化中不斷被改寫</strong>：恆溫器知道自己要維持 24 度；但一家公司、一個開源社群或一個人的職涯，連「什麼叫理想狀態」本身都充滿衝突與湧現，硬套負回饋控制反而會把本該演化的系統鎖死在舊目標裡。</li>
+<li><strong>面對具有自我意識的參與者，測量與回饋本身會改變對方的策略（二階控制論難題）</strong>：工程系統的感測器不會撒謊，但組織裡的員工與市場參與者會主動適應你的觀測指標——你以為你在縮小可能性空間，對方卻在空間之外開出了新的博弈維度。</li>
+</ol>
+<p><strong>正面回應</strong>：這個反方精準劃出了控制論的適用範圍——<strong>它最適合用來拆解「目標已定、受限於延遲與雜訊的系統」（如自動擴容、監控告警、AI 護欄）</strong>；一旦進入人與人博弈、目標本身模糊的開放社會系統，控制論提供的是「看清延遲振盪與觀測盲點」的診斷工具，而不是把人當成機械元件來遙控的藍圖。</p>
+<h2 id="九留給讀者的幾個問題">九、留給讀者的幾個問題</h2>
+<ol>
+<li>你手頭最常出問題的那套系統或工作流程，究竟是<strong>缺資訊（可觀察變數不夠）</strong>，還是<strong>缺手段（可控制變數的多樣性低於干擾的多樣性）</strong>？</li>
+<li>有沒有哪一項你以為是「負回饋糾偏」的管理動作或自動腳本，其實因為延遲太長，反而一直在製造系統振盪？</li>
+<li>面對像 AI 模型或組織文化這樣的黑箱，你最近一次做出的判斷，有沒有事先設好一個<strong>能證明自己錯了的可判定條件</strong>？</li>
+</ol>
+<p><strong>延伸思考</strong>：關於在複雜系統中為何直接擰動目標旋鈕常造成反效果，見<a href="/posts/obliquity-mit-essential-thinking-reading-notes/">《迂迴》與《麻省理工深度思考法》讀書筆記</a>；關於激勵訊號如何引發組織內的策略適應，見<a href="/posts/mixed-signals-drive-incentives-reading-notes/">《混合訊號》與《驅動力》讀書筆記</a>。</p>
+<h2 id="參考資料">參考資料</h2>
+<ul>
+<li>讀書館：《控制論與科學方法論》（金觀濤、華國凡，廣東人民出版社・萬有引力，2025 年 3 月修訂版，ISBN 9787218183282）書籍介紹與書摘：https://www.dushuguan.com/book/12221845/</li>
+<li>讀書館：《控制論與科學方法論》2025 年版完整目錄：https://www.dushuguan.com/book/12221845/mulu.html</li>
+<li>W. Ross Ashby, <em>An Introduction to Cybernetics</em>, Chapman &amp; Hall, 1956（Internet Archive 公開全文）：https://archive.org/details/An_Introduction_to_Cybernetics</li>
+<li>Neo-Cybernetics Wiki, &ldquo;Law of Requisite Variety&rdquo;：https://neo-cybernetics.org/concepts/law-of-requisite-variety/</li>
+<li>Roger C. Conant &amp; W. Ross Ashby, &ldquo;Every good regulator of a system must be a model of that system&rdquo;, <em>International Journal of Systems Science</em>, 1970; 1(2):89–97（Taylor &amp; Francis DOI）：https://www.tandfonline.com/doi/abs/10.1080/00207727008920220</li>
+<li>Britannica, &ldquo;Norbert Wiener: Cybernetics Pioneer, American Mathematician&rdquo;（傳記與 1948 年控制論奠基背景）：https://britannica.com/biography/Norbert-Wiener</li>
+<li>Britannica, &ldquo;How did Norbert Wiener&rsquo;s 1948 book help establish cybernetics as an independent science?&quot;：https://www.britannica.com/science/How-did-Norbert-Wieners-1948-book-help-establish-cybernetics-as-an-independent-science</li>
+<li>Neo-Cybernetics, &ldquo;Stafford Beer (1926–2002): Viable System Model and Project Cybersyn&rdquo;：https://neo-cybernetics.org/people/stafford-beer/</li>
+<li>PubMed 42130429, &ldquo;A &lsquo;good&rsquo; regulator may provide a world model for intelligent systems&rdquo;（2026，重新詮釋好調節器定理與智慧系統世界模型）：https://pubmed.ncbi.nlm.nih.gov/42130429/</li>
+<li>PubMed 36646448, &ldquo;Resilience analysis of cyber-physical systems: A review of models and methods&rdquo;（2023，網宇實體系統韌性分析三步驟綜述）：https://pubmed.ncbi.nlm.nih.gov/36646448/</li>
+<li>PubMed 39432353, &ldquo;Bouncing back from life&rsquo;s perturbations: Formalizing psychological resilience from a complex systems perspective&rdquo;（2024，複雜系統視角下的韌性形式化）：https://pubmed.ncbi.nlm.nih.gov/39432353/</li>
+</ul>
+]]></content:encoded></item></channel></rss>

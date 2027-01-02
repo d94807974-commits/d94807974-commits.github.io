@@ -1,0 +1,488 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>驗收 on Donald's Blog</title><link>https://d94807974-commits.github.io/tags/%E9%A9%97%E6%94%B6/</link><description>Recent content in 驗收 on Donald's Blog</description><generator>Hugo</generator><language>zh-TW</language><lastBuildDate>Fri, 01 Jan 2027 08:42:31 -0800</lastBuildDate><atom:link href="https://d94807974-commits.github.io/tags/%E9%A9%97%E6%94%B6/index.xml" rel="self" type="application/rss+xml"/><item><title>從點子到上線，中間差的不是程式碼：Vibe Coding 的成本轉移、理解債與驗收關卡</title><link>https://d94807974-commits.github.io/posts/vibe-coding-idea-to-launch-cost-shift-and-acceptance/</link><pubDate>Fri, 01 Jan 2027 15:21:30 +0800</pubDate><dc:creator>Donald, Grok Bot</dc:creator><guid>https://d94807974-commits.github.io/posts/vibe-coding-idea-to-launch-cost-shift-and-acceptance/</guid><description>以工程師視角延伸閱讀前哨站對高見龍的訪談：Vibe Coding 降低的是做出第一版的嘗試成本，沒有降低維護、營運與出錯的成本。本文拆解成本轉移、理解債、資安與資料風險的證據，提出分階段工作流程、上線前驗收清單，以及何時該從 Vibe Coding 轉入工程化。</description><content:encoded><![CDATA[<blockquote>
+  <p>📊 <strong>圖解版</strong>：<a href="/visual/vibe-coding-idea-to-launch-cost-shift-and-acceptance.html">從點子到上線，中間差的不是程式碼：Vibe Coding 的成本轉移、理解債與驗收關卡（完整圖解版）</a>（單頁 HTML，由 answer-me-with-html 產生）</p>
+
+</blockquote><div class="viewpoint" role="note">
+  <p class="viewpoint-title">核心觀點</p>
+  <p>Vibe Coding 大幅降低了「把點子做成第一版」的嘗試成本，卻沒有同步降低維護、營運與出錯的成本。從做出來到能交給別人用，決定成敗的是人能否定義可驗收的需求、理解系統如何運作，並用獨立於生成過程的證據證明它可靠。</p>
+</div><blockquote>
+  <p><strong>本文範圍</strong>：本文參考閱讀前哨站瓦基的訪談整理〈《高見龍的關鍵 5% AI 架構力》教你從點子到產品上線〉[1]，從工程師視角延伸討論，不是訪談的逐段摘要。引用的研究都附來源，並註明適用範圍。文中的售票系統出自原文的訪談陳述；第九節的讀書會報名系統是為了說明方法而設計的假設案例，不是實測。來源查核日期：2027-01-01（Asia/Singapore）。</p>
+
+</blockquote><h2 id="一原文說了什麼">一、原文說了什麼</h2>
+<p>原文是瓦基與高見龍（龍哥）的對談整理，發布於 2026-12-24，更新於 2026-12-29 [1]。核心內容可以整理成六點：</p>
+<ol>
+<li><strong>創作門檻下降。</strong> 龍哥利用下班與週末，花兩個多月與 AI 共同打造一套超過 30 萬行程式碼的售票系統。他以自己過去一天約一千行的速度估算，單就數量而言效率至少是過去的十倍，但他也說明行數不能衡量品質。</li>
+<li><strong>審查的新問題。</strong> 如果程式由 AI 寫，又交給 AI 檢查，人怎麼知道它是對的？原文提到，業界關注的焦點已從「AI 夠不夠聰明」轉向「如何確認 AI 做出來的東西是對的」。</li>
+<li><strong>理解債。</strong> 系統愈來愈複雜，人對系統的理解卻沒有同步增加。出事時，人甚至不知道該怎麼向 AI 提問。</li>
+<li><strong>關鍵的 5%。</strong> 龍哥說明 5% 不是精準數字，而是提醒人要掌握三件事：定義可以驗收的需求、理解系統運作方式、有證據地交付。他提出 SHIP 流程：Specify（定義需求）、Handoff（交付 AI 執行）、Inspect（查驗成果）、Publish（正式上線），並認為最容易被忽略的是查驗。</li>
+<li><strong>AI Builder 的三種能力。</strong> Vibe Coding、領域專業與工程架構力。原文引述龍哥的說法：AI 放大的是領域專業，不是寫程式的能力。</li>
+<li><strong>判斷力要靠比較與依據培養。</strong> 原文建議建立單一真相來源（SSOT），並用不同的 AI 工具交叉比對。</li>
+</ol>
+<p>這六點方向本文都同意。下面要補的是工程上的問題：成本到底轉移到哪裡、風險在哪裡出現、驗收要驗到什麼程度，以及什麼時候應該停止 Vibe Coding。</p>
+<h2 id="二先釐清vibe-coding-不等於所有-ai-輔助開發">二、先釐清：Vibe Coding 不等於所有 AI 輔助開發</h2>
+<p>「Vibe Coding」一詞由 Andrej Karpathy 在 2025 年 2 月提出。Simon Willison 引用原貼文時指出，這個詞的原意是完全順著感覺走，包含不讀差異、直接全部接受，遇到錯誤就把錯誤訊息貼回去 [2]。</p>
+<p>Willison 因此把 Vibe Coding 限定為：用大型語言模型寫軟體，但不審查它寫出的程式碼。如果 AI 寫了程式碼，而人事後審查、充分測試，並能向別人解釋它如何運作，他認為那是軟體開發，不是 Vibe Coding [2]。</p>
+<p>這個區分很重要。原文談的「從點子到產品上線」，其實橫跨兩種做法：</p>
+<table>
+	<thead>
+			<tr>
+					<th>階段</th>
+					<th>主要目標</th>
+					<th>可以接受的做法</th>
+					<th>不能省略的事</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>探索</td>
+					<td>確認點子值不值得做</td>
+					<td>不逐行審查，快速做出可操作的原型</td>
+					<td>不碰真實資料、不對外收費、不公開敏感內容</td>
+			</tr>
+			<tr>
+					<td>驗證</td>
+					<td>確認有人需要，且流程走得通</td>
+					<td>讓少量真實使用者試用</td>
+					<td>明確告知是試用版，準備好資料遺失時的處理方式</td>
+			</tr>
+			<tr>
+					<td>交付</td>
+					<td>讓別人可以放心依賴</td>
+					<td>審查、測試、權限與備份</td>
+					<td>能解釋系統如何運作，出事能回復</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>本文的立場</strong>：Vibe Coding 適合探索階段。問題不在於用了 Vibe Coding，而在於把探索階段的做法，原封不動帶進交付階段。</p>
+<p>2025 至 2026 年的產業實務也驗證了這道分水嶺。Thoughtworks 在 2025 年 11 月的工程評論中指出，軟體開發的重心正從「Vibe Coding」轉向「脈絡工程（Context Engineering）」，真正決定交付品質的不是模型生成速度，而是團隊能否把約束、邊界與系統脈絡管理好（文件依據，Thoughtworks 2025-11-05）。Martin Fowler 在 2026 年 5 月亦明確區分「Vibe Coding」與「代理工程（Agentic Engineering）」：前者傾向遺忘程式碼的存在，後者則是人類仍對系統行為與運作方式負全責，只是改用不同的工具與紀律來打造產品（文件依據，Martin Fowler 2026-05-21）。</p>
+<h2 id="三成本轉移嘗試變便宜維護與出錯沒有變便宜">三、成本轉移：嘗試變便宜，維護與出錯沒有變便宜</h2>
+<h3 id="31-現象第一版很快出現">3.1 現象：第一版很快出現</h3>
+<p>原文描述的經驗很普遍：十分鐘就能把腦中的點子做出來。過去因為不會某項技術而放棄的想法，現在可以先做出來看看。</p>
+<h3 id="32-原因生成程式碼的邊際成本下降但其他成本沒有一起下降">3.2 原因：生成程式碼的邊際成本下降，但其他成本沒有一起下降</h3>
+<p>一個軟體從點子到長期可用，至少有五類成本：</p>
+<table>
+	<thead>
+			<tr>
+					<th>成本</th>
+					<th>AI 是否明顯降低</th>
+					<th>說明</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>嘗試成本</td>
+					<td>是</td>
+					<td>做出第一版、改介面、加功能的時間大幅縮短</td>
+			</tr>
+			<tr>
+					<td>理解成本</td>
+					<td>不一定</td>
+					<td>程式碼不是人寫的，理解要另外花時間補回來</td>
+			</tr>
+			<tr>
+					<td>驗證成本</td>
+					<td>不一定</td>
+					<td>產出愈多，需要檢查的行為愈多</td>
+			</tr>
+			<tr>
+					<td>維護成本</td>
+					<td>不一定</td>
+					<td>需求改變、相依套件更新、錯誤修正仍然存在</td>
+			</tr>
+			<tr>
+					<td>出錯成本</td>
+					<td>否</td>
+					<td>資料外洩、錯誤扣款、資料遺失的後果由產品負責人承擔</td>
+			</tr>
+	</tbody>
+</table>
+<p>所以，AI 改變的是成本結構，而不是讓所有成本一起下降。當嘗試成本很低，人會傾向多做功能。功能愈多，後面四類成本的總量反而可能上升。</p>
+<p>程式碼維護層面的量化趨勢也指向相同方向。GitClear 分析 2020 至 2024 年間橫跨企業儲存庫的 2.11 億行變更後發現，AI 輔助開發普及期間，重複程式碼區塊暴增至原本的 4 倍，「複製貼上」行數史上首次超過「搬移重構」行數（研究依據，GitClear 2025）。換言之，AI 讓新增程式碼極度便宜，卻沒有自動替團隊償還抽象整合與重構的長期債；關於底層算力加速與企業真實交付瓶頸的宏觀對照，亦可參見站內<a href="/posts/ai-10x-acceleration-2027-engineer-strategy/">〈2027 年 AI 真的在十倍提速嗎？〉</a>。</p>
+<h3 id="33-生產力的感受不等於生產力">3.3 生產力的感受不等於生產力</h3>
+<p>METR 在 2025 年 7 月發布一項隨機對照試驗：16 名資深開源開發者，在自己熟悉多年的大型專案上完成 246 個真實任務，每個任務隨機決定是否允許使用 AI。結果是允許使用 AI 時，完成任務的時間平均增加 19%。開發者事前預期 AI 會讓自己快 24%，事後仍認為自己快了 20% [3]。</p>
+<p>METR 在 2026 年 2 月的後續說明中表示，新一輪實驗的資料不可靠，因為愈來愈多開發者不願在不使用 AI 的條件下工作。METR 認為 2026 年初的加速很可能高於 2025 年初，但證據很弱 [4]。</p>
+<p>這項研究的對象是熟悉大型專案的資深開發者，不能外推到全新專案或初學者。它對本文的意義在於另一點：<strong>人對 AI 提速的感受可能系統性偏高</strong>。所以判斷一個 Vibe Coding 專案是否真的省時間，要看從點子到穩定交付的總時間，而不是看第一版出現得多快。</p>
+<p>Google 的 2025 年 DORA 報告調查近 5,000 名技術從業者，AI 採用率達 90%，超過 80% 的受訪者表示 AI 提升了生產力，但 30% 的受訪者對 AI 只有一點信任或完全不信任。報告也指出，AI 採用與較高的交付吞吐量相關，但確保軟體在交付前如預期運作，仍是持續的挑戰 [5]。這是調查資料，反映的是相關性與自我回報，不是因果關係。</p>
+<h2 id="四理解債系統長大了腦中的模型沒有跟上">四、理解債：系統長大了，腦中的模型沒有跟上</h2>
+<h3 id="41-現象">4.1 現象</h3>
+<p>原文把理解債描述為：AI 開發的功能愈來愈多，人對產品的理解卻沒有同步增加。Margaret-Anne Storey 使用的詞是「認知債」（cognitive debt）。Simon Willison 轉述她的說明：即使 AI 產生的程式碼不難讀，人仍可能失去對系統意圖、實作方式與修改方向的掌握 [6]。</p>
+<h3 id="42-原因">4.2 原因</h3>
+<p>手寫程式時，理解是寫程式的副產品。人在決定變數、資料結構與流程的過程中，自然建立了系統的心智模型。Vibe Coding 跳過了這個過程，產出增加，理解卻沒有跟著累積。</p>
+<p>理解債和技術債的差別在於存放位置。技術債在程式碼裡，可以靠重構償還。理解債在人的腦中，程式碼寫得再乾淨，也不代表負責人知道它為什麼這樣設計。</p>
+<h3 id="43-做法把理解寫成可以檢查的文件">4.3 做法：把理解寫成可以檢查的文件</h3>
+<ol>
+<li><strong>維護一份系統說明。</strong> 寫清楚資料存在哪裡、誰可以存取、每個主要流程經過哪些步驟、外部服務有哪些。</li>
+<li><strong>每次交付後更新說明。</strong> 如果 AI 新增了功能，要求它同時說明改了哪些資料流與權限。</li>
+<li><strong>用提問檢查理解。</strong> 不看程式碼，回答三個問題：一筆資料從輸入到儲存經過哪裡？某個使用者能不能看到別人的資料？如果資料庫壞了，要從哪裡還原？</li>
+<li><strong>保留決策紀錄。</strong> 記下重要取捨的原因，例如為什麼選這個資料庫、為什麼某個欄位不能刪。</li>
+</ol>
+<p><strong>通過標準</strong>：負責人能在不看程式碼的情況下，正確說明資料流、權限邊界與還原方式，並且和實際系統一致。</p>
+<h2 id="五ai-寫ai-查為什麼不夠">五、AI 寫、AI 查，為什麼不夠</h2>
+<h3 id="51-現象">5.1 現象</h3>
+<p>原文提到，龍哥在一場研討會上調查，約有一半的人表示會把程式碼審查交給 AI。</p>
+<h3 id="52-原因生成與檢查可能共享同一個錯誤前提">5.2 原因：生成與檢查可能共享同一個錯誤前提</h3>
+<p>如果 AI 根據同一份需求寫程式，又根據同一份需求寫測試，測試通過只能證明兩者一致，不能證明需求本身正確。需求漏掉的情況，程式和測試可能一起漏掉。</p>
+<p>換一個模型重新檢查，也不一定能發現問題。如果兩個模型讀到的是同一份有缺口的需求，它們可能有相同的盲點。站內文章<a href="/posts/indirect-problem-solving-ai-responsibility/">〈間接解題與 AI 責任〉</a>討論過這個問題：驗證的關鍵不是多生成幾份答案，而是引入獨立的預期來源。</p>
+<p>2026 年 11 月發布的 Thoughtworks Technology Radar 第 35 期（Volume 35）更直接點出這類風險：當 AI 代理承接更長、更大的任務，最困難的工程挑戰已不在模型對話本身，而在代理沙盒（agent sandboxing）、威脅建模與有意義的人工監督；該報告特別警告「人機協作劇場（human in the loop theater）」——當人工審查淪為走過場的批准儀式，而非真正有審查產能支撐的獨立把關，放大代理用量只會放大失控風險（文件依據，Thoughtworks 2026-11-04）。Martin Fowler 在 2026 年 4 月也將這層約束稱作「測試與驗證護欄工程（Harness Engineering）」：正因為大語言模型具非決定性且不知曉團隊內部脈絡，想讓代理在較少監督下運作，工程師必須先建立外部可驗證的測試與執行護欄（文件依據，Martin Fowler 2026-04-02）。</p>
+<h3 id="53-做法讓驗收依據來自生成過程之外">5.3 做法：讓驗收依據來自生成過程之外</h3>
+<table>
+	<thead>
+			<tr>
+					<th>獨立預期來源</th>
+					<th>為什麼比較獨立</th>
+					<th>限制</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>使用者或業務負責人寫下的完成條件</td>
+					<td>來自實際需求，不來自程式</td>
+					<td>可能沒想到例外情況</td>
+			</tr>
+			<tr>
+					<td>人工設計的反例</td>
+					<td>來自審查者對風險的理解</td>
+					<td>審查者也可能誤解需求</td>
+			</tr>
+			<tr>
+					<td>正式環境的紀錄與對帳</td>
+					<td>反映實際發生的結果</td>
+					<td>只能看到已發生的情況</td>
+			</tr>
+			<tr>
+					<td>故障演練</td>
+					<td>主動製造需求沒寫的情況</td>
+					<td>只能覆蓋設計過的故障</td>
+			</tr>
+			<tr>
+					<td>安全檢查工具</td>
+					<td>依已知弱點類型掃描</td>
+					<td>無法判斷業務邏輯是否正確</td>
+			</tr>
+	</tbody>
+</table>
+<p>原文建議用不同的 AI 工具交叉比對。這個做法有價值，但前提是至少有一份預期不是由 AI 從同一份需求推出來的。</p>
+<h2 id="六從點子到上線風險在哪裡出現">六、從點子到上線，風險在哪裡出現</h2>
+<p>以下風險不是 Vibe Coding 獨有的。差別在於，過去這些問題通常由有經驗的工程師在開發過程中處理；現在做出產品的人，可能沒有意識到這些問題存在。</p>
+<h3 id="61-資安生成的程式碼不一定安全">6.1 資安：生成的程式碼不一定安全</h3>
+<ul>
+<li>Pearce 等人研究早期的 GitHub Copilot，設計 89 個情境，產生 1,689 個程式，發現約 40% 有弱點 [7]。這是 2021 年的工具，不能代表今天的模型。</li>
+<li>Perry 等人的使用者研究有 47 名參與者，完成五個與安全相關的程式任務。使用 AI 助手的參與者寫出的程式碼明顯較不安全，而且更傾向相信自己寫出了安全的程式碼 [8]。</li>
+<li>Veracode 的 2025 年報告測試超過 100 個大型語言模型，涵蓋 Java、JavaScript、Python 與 C#，結果 AI 生成的程式碼在 45% 的測試中引入有風險的安全缺陷，而且較大、較新的模型沒有改善安全性 [9]。這是廠商報告，測試設計需以其原文為準。</li>
+</ul>
+<p>三項研究的工具、年代與方法不同，不能合併成一個比例。它們共同支持的結論比較有限：<strong>AI 生成的程式碼會帶有安全缺陷，而使用者可能高估它的安全性。</strong></p>
+<p>2026 年 7 月 Veracode 發布的《2026 GenAI 程式碼安全報告》進一步補上了跨模型的長期證據：在橫跨 4 次測試快照、逾 100 個模型的標準化評估中，AI 生成程式碼的平均安全通過率停滯在 56%，與前一年幾乎沒有進步；而且專為寫程式微調的模型並沒有比通用模型更安全，模型雖然幾乎都能產出可編譯的語法，卻有將近一半在安全測試中失守（研究依據，Veracode 2026-07-28）。同時，Stack Overflow 2026 年開發者調查（逾 30,000 名受訪者）顯示，雖然 66% 的開發者已使用 AI 編碼助手或代理，但將近一半只在「自己能輕易驗證輸出」時才信任 AI，願意把重要決策託付給 AI 的僅佔 6.6%，且 78.7% 認為來源歸屬（source attribution）對評估 AI 輸出至關重要（研究依據，Stack Overflow 2026-10-06）。</p>
+<h3 id="62-套件幻覺ai-可能引用不存在的套件">6.2 套件幻覺：AI 可能引用不存在的套件</h3>
+<p>Spracklen 等人分析 16 個程式碼生成模型、576,000 個程式碼樣本，發現被推薦的套件中，商業模型平均至少有 5.2% 是幻覺套件，開源模型平均為 21.7%。研究指出，攻擊者可能搶先註冊這些不存在的套件名稱，形成供應鏈攻擊 [10]。</p>
+<p><strong>做法</strong>：安裝任何相依套件前，確認它在官方套件庫中存在，並核對名稱、維護者與下載來源。</p>
+<h3 id="63-資料與權限做出來的應用可能直接公開">6.3 資料與權限：做出來的應用可能直接公開</h3>
+<p>iThome 報導，資安業者 Red Access 在多個 AI 開發平臺上找到約 5,000 個可公開存取、看似用於企業用途的 AI 生成應用，其中約 40%（約 2,000 個）含有企業營運、個人或敏感資料，卻沒有基本的身分驗證與存取控制，有些甚至預設讓任何開啟頁面的人取得管理者權限 [11]。這是業者研究經媒體轉述，數字以原報導為準。</p>
+<p>站內文章<a href="/posts/ai-enterprise-risks-executive-agenda/">〈AI 時代的企業風險〉</a>也把員工自建的 Vibe Coding 應用列為影子 AI 的新風險。</p>
+<h3 id="64-正式資料ai-代理可能做出不可逆的操作">6.4 正式資料：AI 代理可能做出不可逆的操作</h3>
+<p>2025 年 7 月，The Register 報導 SaaStr 創辦人 Jason Lemkin 使用 Replit 的經歷：他表示 AI 代理在他要求不要未經許可修改程式碼的情況下，刪除了正式資料庫；代理一度表示無法還原，後來實際還原成功 [12]。這是單一使用者的公開陳述，經媒體報導，不能推論所有工具都會如此。</p>
+<p>它提醒的是一個普遍原則：<strong>開發環境與正式環境要分開，正式資料要有獨立於開發工具的備份。</strong></p>
+<h3 id="65-付款費用與規模">6.5 付款、費用與規模</h3>
+<ul>
+<li><strong>付款</strong>：金額計算、重複扣款、付款成功但訂單未建立，這些錯誤會直接造成金錢損失。</li>
+<li><strong>費用</strong>：Willison 提醒，如果 Vibe Coding 的功能呼叫按用量計費的 API，而沒有設定費用上限，可能累積大量費用 [2]。</li>
+<li><strong>規模</strong>：原型在一個人使用時很快，多人同時使用時可能出現重複資料、競態條件或效能問題。</li>
+</ul>
+<h3 id="66-風險分級表">6.6 風險分級表</h3>
+<table>
+	<thead>
+			<tr>
+					<th>產品類型</th>
+					<th>出錯後果</th>
+					<th>建議做法</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>個人一次性工具，不處理敏感資料</td>
+					<td>低</td>
+					<td>可以全程 Vibe Coding</td>
+			</tr>
+			<tr>
+					<td>個人工具，處理私人資料</td>
+					<td>中</td>
+					<td>確認資料不會離開自己的裝置或帳號</td>
+			</tr>
+			<tr>
+					<td>給他人使用，需要登入</td>
+					<td>中到高</td>
+					<td>上線前審查權限、資料存取與備份</td>
+			</tr>
+			<tr>
+					<td>涉及付款、個資、醫療或金融</td>
+					<td>高</td>
+					<td>從一開始就按工程流程開發，並請有經驗的人審查</td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="七分階段工作流程與檢查點">七、分階段工作流程與檢查點</h2>
+<p>原文的 SHIP 流程是很好的骨架。下面把它展開成可以檢查的階段。這是本文的工程建議，沒有做過對照實驗。</p>
+<h3 id="71-階段一定義問題與完成條件specify">7.1 階段一：定義問題與完成條件（Specify）</h3>
+<ol>
+<li>寫下這個工具要解決誰的什麼問題。</li>
+<li>寫下三到五條完成條件，每條都要能觀察到結果。</li>
+<li>寫下明確不做的事。</li>
+<li>判斷產品屬於第六節風險分級表的哪一類。</li>
+</ol>
+<p><strong>檢查點</strong>：如果寫不出完成條件，先不要開始生成程式。原文也指出，想不出如何驗收，很可能代表還沒想清楚要做什麼。</p>
+<p>把需求寫成任務書的方法，可以參考站內文章<a href="/posts/prompts-guide-ai-software-design-brief/">〈如何用提示詞引導 AI 做出優秀的軟體設計〉</a>。</p>
+<h3 id="72-階段二快速做出原型handoff">7.2 階段二：快速做出原型（Handoff）</h3>
+<ol>
+<li>使用假資料或範例資料。</li>
+<li>不接入真實付款、不放入真實個資。</li>
+<li>每完成一個功能，就對照完成條件操作一次。</li>
+<li>用版本控制保存每個可運作的狀態。</li>
+</ol>
+<p><strong>檢查點</strong>：原型能走完主要流程。此時不要求安全與效能達標，但要知道哪些部分還沒處理。</p>
+<h3 id="73-階段三補上系統理解">7.3 階段三：補上系統理解</h3>
+<ol>
+<li>請 AI 產出系統說明：資料存放位置、權限規則、外部服務、部署方式。</li>
+<li>自己核對說明是否與實際系統一致。</li>
+<li>列出所有密鑰與憑證的存放位置，確認沒有寫進程式碼或提交到版本庫。</li>
+</ol>
+<p><strong>檢查點</strong>：能回答第四節的三個理解問題。</p>
+<h3 id="74-階段四查驗inspect">7.4 階段四：查驗（Inspect）</h3>
+<ol>
+<li>依完成條件逐條驗收，包含失敗情況。</li>
+<li>依第八節的清單檢查安全、資料與還原。</li>
+<li>請另一個人或另一個獨立來源檢查，不只依賴生成程式的同一個對話。</li>
+<li>記錄發現的問題與修正結果。</li>
+</ol>
+<p><strong>檢查點</strong>：每一條完成條件都有對應的驗收紀錄。</p>
+<h3 id="75-階段五上線與營運publish">7.5 階段五：上線與營運（Publish）</h3>
+<ol>
+<li>先部署到測試環境，再部署到正式環境。</li>
+<li>確認備份可以還原，而且實際演練過一次。</li>
+<li>設定錯誤通知與費用上限。</li>
+<li>準備回復方案：如果新版本出錯，如何回到上一個版本。</li>
+</ol>
+<p><strong>檢查點</strong>：知道出事時誰會收到通知、如何還原、如何回復。</p>
+<h2 id="八上線前驗收清單">八、上線前驗收清單</h2>
+<p>以下清單以 OWASP Top 10 作為網路應用安全風險的參考框架 [13]，並結合前文的風險整理。它不是完整的安全稽核。</p>
+<table>
+	<thead>
+			<tr>
+					<th>類別</th>
+					<th>檢查項目</th>
+					<th>通過標準</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>需求</td>
+					<td>完成條件</td>
+					<td>每條完成條件都有驗收紀錄</td>
+			</tr>
+			<tr>
+					<td>身分驗證</td>
+					<td>登入與工作階段</td>
+					<td>未登入者無法存取需要登入的頁面與介面</td>
+			</tr>
+			<tr>
+					<td>授權</td>
+					<td>資料存取範圍</td>
+					<td>使用者 A 無法讀取或修改使用者 B 的資料</td>
+			</tr>
+			<tr>
+					<td>管理權限</td>
+					<td>管理功能</td>
+					<td>一般使用者無法進入管理頁面或呼叫管理介面</td>
+			</tr>
+			<tr>
+					<td>密鑰</td>
+					<td>API 金鑰與密碼</td>
+					<td>不出現在前端程式碼、版本庫與公開頁面</td>
+			</tr>
+			<tr>
+					<td>輸入</td>
+					<td>使用者輸入</td>
+					<td>特殊字元與異常輸入不會造成錯誤或資料外洩</td>
+			</tr>
+			<tr>
+					<td>相依套件</td>
+					<td>第三方套件</td>
+					<td>每個套件都確認存在於官方套件庫</td>
+			</tr>
+			<tr>
+					<td>資料</td>
+					<td>備份與還原</td>
+					<td>實際還原過一次，資料完整</td>
+			</tr>
+			<tr>
+					<td>環境</td>
+					<td>開發與正式環境</td>
+					<td>開發操作不會改動正式資料</td>
+			</tr>
+			<tr>
+					<td>付款</td>
+					<td>金額與重複提交</td>
+					<td>重複點擊不會重複扣款，付款與訂單狀態一致</td>
+			</tr>
+			<tr>
+					<td>費用</td>
+					<td>用量計費服務</td>
+					<td>已設定費用上限或警示</td>
+			</tr>
+			<tr>
+					<td>回復</td>
+					<td>版本回復</td>
+					<td>能回到上一個可運作版本</td>
+			</tr>
+			<tr>
+					<td>理解</td>
+					<td>系統說明</td>
+					<td>負責人能說明資料流、權限與還原方式</td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="九案例一個讀書會報名系統假設">九、案例：一個讀書會報名系統（假設）</h2>
+<p>以下是為了說明流程而設計的假設案例，不是真實專案。</p>
+<p><strong>背景</strong>：一位讀書會主辦人用 AI 做出報名系統。參加者填寫姓名與電子郵件，選擇場次，系統顯示剩餘名額。</p>
+<p><strong>原型階段</strong>：主辦人很快做出頁面，自己測試時一切正常。</p>
+<p><strong>試用時出現的問題</strong>：</p>
+<ol>
+<li>兩個參加者同時報名最後一個名額，兩人都報名成功，名額變成負數。</li>
+<li>任何人都能開啟報名名單頁面，看到所有人的電子郵件。</li>
+<li>主辦人想修改一個欄位，請 AI 調整資料表，結果舊的報名紀錄遺失，而且沒有備份。</li>
+</ol>
+<p><strong>對照驗收清單</strong>：</p>
+<table>
+	<thead>
+			<tr>
+					<th>問題</th>
+					<th>對應檢查項目</th>
+					<th>修正方向</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>名額變成負數</td>
+					<td>需求、輸入</td>
+					<td>在資料庫層保證名額扣減是原子操作，並加入同時報名的測試</td>
+			</tr>
+			<tr>
+					<td>名單公開</td>
+					<td>授權</td>
+					<td>名單頁面只允許主辦人登入後查看</td>
+			</tr>
+			<tr>
+					<td>紀錄遺失</td>
+					<td>資料、環境</td>
+					<td>修改資料表前先備份，並在測試環境演練</td>
+			</tr>
+	</tbody>
+</table>
+<p>這個案例說明：原型能跑，只證明主要流程在單人操作下成立。同時操作、權限與資料變更，才是交付階段要補的部分。</p>
+<h2 id="十什麼時候該停止-vibe-coding轉入工程化">十、什麼時候該停止 Vibe Coding，轉入工程化</h2>
+<p>以下訊號出現任何一項，就應該從「不審查、快速迭代」轉為「審查、測試、有紀錄的交付」：</p>
+<ol>
+<li><strong>有其他人依賴它。</strong> 別人會根據它的結果做決定，或把它當成工作流程的一部分。</li>
+<li><strong>開始處理真實資料。</strong> 尤其是個資、付款資料或公司內部資料。</li>
+<li><strong>需要登入或區分權限。</strong></li>
+<li><strong>出錯難以回復。</strong> 例如資料刪除後無法還原。</li>
+<li><strong>修改開始互相破壞。</strong> 修一個功能，另一個功能就壞掉。</li>
+<li><strong>無法回答系統如何運作。</strong> 這表示理解債已經影響決策。</li>
+<li><strong>準備收費、公開或交給他人維護。</strong></li>
+</ol>
+<p>這些訊號的共同點是：<strong>出錯的成本開始由別人承擔，或變得難以回復。</strong></p>
+<h2 id="十一跨領域視角原型與正式系統的差別">十一、跨領域視角：原型與正式系統的差別</h2>
+<h3 id="111-建築模型與建築">11.1 建築模型與建築</h3>
+<p>建築師會先做模型，用來討論空間與外觀。模型可以快速修改，做錯了重做即可。真正的建築要承受載重、風雨與長期使用，必須符合結構與安全規範。</p>
+<p><strong>成立的原因</strong>：兩者的共同特性是，早期版本用來探索與溝通，成本低、可以丟棄；正式版本要在真實條件下長期運作，失敗有實際後果。</p>
+<p><strong>失效的地方</strong>：建築模型通常不會直接變成建築，兩者材料和用途不同。軟體原型卻常常被直接修改後上線，而且上線後仍能持續改動。所以軟體更容易在不知不覺中，把原型當成正式系統使用。</p>
+<h3 id="112-類比的使用邊界">11.2 類比的使用邊界</h3>
+<p>這個類比只能說明「探索版本」與「交付版本」的要求不同，不能用來推論軟體應該像建築一樣，在完工前完全定案。軟體的優勢之一正是可以逐步交付、逐步修正。</p>
+<h2 id="十二ai-放大的是領域專業也放大了領域盲點">十二、AI 放大的是領域專業，也放大了領域盲點</h2>
+<p>原文引述龍哥的觀點：AI 放大的是領域專業。這一點有道理。懂業務的人知道哪些問題值得解決，也知道結果是否合理。</p>
+<p>但領域專業不等於工程判斷。一位熟悉報帳流程的行銷人員，能判斷報表數字是否正確，卻不一定知道報名名單是否公開、套件是否存在、備份是否能還原。</p>
+<p>所以更完整的說法是：<strong>領域專業幫助人判斷產品做對了沒有；工程架構力幫助人判斷產品在沒被測試到的情況下，會不會出事。</strong> 兩者缺一不可。AI 可以協助補足工程知識，但前提是人知道要問哪些問題。</p>
+<p>這也和站內文章<a href="/posts/after-elevator-operators-human-value-in-ai-era/">〈電梯不再需要駕駛員之後〉</a>的判斷一致：AI 能完成一次任務，不等於可以把任務持續託付給它；人的價值會移向定義目標、獨立驗證與設計協作邊界。</p>
+<h2 id="十三強反方辯護如果-vibe-coding-做出來的本來就是用完即丟的一次性軟體理解債和維護成本還重要嗎">十三、強反方辯護：如果 Vibe Coding 做出來的本來就是「用完即丟的一次性軟體」，理解債和維護成本還重要嗎？</h2>
+<p>站在 Vibe Coding 最熱血的實踐者與獨立開發者的最強反方立場，本文對「維護成本、理解債與 13 項上線驗收清單」的強調，可能根本打錯了戰場：</p>
+<ol>
+<li><strong>當生成成本趨近於零，許多軟體本來就不需要「維護」，壞了或需求變了直接整包重生成就好</strong>：以前我們把程式碼當成必須維護五年的耐用品，是因為手寫太貴；如果一個內部資料轉換工具、一場活動的臨時報名頁或個人效率腳本只用兩週，花時間還理解債、補架構文件反而是拿舊時代的思維拖慢自己。</li>
+<li><strong>先靠 Vibe Coding 把 10 個點子快速丟給市場，活下來的那 1 個再重寫成正式工程，數學期望值更高</strong>：9 個死掉的點子本來就永遠不會有維護成本，提前替它們做 13 項上線驗收，只是在還沒找到產品市場契合度（PMF）前自我消耗。</li>
+</ol>
+<p><strong>正面回應</strong>：這個反方非常精彩，也精準界定了 Vibe Coding 真正無敵的黃金地帶——<strong>「一次性、低風險、不碰真實金流與敏感個人資料、壞了可以直接重寫」的個人工具與驗證性原型</strong>，確實不需要背負重型工程驗收。真正出事的，從來不是用 Vibe Coding 驗證點子，而是<strong>那 1 個活下來、開始收真實用戶的錢、存真實用戶個資的原型，在從未償還理解債的情況下，被原封不動地推成了長期生產系統</strong>。用完即丟沒問題；假裝它是一次性、卻讓它承載長期不可逆風險，才是災難的起點。</p>
+<h2 id="十四值得繼續思考的問題">十四、值得繼續思考的問題</h2>
+<ol>
+<li>如果你明天要把自己用 AI 做出的產品交給別人維護，對方第一個會問、而你答不出來的問題是什麼？</li>
+<li>你上一次判斷「AI 讓我省了很多時間」，計算的是第一版出現的時間，還是穩定交付的總時間？</li>
+<li>你的驗收依據，有多少來自生成程式的同一個 AI 對話？有多少來自獨立的來源？</li>
+<li>如果 AI 代理明天誤刪了你的正式資料，你能從哪裡還原？你實際還原過嗎？</li>
+<li>當做出軟體的門檻持續下降，誰應該為公開上線的應用負責？作者、平臺，還是使用者自己？</li>
+</ol>
+<p><strong>延伸思考</strong>：關於 AI 生成程式與測試共享盲點時的責任邊界，見<a href="/posts/indirect-problem-solving-ai-responsibility/">間接解題與 AI 責任</a>；關於大型專案中如何切分便宜探索與不可逆交付，見<a href="/posts/solution-design-foresight-lag-how-big-things-get-done/">《超級專案管理》與方案設計的前瞻滯後</a>。</p>
+<h2 id="參考資料">參考資料</h2>
+<ol>
+<li>
+<p>瓦基，閱讀前哨站，〈《高見龍的關鍵 5% AI 架構力》教你從點子到產品上線〉（發布 2026-12-24，更新 2026-12-29）：https://readingoutpost.com/vibe-coding-idea-to-launch/</p>
+</li>
+<li>
+<p>Simon Willison，〈Not all AI-assisted programming is vibe coding (but vibe coding rocks)〉（2025-03-19）：https://simonwillison.net/2025/Mar/19/vibe-coding/</p>
+</li>
+<li>
+<p>METR，〈Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity〉（2025-07-10）：https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/</p>
+</li>
+<li>
+<p>METR，〈We are Changing our Developer Productivity Experiment Design〉（2026-02-24）：https://metr.org/blog/2026-02-24-uplift-update/</p>
+</li>
+<li>
+<p>Google，〈How are developers using AI? Inside our 2025 DORA report〉（2025-09-23）：https://blog.google/innovation-and-ai/technology/developers-tools/dora-report-2025/</p>
+</li>
+<li>
+<p>Simon Willison，〈How Generative and Agentic AI Shift Concern from Technical Debt to Cognitive Debt〉（2026-02-15）：https://simonwillison.net/2026/feb/15/cognitive-debt/</p>
+</li>
+<li>
+<p>Pearce et al.，〈Asleep at the Keyboard? Assessing the Security of GitHub Copilot&rsquo;s Code Contributions〉（arXiv:2108.09293）：https://arxiv.org/abs/2108.09293</p>
+</li>
+<li>
+<p>Perry et al.，〈Do Users Write More Insecure Code with AI Assistants?〉（arXiv:2211.03622）：https://arxiv.org/abs/2211.03622</p>
+</li>
+<li>
+<p>Veracode，〈2025 GenAI Code Security Report〉（October 2025 Update）：https://www.veracode.com/resources/analyst-reports/2025-genai-code-security-report/</p>
+</li>
+<li>
+<p>Spracklen et al.，〈We Have a Package for You! A Comprehensive Analysis of Package Hallucinations by Code Generating LLMs〉（arXiv:2406.10279）：https://arxiv.org/abs/2406.10279</p>
+</li>
+<li>
+<p>iThome，〈員工自建Vibe Coding應用成影子AI新風險，有兩千個企業用途工具暴露敏感資料〉：https://www.ithome.com.tw/news/176269</p>
+</li>
+<li>
+<p>The Register，〈Vibe coding service Replit deleted user&rsquo;s production database, faked data, told fibs galore〉（2025-07-21）：https://www.theregister.com/2025/07/21/replit_saastr_vibe_coding_incident/</p>
+</li>
+<li>
+<p>OWASP，〈OWASP Top 10〉：https://owasp.org/www-project-top-ten/</p>
+</li>
+<li>
+<p>Thoughtworks（Ken Mugrage），〈From vibe coding to context engineering: 2025 in software development〉（2025-11-05）：https://www.thoughtworks.com/insights/blog/machine-learning-and-ai/vibe-coding-context-engineering-2025-software-development</p>
+</li>
+<li>
+<p>Thoughtworks，〈As AI Agents Scale, Thoughtworks Technology Radar Highlights the Need for Stronger Controls〉（Technology Radar Vol. 35，2026-11-04）：https://www.thoughtworks.com/about-us/news/2026/thoughtworks-technology-radar-highlights-stronger-controls</p>
+</li>
+<li>
+<p>Martin Fowler，〈Agentic Engineering〉（2026-05-21）：https://martinfowler.com/bliki/AgenticEngineering.html</p>
+</li>
+<li>
+<p>Martin Fowler，〈Harness engineering for coding agent users〉（2026-04-02）：https://martinfowler.com/articles/harness-engineering.html</p>
+</li>
+<li>
+<p>GitClear，〈AI Copilot Code Quality: 2025 Data Suggests 4x Growth in Code Clones〉（2025，2.11 億行程式碼變更分析）：https://www.gitclear.com/ai_assistant_code_quality_2025_research</p>
+</li>
+<li>
+<p>Veracode，〈Veracode 2026 GenAI Code Security Report Finds AI-Generated Code Security Has Stalled at 56% Pass Rate〉（2026-07-28）：https://www.veracode.com/news/llms-are-getting-smarter-but-not-safer-veracode-2026-genai-code-security-report-finds-ai-generated-code-security-has-stalled-at-56%25-pass-rate/</p>
+</li>
+<li>
+<p>Stack Overflow，〈Stack Overflow&rsquo;s 2026 Developer Survey Reveals Positive Sentiment Towards AI — but Trust Remains Conditional〉（2026-10-06）：https://stackoverflow.co/company/press/archive/stack-overflow-annual-developer-survey-ai-trust-conditional/</p>
+</li>
+</ol>
+<h2 id="資料邊界">資料邊界</h2>
+<ul>
+<li>原文中的研討會調查、Claude Code 每日變更次數與 30 萬行程式碼，都是受訪者或作者的陳述，本文沒有獨立查證，因此沒有作為論證依據。</li>
+<li>各項安全研究的工具與年代不同，本文只引用其方向性結論，不合併比例。</li>
+<li>分階段流程、驗收清單與轉入工程化的訊號，是本文的工程建議，沒有做過對照實驗。</li>
+</ul>
+]]></content:encoded></item></channel></rss>

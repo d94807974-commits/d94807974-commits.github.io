@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>邊際思維 on Donald's Blog</title><link>https://d94807974-commits.github.io/tags/%E9%82%8A%E9%9A%9B%E6%80%9D%E7%B6%AD/</link><description>Recent content in 邊際思維 on Donald's Blog</description><generator>Hugo</generator><language>zh-TW</language><lastBuildDate>Fri, 01 Jan 2027 08:41:15 -0800</lastBuildDate><atom:link href="https://d94807974-commits.github.io/tags/%E9%82%8A%E9%9A%9B%E6%80%9D%E7%B6%AD/index.xml" rel="self" type="application/rss+xml"/><item><title>《經濟學的思維方式》讀書筆記：不是記住供需曲線，而是學會看見代價、邊際與非預期後果</title><link>https://d94807974-commits.github.io/posts/economic-way-of-thinking-reading-notes/</link><pubDate>Fri, 01 Jan 2027 02:22:00 +0800</pubDate><dc:creator>Donald, Grok Bot</dc:creator><guid>https://d94807974-commits.github.io/posts/economic-way-of-thinking-reading-notes/</guid><description>保羅・海恩、彼得・勃特克、大衛・普雷契特科《經濟學的思維方式》（The Economic Way of Thinking）讀書筆記：依 Pearson 第 13 版目錄與 Hayek 1945、Coase 1960 兩篇經典論文，拆解機會成本、邊際決策、價格作為分散知識協調機制，以及經濟學視角在工程資源配置上的有效範圍與失效邊界。</description><content:encoded><![CDATA[<blockquote>
+  <p>📊 <strong>圖解版</strong>：<a href="/visual/economic-way-of-thinking-reading-notes.html">機會成本、邊際取捨、價格訊號與工程資源配置</a>（單頁 HTML，由 answer-me-with-html 產生）</p>
+
+</blockquote><div class="viewpoint" role="note">
+  <p class="viewpoint-title">核心觀點</p>
+  <p>《經濟學的思維方式》真正教的不是金融知識，而是一種看世界的方法論：所有社會與組織現象，都是<strong>個體在稀缺與約束下做邊際選擇，透過互動產生（往往非預期的）系統結果</strong>。這套鏡頭對工程資源配置與架構取捨極有威力，但一旦忘了它對「交易成本、資訊對稱與產權界定」的前提條件，就會把現實世界的外部性與組織摩擦誤當成純粹的市場效率問題。</p>
+</div><blockquote>
+  <p>素材說明：我沒有讀過《經濟學的思維方式》全書正文。本文對全書章節結構與主張的整理，依據 Pearson 出版的 <em>The Economic Way of Thinking</em> 第 13 版官方目錄（Paul Heyne, Peter J. Boettke, David L. Prychitko），以及這套思維體系所直接承繼的兩篇奠基論文背景：Friedrich A. Hayek (1945)〈知識在社會中的運用〉與 Ronald H. Coase (1960)〈社會成本問題〉。文中明確區分「書中結構與經典經濟學主張」與「本文的工程分析」。</p>
+
+</blockquote><h2 id="一書籍資訊與為什麼這本教科書很特別">一、書籍資訊與為什麼這本教科書很特別</h2>
+<p>《經濟學的思維方式》（原書名 <em>The Economic Way of Thinking</em>）原著由經濟學者保羅・海恩（Paul Heyne）於 1973 年首版，海恩逝世後由彼得・勃特克（Peter J. Boettke）與大衛・普雷契特科（David L. Prychitko）接續修訂至第 13 版（Pearson 出版）。簡體中文版由機械工業出版社／世界圖書出版公司等引進多個版本（常見為第 11、12、13 版，史晨等譯）。</p>
+<p>它和一般充斥大量微積分推導的經濟學教材最大的不同，從 Pearson 第 13 版的官方目錄就能看出端倪：</p>
+<ul>
+<li>第 1 章：The Economic Way of Thinking（經濟學的思維方式）</li>
+<li>第 2 章：Efficiency, Exchange, and Comparative Advantage（效率、交換與比較優勢）</li>
+<li>第 3–4 章：Substitutes Everywhere: The Concept of Demand（替代品無所不在：需求概念）與 Cost and Choice: The Concept of Supply（成本與選擇：供給概念）</li>
+<li>第 5–6 章：Supply and Demand: A Process of Coordination（供需作為協調過程）與 <strong>Unintended Consequences</strong>（非預期後果）</li>
+<li>第 7–9 章：利潤與虧損、尋價、競爭與政府政策</li>
+<li>第 10–11 章：<strong>Externalities and Conflicting Rights</strong>（外部性與衝突的權利）與市場與政府</li>
+<li>第 12–15 章：總體績效衡量、貨幣、現實政治中的經濟表現與全球化成長</li>
+</ul>
+<p>注意第 3、4、5、6、10 這幾章的命名：它把需求講成「<strong>替代品無所不在</strong>」，把成本講成「<strong>選擇的代價</strong>」，把供需講成「<strong>協調過程</strong>」，並單獨把「<strong>非預期後果</strong>」和「<strong>衝突的權利</strong>」拉出來當核心章節。這是一本高度偏向「用少數基本原理反覆拆解真實世界」的書。</p>
+<p>經濟學家 Thomas DiLorenzo 在紀念保羅・海恩的專文（FEE, 2000）中指出，海恩深受 UCLA 經濟學家 Armen Alchian 與 William Allen 的經典教材 <em>University Economics</em> 啟發，刻意避開主流入門教科書「堆砌數學技巧卻缺乏直覺」的寫法，改用敘事與日常案例訓練學生從選擇、誘因與協調去理解世界（評論依據）。</p>
+<h2 id="二五個最具穿透力的核心思維工具">二、五個最具穿透力的核心思維工具</h2>
+<h3 id="1-成本永遠是被放棄的次佳選擇而不是帳面花費">1. 成本永遠是「被放棄的次佳選擇」，而不是帳面花費</h3>
+<p>第 4 章把「成本」與「選擇」綁在一起。對經濟學而言，沒有選擇就沒有成本；<strong>機會成本（Opportunity Cost）<strong>不是你付出去的那張發票金額，而是你因為做了這個決定，被迫放棄的</strong>價值最高的替代方案</strong>。</p>
+<p>工程團隊最常掉進「免費工具」的幻覺：開源資料庫授權費是 0 元，於是大家說「它沒成本」。但如果你派兩名資深工程師花三個月維護它、修補它、替它半夜救火，這套系統真正的機會成本，是那兩位工程師本來可以拿來交付核心業務功能或消除關鍵架構債的時間。**沉沒成本（Sunk Cost）**同理：已經寫了半年的舊架構不是繼續加碼的理由，只有「從今天往後看」的未來增量收益與增量成本才該進入決策。</p>
+<h3 id="2-沒有非黑即白的需求只有邊際上的替代">2. 沒有「非黑即白的需求」，只有「邊際上的替代」</h3>
+<p>第 3 章標題「Substitutes Everywhere」點破了日常討論裡最常見的偽命題：「安全是無價的」「資料一致性絕對不能妥協」「我們必須 100% 高可用」。</p>
+<p>經濟學的回答非常冷酷：<strong>幾乎沒有任何東西是「無價」或「不可替代」的，問題永遠是「再多買一點（邊際上）」需要犧牲多少別的東西。</strong> 把系統可用性從 99.9%（一年容許約 8.76 小時不可用）提到 99.99%（約 52.6 分鐘），再提到 99.999%（約 5.26 分鐘），每多一個 9，架構複雜度、跨機房複製成本與發布摩擦往往不是線性上升，而是指數上升。真正專業的工程決策不是喊「我們要絕對安全」，而是算清楚在這個邊際上，多花這份代價換來的風險下降值不值得。</p>
+<h3 id="3-價格是一種壓縮過的分散知識訊號">3. 價格是一種「壓縮過的分散知識訊號」</h3>
+<p>第 5 章把市場供需稱為「協調過程」，背後承繼的是海耶克（Friedrich A. Hayek）在 1945 年《美國經濟評論》（<em>American Economic Review</em>）發表的經典論文〈知識在社會中的運用〉（<em>The Use of Knowledge in Society</em>）。</p>
+<p>海耶克指出，社會面臨的根本問題不是「給定所有資料後怎麼算出最優解」，而是<strong>有用的知識天生分散在千百萬個當事人手裡，且隨時間和場景變化，沒有任何中央計畫者能即時蒐集完畢</strong>。價格體系之所以神奇，是因為某地錫礦減產時，下游工廠不需要知道礦坑發生了什麼事，只要看到錫的價格上漲，就會自動尋找替代材料、減少浪費。價格把極度龐雜的局部資訊壓縮成一個可行動的訊號。</p>
+<h3 id="4-非預期後果規則改變的是誘因不是人的本性">4. 非預期後果：規則改變的是「誘因」，不是人的本性</h3>
+<p>第 6 章專門討論「非預期後果」（Unintended Consequences）。當政策制定者或主管立一條新規則時，常假設大家會照舊運作、只是多遵守這條規定；但真實世界裡，人們會<strong>根據新的獎懲結構重新調整行為</strong>。</p>
+<p>在軟體組織裡這種例子俯拾皆是：</p>
+<ul>
+<li>用「修復 Bug 數量」發獎金，結果大家先寫出容易修的 Bug，或者把一個大問題拆成十張小單；</li>
+<li>為了省錢全面凍結雲端資源申請、要三層主管簽核，結果工程師為了避免下次卡關，每次申請都故意把機器規格多報三倍，總費用反而更高；</li>
+<li>為了提升程式碼覆蓋率強制規定 90%，結果出現大量只跑過函式卻不做實質斷言的空殼測試。</li>
+</ul>
+<p>在工程管理與 AI 對齊領域，這種「誘因扭曲代理指標」的現象被進一步形式化為古德哈特定律（Goodhart&rsquo;s Law）的四種失效模式。Manheim 與 Garrabrant（arXiv:1803.04585）指出，當組織過度優化某個代理指標時，系統會在回歸、極值、因果斷裂與對抗博弈四個方向失效（研究依據）。這正是海恩所說「規則改變誘因」在指標治理上的精確對應。</p>
+<h3 id="5-外部性不是壞人作惡而是權利邊界沒劃清楚">5. 外部性不是「壞人作惡」，而是「權利邊界沒劃清楚」</h3>
+<p>第 10 章〈Externalities and Conflicting Rights〉呼應了寇斯（Ronald H. Coase）在 1960 年發表的〈社會成本問題〉（<em>The Problem of Social Cost</em>）。寇斯提醒我們，外部性具有<strong>相互性</strong>：工廠排煙影響附近居民晾衣服，是兩種使用權利的衝突；問題往往不是誰道德敗壞，而是沒有清楚的權利界定與低成本的協商／定價機制，讓製造外部成本的一方不必承擔自己造成的代價。</p>
+<p>在大型工程組織裡，「共享資料庫」與「共享訊息佇列」是最典型的外部性現場：A 團隊為了趕需求，對核心庫跑了一條沒加索引的全表掃描查詢，把 CPU 打到 100%，拖垮了 B、C、D 三個團隊的線上服務。只要 A 團隊不需要為自己消耗的共享算力或造成的延遲付出任何代價（無論是配額、成本分攤還是 SLO 扣分），再多口頭呼籲「大家要有公德心」都很難根治。</p>
+<h2 id="三跨領域類比檢驗把企業工程系統當作內部市場何時成立何時斷裂">三、跨領域類比檢驗：把企業／工程系統當作「內部市場」，何時成立、何時斷裂？</h2>
+<p>用經濟學看軟體工程與雲端資源配置非常鋒利，但必須先畫清類比邊界：</p>
+<p><strong>類比成立的地方（共同第一性原理）：</strong></p>
+<ul>
+<li><strong>稀缺性與替代性真實存在</strong>：工程師時間、雲端算力、磁碟 I/O、使用者注意力、值班人員的精力全都是稀缺資源，存在明確的機會成本與邊際報酬遞減。</li>
+<li><strong>誘因驅動行為與外部性</strong>：當團隊不承擔自己造成的維運成本（例如「寫完就丟給維運團隊」），一定會過度生產技術債，這與不承擔排汙成本的工廠在結構上完全一致。</li>
+</ul>
+<p><strong>類比斷裂的地方（不可硬套之處）：</strong></p>
+<ul>
+<li><strong>企業內部刻意不用純價格機制，正是為了省下交易成本</strong>：寇斯自己在 1937 年〈企業的本質〉就解釋過，之所以會有「公司」而不是人人每天靠市場簽約合作，是因為很多協作的定價與談判成本太高。如果你在一個 15 人的工程團隊裡，連互相幫忙做 Code Review 都要內部結算「代幣」或「內部計價」，反而會破壞互助規範，製造出巨大的交易摩擦。</li>
+<li><strong>資訊嚴重不對稱與長期複利無法單靠短期價格衡量</strong>：基礎架構的重構、資安防護、文件沉澱，短期內沒有「買家」願意出高價，但如果全交給內部市場競價，最後一定會供給不足。這也是為什麼第 11 章必須同時討論「市場與政府（公共品）」的邊界。</li>
+</ul>
+<h2 id="四一個可操作的工程驗證用機會成本外部性重審下一個技術決策">四、一個可操作的工程驗證：用「機會成本＋外部性」重審下一個技術決策</h2>
+<p>在下次做架構選型或專案排期前，可以用這張簡化的經濟學檢查表替換「我覺得這個方案比較好」（以下數字皆為<strong>假設數字</strong>，僅作方法示範）：</p>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: left">檢查問題</th>
+					<th style="text-align: left">常見直覺回答</th>
+					<th style="text-align: left">經濟學思維重寫（假設示範）</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: left"><strong>機會成本</strong></td>
+					<td style="text-align: left">這個開源工具免費，自己搭很省錢</td>
+					<td style="text-align: left">投入 2 人月自建與後續每月 0.3 人月維運，放棄的是「把結帳延遲降 30%」的排期</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>邊際取捨</strong></td>
+					<td style="text-align: left">我們必須做到零資料遺失</td>
+					<td style="text-align: left">從 RPO 5 分鐘壓到 0 秒，架構成本從每月 $1,000 跳到 $8,000；這 5 分鐘資料的業務期望損失是否高於 $7,000？</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>外部性</strong></td>
+					<td style="text-align: left">大家共用這個叢集比較方便</td>
+					<td style="text-align: left">誰的慢查詢把叢集打爆，是否會被自動限流（資源隔離）並把成本計入該團隊的雲端帳單？</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>非預期後果</strong></td>
+					<td style="text-align: left">我們定一個「每週關閉 20 張單」的 KPI</td>
+					<td style="text-align: left">如果工程師為了達標把難題拆分或迴避硬骨頭，哪個反向指標（例如重開率、線上升級率）能揭露這種扭曲？</td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="五這套思維方式的失效邊界">五、這套思維方式的失效邊界</h2>
+<ol>
+<li><strong>對「理性選擇」的過度延伸</strong>：海恩這派教材（偏向奧地利學派與新古典價格理論的融合）特別擅長解釋誘因與協調，但較少深入行為經濟學所揭示的系統性認知偏誤（例如現時偏誤、損失趨避、框架效應），在面對人類情緒與非理性恐慌時解釋力會打折。</li>
+<li><strong>忽略分配與權力結構</strong>：效率（把餅做大）不等於公平（誰拿到餅，誰承擔轉型代價）。一個在整體上「有效率」的政策或組織重組，可能讓少數群體承擔集中且不可逆的損失；經濟學能幫你算清代價，但不能替你決定什麼樣的分配才是正當的。</li>
+<li><strong>把所有非市場價值都貨幣化</strong>：信任、專業尊嚴、團隊心理安全，一旦被強行貼上價格標籤，往往會發生擠出效應（這點在我們先前寫的<a href="/posts/mixed-signals-drive-incentives-reading-notes/">《混合訊號》×《驅動力》整合讀書筆記</a>裡已經逐條核對過）。</li>
+</ol>
+<h2 id="六行為經濟學反證與三週決策驗證實驗">六、行為經濟學反證與三週決策驗證實驗</h2>
+<h3 id="61-最強反證展望理論prospect-theory對理性邊際選擇的修正">6.1 最強反證：展望理論（Prospect Theory）對理性邊際選擇的修正</h3>
+<p>海恩這套教材的核心假設是「人在邊際上權衡成本與收益」。但 Kahneman 與 Tversky (1979) 在 <em>Econometrica</em> 發表的奠基論文〈Prospect Theory: An Analysis of Decision under Risk〉（展望理論）透過嚴格實驗指出，人類在風險下的真實選擇系統性地偏離標準期望效用理論：</p>
+<ul>
+<li><strong>參考點依賴（Reference Dependence）</strong>：人評估的不是最終狀態的絕對價值，而是相對於現狀（參考點）的「得」與「失」。</li>
+<li><strong>損失趨避（Loss Aversion）</strong>：同等規模的損失帶來的痛苦，顯著大於同等規模獲利的快樂——這直接解釋了為什麼工程團隊明明知道舊架構維護成本高到荒謬，卻依然因為「沉沒成本＋怕改壞背鍋」而拒絕重構，甚至願意在明顯會虧的路線上繼續加碼（損失區間的風險偏好）。</li>
+</ul>
+<p>這項修正並非只停留在早期實驗室。在心理學與行為科學歷經複製危機之際，Ruggeri 等人於 2020 年在 <em>Nature Human Behaviour</em> 發表了跨國直接複製研究（PubMed 32424259；Ars Technica 2020 報導），橫跨 <strong>19 個國家、13 種語言、4,098 名受試者</strong>，依當地貨幣重新測試 Kahneman 與 Tversky 1979 年的原始選擇題，結果高度複製了展望理論的核心模式（研究依據）。換言之，損失趨避與參考點依賴並非脆弱的單一實驗室現象。</p>
+<p>但行為經濟學的政策工具同樣面臨「規模化衰減」的檢驗。DellaVigna 與 Linos（NBER Working Paper 27594 / <em>Econometrica</em>, 2022）彙整了美國兩大政府「推力單位」（Nudge Units）共 <strong>126 項隨機對照試驗、涵蓋超過 2,300 萬人</strong>的實證資料，與學術期刊發表的推力研究對照：學術論文裡的平均介入效果高達 <strong>8.7 個百分點</strong>（較對照組提升 33.5%），但真實政府大規模部署時，平均效果縮水至 <strong>1.4 個百分點</strong>（提升 8.1%）（研究依據）。再對照史丹佛哲學百科（SEP, 2025 修訂版）對決策理論的整理——規範性理性模型與描述性行為模型本來就回答不同層次的問題——對工程師最務實的啟示是：<strong>既不要把人假設成無摩擦的理性計算機，也不要高估單靠文案或微調介面就能在規模化場景下徹底改寫底層經濟誘因。</strong></p>
+<h3 id="62-給讀者的-3-週自我驗證實驗含通過失敗判據">6.2 給讀者的 3 週自我驗證實驗（含通過／失敗判據）</h3>
+<p>在接下來 3 週裡，針對你經手的每一個「耗時超過 1 天」的技術或工作決定：</p>
+<ul>
+<li><strong>動作</strong>：在動手前強制寫下兩行字——（1）<strong>機會成本</strong>：做這件事被迫延後的次佳選項是什麼？（2）<strong>非預期後果</strong>：如果同事或使用者完全按新規定最大化自己利益，最可能出現哪種鑽漏洞行為？</li>
+<li><strong>通過判據</strong>：3 週內至少有 <strong>1 次</strong>因為寫出真實機會成本而主動砍掉或縮小原本想做的需求，且 3 週後回看沒有後悔；或者提前堵住 1 個原本沒想到的外部性／指標扭曲。</li>
+<li><strong>失敗判據</strong>：3 週內每一項決定都照舊通過、沒有任何排序調整，代表你只是在替既定直覺補寫經濟學名詞，沒有真正把約束納入計算。</li>
+</ul>
+<h2 id="七強反方辯護凡事都用稀缺邊際與激勵來解釋會不會變成一種傲慢的經濟學帝國主義">七、強反方辯護：凡事都用「稀缺、邊際與激勵」來解釋，會不會變成一種傲慢的經濟學帝國主義？</h2>
+<p>站在社會學、制度史與組織心理學的最強反方立場，這套經濟學思維方式有兩個極容易被忽略的盲點：</p>
+<ol>
+<li><strong>它擅長分析「既定規則下的邊際選擇」，卻常把「規則本身是誰定的、權力如何不對等」當成背景常數</strong>：兩個談判者在市場裡「自願交易」，帳面上都是帕累托改進；但如果一方握有壟斷平台或生存籌碼，另一方的「邊際選擇」本質上是在極度不平等的約束裡被迫接受次差解。</li>
+<li><strong>把所有非金錢動機都塞進「廣義效用函數」，會讓理論變得永遠不會錯、但也失去預測力</strong>：如果一個人為公益犧牲收入叫「他從助人中獲得心理效用」，那任何行為事後都能被圓回來，反而失去了可證偽性。</li>
+</ol>
+<p><strong>正面回應</strong>：這個反方提醒我們<strong>把經濟學思維當成「檢驗非預期後果與隱性代價的濾鏡」，而不是解釋人類全部動機的唯一公理</strong>。在評估一個技術架構（做三個 9 還是四個 9）、一項團隊激勵或一項公共政策時，問一句「誰承擔邊際成本、激勵會把理性人推向哪裡」幾乎永遠有價值；但當你發現選擇空間本身已被權力或制度鎖死時，就必須跳出邊際微調，直接檢視規則本身。</p>
+<h2 id="八留給讀者的幾個問題">八、留給讀者的幾個問題</h2>
+<ol>
+<li>你最近正在推進的一個技術方案或個人目標，如果逼自己寫出「因為做它而被迫放棄的次佳選項」，它還值得繼續嗎？</li>
+<li>在你的團隊或系統裡，有沒有哪個長期解不掉的「公德心問題」，本質上其實是一個<strong>沒做成本內部化或資源隔離的外部性問題</strong>？</li>
+<li>你現在最常盯著的那個工作指標，如果有人完全照著規則去「優化它」，最可能長出什麼你不想看到的非預期後果？</li>
+</ol>
+<p><strong>延伸思考</strong>：關於當負荷率逼近上限時，微小削減如何被分母成倍放大，見<a href="/posts/shanghai-ride-hailing-spare-capacity-amplification/">網約車少了 11%，空車為什麼少了 73%：分母、餘量放大與降本增效的邊界</a>；關於在預算與可逆性約束下做技術與生活取捨，見<a href="/posts/tech-choices-and-life-decisions/">技術選型與日常決策的共通約束</a>。</p>
+<h2 id="參考資料">參考資料</h2>
+<ul>
+<li>Pearson New International Edition, <em>The Economic Way of Thinking</em> (13th Edition, Paul Heyne, Peter J. Boettke, David L. Prychitko) 官方目錄 PDF：https://www.pearson.de/media/muster/toc/toc_9781292053608.pdf</li>
+<li>Pearson+, <em>The Economic Way of Thinking</em>, 13th edition 出版資訊：https://www.pearson.com/en-us/pearsonplus/p/9780137521296.html</li>
+<li>Friedrich A. Hayek, &ldquo;The Use of Knowledge in Society&rdquo;, <em>The American Economic Review</em>, Vol. 35, No. 4 (Sep., 1945), pp. 519–530（JSTOR）：https://www.jstor.org/stable/1809376</li>
+<li>Ronald H. Coase, &ldquo;The Problem of Social Cost&rdquo;, <em>The Journal of Law and Economics</em>, Vol. 3 (Oct., 1960), pp. 1–44（Semantic Scholar）：https://www.semanticscholar.org/paper/The-Problem-of-Social-Cost-Coase/f7fb852e822caa2edb1784d57edc6c9a72c1ddad</li>
+<li>Daniel Kahneman &amp; Amos Tversky, &ldquo;Prospect Theory: An Analysis of Decision under Risk&rdquo;, <em>Econometrica</em>, 1979; 47(2):263–291（JSTOR）：https://www.jstor.org/stable/1914185</li>
+<li>Thomas J. DiLorenzo, &ldquo;Paul Heyne, R.I.P.&rdquo;, <em>Foundation for Economic Education (FEE)</em>（2000-07-01，評價海恩與 Alchian–Allen 教學傳統）：https://fee.org/articles/paul-heyne-rip/</li>
+<li>David Manheim &amp; Scott Garrabrant, &ldquo;Categorizing Variants of Goodhart&rsquo;s Law&rdquo;, <em>arXiv:1803.04585</em>（指標過度優化的四種失效模式分類）：https://arxiv.org/abs/1803.04585</li>
+<li>Kai Ruggeri, Sonia Alí, Mari Louise Berge, et al., &ldquo;Replicating patterns of prospect theory for decision under risk&rdquo;, <em>Nature Human Behaviour</em>, 2020（PubMed 摘要，19 國、n = 4,098 跨國複製研究）：https://pubmed.ncbi.nlm.nih.gov/32424259/</li>
+<li>Ars Technica, &ldquo;The science behind human irrationality just passed a huge test&rdquo;（2020-05，報導展望理論跨國複製結果）：https://arstechnica.com/science/2020/05/the-science-behind-human-irrationality-just-passed-a-huge-test/</li>
+<li>Stefano DellaVigna &amp; Elizabeth Linos, &ldquo;RCTs to Scale: Comprehensive Evidence from Two Nudge Units&rdquo;, <em>NBER Working Paper 27594</em> / <em>Econometrica</em> 2022（126 項 RCT、逾 2,300 萬人規模化推力實證）：https://www.nber.org/papers/w27594</li>
+<li>Stanford Encyclopedia of Philosophy, &ldquo;Decision Theory&rdquo;（2025-08-20 實質修訂版）：https://plato.stanford.edu/entries/decision-theory/</li>
+</ul>
+]]></content:encoded></item></channel></rss>

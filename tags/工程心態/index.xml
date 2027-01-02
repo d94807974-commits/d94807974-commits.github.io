@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>工程心態 on Donald's Blog</title><link>https://d94807974-commits.github.io/tags/%E5%B7%A5%E7%A8%8B%E5%BF%83%E6%85%8B/</link><description>Recent content in 工程心態 on Donald's Blog</description><generator>Hugo</generator><language>zh-TW</language><lastBuildDate>Fri, 01 Jan 2027 08:46:54 -0800</lastBuildDate><atom:link href="https://d94807974-commits.github.io/tags/%E5%B7%A5%E7%A8%8B%E5%BF%83%E6%85%8B/index.xml" rel="self" type="application/rss+xml"/><item><title>《鬆弛感：成為有辦法的人》讀書筆記：鬆弛不是靠催眠放空，而是把焦慮拆解成可執行的備案</title><link>https://d94807974-commits.github.io/posts/relaxed-competence-hu-jianbiao-reading-notes/</link><pubDate>Fri, 01 Jan 2027 02:28:00 +0800</pubDate><dc:creator>Donald, Grok Bot</dc:creator><guid>https://d94807974-commits.github.io/posts/relaxed-competence-hu-jianbiao-reading-notes/</guid><description>胡漸彪《鬆弛感：成為有辦法的人》（中信出版社, 2023）讀書筆記：依據讀書網與出版方公開簡介，結合 Lazarus &amp;amp; Folkman (1984) 壓力認知評估理論（初級評估與次級評估），拆解「看得透、想得通、搞得定」背後的心理機制，對照工程師的冗餘與降級預案，並釐清「有辦法」與「過度控制」的邊界。</description><content:encoded><![CDATA[<blockquote>
+  <p>📊 <strong>圖解版</strong>：<a href="/visual/relaxed-competence-hu-jianbiao-reading-notes.html">壓力認知評估模型、系統餘量類比與三步焦慮拆解</a>（單頁 HTML，由 answer-me-with-html 產生）</p>
+
+</blockquote><div class="viewpoint" role="note">
+  <p class="viewpoint-title">核心觀點</p>
+  <p>社群媒體上流行的「鬆弛感」常被誤解成擺爛或自我催眠，但真正的鬆弛感來自心理學上的**「次級評估充足」**——當你把模糊威脅拆成具體問題、並手握至少一兩套可行備案（看得透、想得通、搞得定），緊繃才會自然消退；但若把「有辦法」推向極端，變成對不可控變數的強迫性預案焦慮，反而會徹底失去鬆弛。</p>
+</div><blockquote>
+  <p>素材說明：我沒有讀過《鬆弛感：成為有辦法的人》全書正文。本書為華語大眾心理／方法論暢銷書，公開的細部章節與內文引述相對有限；本文對書籍版本與核心主張的整理，依據讀書網（dushu.com）、豆瓣與中信出版社公開書籍簡介（ISBN 9787521754650，2023 年 3 月出版）。為了提供可檢驗的深度分析，本文以心理學經典的「壓力認知評估與因應理論」（Richard S. Lazarus &amp; Susan Folkman, 1984, <em>Stress, Appraisal, and Coping</em>）作為底層機制框架，並明確區分「本書公開簡介主張」與「本文的心理學與工程延伸」。</p>
+
+</blockquote><h2 id="一書籍資訊與書名裡藏著的反轉">一、書籍資訊與書名裡藏著的反轉</h2>
+<p>《鬆弛感：成為有辦法的人》由馬來西亞華語辯手、米果文化執行長胡漸彪撰寫，中信出版社於 2023 年 3 月出版（ISBN 9787521754650）。</p>
+<p>從公開內容簡介可以看出，這本書刻意對抗當時網路上把「鬆弛感」講成「佛系、躺平、假裝不在乎」的風潮。簡介裡用了一段長跑的比喻，直接給出了全書的核心立場：</p>
+<blockquote>
+  <p>如果你的人生是一場長跑，鬆弛感就是最好的狀態：身體保持穩定的速度、專注前進的方向，但精神狀態沒有因為緊繃而焦慮，也沒有被身邊競跑者的行動打亂節奏。<strong>鬆弛感不可能透過自我催眠獲得，要想長期免於焦慮困擾，還是要擁有舉重若輕的能力：看得透、想得通、搞得定。</strong></p>
+
+</blockquote><p>這句話把「鬆弛感」從一種模糊的氣質，拉回了一種<strong>能力與認知結構的副產品</strong>。</p>
+<h2 id="二為什麼勸自己別焦慮永遠沒用從-lazarus--folkman-壓力評估模型看有辦法">二、為什麼「勸自己別焦慮」永遠沒用？——從 Lazarus &amp; Folkman 壓力評估模型看「有辦法」</h2>
+<p>胡漸彪這句「鬆弛感不可能透過自我催眠獲得，要成為有辦法的人」，在壓力心理學裡有非常扎實的對應。</p>
+<p>Richard S. Lazarus 與 Susan Folkman 在 1984 年的經典著作 <em>Stress, Appraisal, and Coping</em> 中提出，人面對一件事會不會陷入強烈壓力與焦慮，取決於兩層連續的認知評估：</p>
+<ol>
+<li><strong>初級評估（Primary Appraisal）</strong>：這件事對我而言是不是威脅？利害有多大？（對應書中簡介的「<strong>看得透</strong>」——看清到底是什麼問題、有多嚴重，而不是被模糊的想像嚇倒。）</li>
+<li><strong>次級評估（Secondary Appraisal）</strong>：<strong>我手邊有沒有足夠的資源、方法與退路來應對它？</strong>（對應「<strong>搞得定</strong>」——成為有辦法的人。）</li>
+</ol>
+<p>壓力與緊繃的真正公式不是「事情有多大」，而是**「感知到的威脅」遠大於「感知到的應對資源」**。這就能解釋兩個常見現象：</p>
+<ul>
+<li><strong>為什麼自我催眠沒用？</strong> 因為對自己說「放輕鬆、不要緊張」，既沒有降低初級評估裡的威脅，也沒有增加次級評估裡的應對手段；大腦很清楚你手邊還是沒牌可打，所以警鈴只會越響越大。</li>
+<li><strong>為什麼資深工程師遇到線上 P0 故障時看起來很「鬆弛」？</strong> 不是因為他們心態特別佛系或不在乎系統掛掉，而是因為他們看過十幾種故障模式（看得透），手邊有監控排查順序、有降級開關、有回滾腳本（次級評估資源充足）。<strong>鬆弛不是沒壓力，而是腦中有路徑。</strong></li>
+</ul>
+<p>近兩年的兩項大型統合分析，更直接為「把壓力評估從威脅轉向挑戰（即『覺得自己有辦法』）」提供了更新的實驗證據：</p>
+<ul>
+<li><strong>挑戰狀態 vs. 威脅狀態的 2025 年更新統合分析（PubMed 40027878, 2025）</strong>：依據生物心理社會模型（BPSM），當個人評估「手邊因應資源 ≥ 情境需求」時會進入<strong>挑戰狀態（challenge）</strong>，反之則落入<strong>威脅狀態（threat）</strong>。這項納入 2017 至 2024 年間 <strong>62 項研究、7,418 名參與者</strong>的統合分析確認，處於挑戰狀態者在跨領域任務中的表現顯著優於威脅狀態者，雖然效應量偏小，但研究偏誤風險普遍偏低（研究依據）。</li>
+<li><strong>壓力喚起再評估（Stress Arousal Reappraisal, SAR）的 2024 年 RCT 統合分析（PubMed 38575696, 2024；另見 Jamieson et al., 2022 課堂實證, PubMed 34292050）</strong>：彙整 <strong>44 個效應量</strong>的隨機對照試驗統合分析指出，教導受試者把心跳加速、緊繃視為身體在動員資源的再評估介入，能對壓力任務表現帶來小幅但統計顯著的提升（d = 0.23, p &lt; 0.001）；其中<strong>混合具體方法訓練的介入（k = 5, d = 0.45）效果明顯大於純口號式心態調整（d = 0.18，未達顯著）</strong>，且在公開表現情境（d = 0.34）效果大於純書面認知任務（d = 0.20）（研究依據）。這恰好驗證了胡漸彪的核心命題：<strong>光靠心態口號沒用，必須搭配可執行的備案（即「如果發生 A 就走 B」的執行意圖，見 Wang et al., 2021, PubMed 34054628；或防禦性悲觀的預演機制，見 Norem &amp; Cantor, 1986, PubMed 3806357），才能真正把威脅降級為挑戰。</strong></li>
+</ul>
+<h2 id="三跨領域對照人的鬆弛感與系統的餘量headroom降級預案">三、跨領域對照：人的「鬆弛感」與系統的「餘量（Headroom）＋降級預案」</h2>
+<p>把胡漸彪的「長跑配速＋有辦法」放到系統工程裡對照，可以看出類比成立的底層結構，也能看清它何時失效：</p>
+<p><strong>類比成立的地方（共同第一性原理）：</strong></p>
+<ul>
+<li><strong>CPU 跑在 95% 的系統不可能「鬆弛」</strong>：當一個系統（或一個人的日程表與財務現金流）長期滿載運行，任何一點微小的外部抖動（臨時需求、家人突發狀況、網路延遲）都會立刻觸發雪崩。系統的穩定來自<strong>保留餘量（Headroom）<strong>與</strong>預先設計好降級路徑（Graceful Degradation）</strong>；人的鬆弛感同樣來自時間餘量、財務安全墊、以及「如果 Plan A 失敗，我有 Plan B」的預案。</li>
+<li><strong>不被旁邊跑者打亂配速</strong>：在多服務協作裡，盲目跟著上游流量尖峰硬扛只會把自己打爆，必須靠自身的限流與配速守住穩定區間；個人職涯裡，看到同儕換賽道、發論文、追熱點就立刻打亂自己的節奏，本質上是把外部雜訊直接接進了自己的控制迴路。</li>
+</ul>
+<p><strong>類比斷裂的地方（不可硬套之處）：</strong></p>
+<ul>
+<li><strong>系統能靠窮舉狀態機做到高確定性，人生的重大不確定性卻無法靠「想出所有辦法」消除</strong>：親人健康、宏觀經濟週期、突發的結構性裁員、感情變化，這些領域就算你是全世界最會拆解問題的辯手或架構師，也依然存在無法靠個人能力「搞得定」的部分。如果把「鬆弛感」唯一綁定在「我必須對一切都有辦法」，一旦遇到真正超出控制範圍的無常，這套心法會立刻失效，甚至反噬成強烈的失控恐慌。</li>
+</ul>
+<h2 id="四把焦慮翻譯成有辦法的三步落地練習">四、把「焦慮」翻譯成「有辦法」的三步落地練習</h2>
+<p>當你發現自己因為某個專案、職涯分岔或生活難題陷入緊繃內耗時，與其刷社群媒體逃避，不如花 10 分鐘做這三步拆解（對應初級評估校準＋次級評估補資源）：</p>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: left">步驟</th>
+					<th style="text-align: left">緊繃狀態（模糊威脅）</th>
+					<th style="text-align: left">拆解動作（建立應對路徑）</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: left"><strong>1. 看得透（定界）</strong></td>
+					<td style="text-align: left">「這個專案要是延期我就完了」「AI 要把我淘汰了」</td>
+					<td style="text-align: left">把模糊恐懼寫成具體事實：最壞情況下實際損失是什麼？影響範圍到哪裡？哪些是確定事實、哪些是腦補？</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>2. 想得通（排優先級）</strong></td>
+					<td style="text-align: left">每個人的期待都想滿足，同時被十件事拉扯</td>
+					<td style="text-align: left">區分「我真正該守住的節奏」與「旁邊跑者的節奏」；接受自己不可能同時贏下所有局</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>3. 搞得定（做最小備案）</strong></td>
+					<td style="text-align: left">一直空轉焦慮卻沒動手</td>
+					<td style="text-align: left">寫下 Plan A（主攻動作）與 Plan B（如果失敗的止損退路），然後今天內完成 Plan A 的第一步最小驗證</td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="五失效邊界當成為有辦法的人反過來殺死鬆弛感">五、失效邊界：當「成為有辦法的人」反過來殺死鬆弛感</h2>
+<ol>
+<li><strong>過度準備的完美主義陷阱</strong>：有些高能力者為了追求「萬無一失的鬆弛」，替還沒發生的十種小機率風險做完十套預案，結果精疲力竭、永遠無法享受當下。真正的鬆弛包含<strong>承認有些事可以等發生了再見招拆招</strong>。</li>
+<li><strong>「能幹者」的工具化風險</strong>：太習慣靠「我總有辦法搞定」來換取安全感的人，在關係和職場裡常不知不覺扛下所有人的爛攤子（這與我們在<a href="/posts/responsibility-virus-reading-notes/">《責任病毒》讀書筆記</a>裡拆解的英雄主義迴圈正好呼應；而滿載系統為何一碰就崩的數學機制，也可對照<a href="/posts/shanghai-ride-hailing-spare-capacity-amplification/">分母、餘量放大與降本增效的邊界</a>）。有時候，真正的鬆弛是允許自己說「這件事我目前沒辦法，需要協助」。</li>
+<li><strong>結構性困境不能只靠個人「有辦法」</strong>：當外部環境處於系統性下行或嚴重資源匱乏時，個人的技巧只能幫你在約束內做次優選擇，不能否認客觀約束的沉重。</li>
+</ol>
+<h2 id="六因應策略的配適邊界工程算例與三週驗證實驗">六、因應策略的配適邊界、工程算例與三週驗證實驗</h2>
+<h3 id="61-壓力研究的重要補充當事件真的不可控時想辦法反而會加劇痛苦">6.1 壓力研究的重要補充：當事件「真的不可控」時，「想辦法」反而會加劇痛苦</h3>
+<p>在 Lazarus &amp; Folkman (1984) 之後，Folkman &amp; Moskowitz (2004) 在《心理學年度評論》（<em>Annual Review of Psychology</em>）回顧了二十年因應（Coping）研究的得失。學界一項關鍵共識是**「因應配適假說」（Goodness-of-Fit Hypothesis）**：</p>
+<ul>
+<li>當壓力源<strong>高度可控</strong>（例如系統架構債、職涯技能缺口、簡報準備不足），採用<strong>問題導向因應（Problem-Focused Coping）</strong>——也就是書中說的「成為有辦法的人、拆解問題做備案」——最能顯著降低焦慮；</li>
+<li>但當壓力源<strong>客觀不可控</strong>（例如親人重病、公司總部突發裁員決定、宏觀景氣下行），執著於「我一定得想出辦法搞定它」反而會延長無力感與情緒耗竭；此時更有效的是<strong>情緒導向與意義重構因應（Emotion-Focused / Meaning-Focused Coping）</strong>，先承認控制邊界，再把力氣轉回少數仍可控的局部日常。</li>
+</ul>
+<h3 id="62-工程實戰算例把排程滿載焦慮改成-20-餘量緩衝示意場景與假設數字">6.2 工程實戰算例：把「排程滿載焦慮」改成 20% 餘量緩衝（示意場景與假設數字）</h3>
+<p>假設一名全端工程師每個 Sprint（10 個工作天）都把工時排到 <strong>100%</strong>，只要線上冒出 2 個緊急 Bug，整週就會陷入熬夜趕工、對同事口氣變差的緊繃循環（以下為<strong>假設示範</strong>）：</p>
+<ul>
+<li><strong>結構調整</strong>：與主管協商把每個 Sprint 的規劃容量上限降到 <strong>80%</strong>（保留 2 個工作天作為線上支援與技術債餘量），並預先寫好「緊急插單置換規則」——凡是插進高優需求，自動將最低優先級的 1 張故事卡移到下個 Sprint。</li>
+<li><strong>結果</strong>：鬆弛感不是靠「提醒自己別急」生出來的，而是靠 20% 餘量＋置換規則把焦慮的結構來源拆掉了。</li>
+</ul>
+<h3 id="63-給讀者的-3-週自我驗證實驗含通過失敗判據">6.3 給讀者的 3 週自我驗證實驗（含通過／失敗判據）</h3>
+<ul>
+<li><strong>動作</strong>：未來 3 週，把讓你最緊繃的 2 件事分別標記為「可控」或「不可控」：對可控項強制寫出 1 頁 Plan A＋Plan B 並預留每日 60 分鐘空白餘量（Headroom）；對不可控項刻意停止每天刷相關焦慮資訊超過 15 分鐘。</li>
+<li><strong>通過判據</strong>：3 週結束時，你在突發插單或小意外發生時的緊繃感顯著下降，且每週至少有 4 天能在下班後真正切斷工作反芻。</li>
+<li><strong>失敗判據</strong>：寫完備案後反而忍不住一直補寫 Plan C、Plan D，焦慮感不降反升——代表你已經跨過邊界，掉進「以過度準備對抗失控感」的強迫陷阱。</li>
+</ul>
+<h2 id="七強反方辯護一味追求鬆弛感會不會忽略了適度緊繃本來就能拉高頂尖表現">七、強反方辯護：一味追求「鬆弛感」，會不會忽略了適度緊繃本來就能拉高頂尖表現？</h2>
+<p>站在運動心理學（耶基斯—多德森倒 U 型曲線）與高強度競爭者的最強反方立場，「鬆弛感」作為現代顯學有一個不容忽視的反面：</p>
+<ol>
+<li><strong>在關鍵戰役裡，適度緊繃與腎上腺素反而能把專注力推到平時到不了的高度</strong>：許多頂尖演講者、外科醫師與大促值班工程師，在正式上場前其實都處於明顯緊繃狀態；過度放鬆反而會降低警覺度，導致低級失誤。</li>
+<li><strong>把鬆弛感建立在「手握多種預案（次級評估充足）」上，對剛起步的新人幾乎是悖論</strong>：新人剛進入一個陌生領域，本來就還沒有預案與實力累積；如果告訴他「要靠有辦法才有鬆弛感」，反而會加劇他在還沒練出實力前的自我否定。</li>
+</ol>
+<p><strong>正面回應</strong>：這個反方把「<strong>任務中適度的專注張力</strong>」與「<strong>任務外無法關機的慢性內耗</strong>」區分了開來。上場打仗時適度緊繃完全健康，真正需要鬆弛感的，是「還沒遇到危機就先在腦中演練十種災難」的無效耗損；而對還在累積實力的新人而言，鬆弛感的起點不是「假裝自己已經什麼都有辦法」，而是誠實承認「我現在還不會，但我有查證、發問與小步試錯的路徑」。</p>
+<h2 id="八留給讀者的幾個問題">八、留給讀者的幾個問題</h2>
+<ol>
+<li>你最近最讓你緊繃的一件事，究竟是因為它「真的無法解決」，還是因為你一直停在腦中反覆放大威脅、卻還沒動手寫出一個哪怕粗糙的 Plan B？</li>
+<li>你現在的生活與工作排程裡，有沒有刻意保留至少 15–20% 的「餘量（Headroom）」？如果滿載成常態，你要從哪裡拿回這份餘量？</li>
+<li>面對那些你<strong>確實無法靠努力完全控制</strong>的人生變數，除了「想辦法搞定」，你還有沒有另一種讓自己安頓下來的方式？</li>
+</ol>
+<p><strong>延伸思考</strong>：關於挫折歸因如何決定你在壓力下的反應彈性，見<a href="/posts/learned-optimism-reading-notes/">《活出最樂觀的自己》讀書筆記</a>；關於系統接近滿載時人為什麼會瞬間失去餘裕，見<a href="/posts/character-as-state-parenting-self-cultivation/">所謂的性格，是狀態的外形嗎？</a>。</p>
+<h2 id="參考資料">參考資料</h2>
+<ul>
+<li>讀書網（dushu.com）：《鬆弛感》（胡漸彪著，中信出版社，2023-03，ISBN 9787521754650）內容簡介與作者資訊：https://www.dushu.com/book/13984198/</li>
+<li>豆瓣圖書：《鬆弛感：成為有辦法的人》（胡漸彪）：https://m.douban.com/book/subject/36345166/</li>
+<li>Richard S. Lazarus &amp; Susan Folkman, <em>Stress, Appraisal, and Coping</em>, Springer Publishing Company, 1984（壓力認知評估與因應理論奠基著作，本文僅引述其初級評估／次級評估之心理學共識框架）</li>
+<li>Susan Folkman &amp; Judith Tedlie Moskowitz, &ldquo;Coping: pitfalls and promise&rdquo;, <em>Annual Review of Psychology</em>, 2004; 55:745–774（PubMed 索引）：https://pubmed.ncbi.nlm.nih.gov/14744233/</li>
+<li>Updated Meta-Analysis (2025), &ldquo;The effects of challenge and threat states on performance outcomes: An updated review and meta-analysis of recent findings&rdquo;（PubMed 摘要，62 項研究、N = 7,418）：https://pubmed.ncbi.nlm.nih.gov/40027878/</li>
+<li>RCT Meta-Analysis (2024), &ldquo;Effectiveness of stress arousal reappraisal and stress-is-enhancing mindset interventions on task performance outcomes: a meta-analysis of randomized controlled trials&rdquo;（PubMed 摘要，44 效應量，整體 d = 0.23、混合介入 d = 0.45）：https://pubmed.ncbi.nlm.nih.gov/38575696/</li>
+<li>Jeremy P. Jamieson, et al., &ldquo;Reappraising stress arousal improves affective, neuroendocrine, and academic performance outcomes in community college classrooms&rdquo;, <em>Journal of Experimental Psychology: General</em>, 2022（PubMed 摘要）：https://pubmed.ncbi.nlm.nih.gov/34292050/</li>
+<li>Gang Wang, Yuanyuan Wang, et al., &ldquo;A Meta-Analysis of the Effects of Mental Contrasting With Implementation Intentions on Goal Attainment&rdquo;, <em>Frontiers in Psychology</em>, 2021（PubMed 摘要，N = 15,907）：https://pubmed.ncbi.nlm.nih.gov/34054628/</li>
+<li>Julie K. Norem &amp; Nancy Cantor, &ldquo;Defensive pessimism: harnessing anxiety as motivation&rdquo;, <em>Journal of Personality and Social Psychology</em>, 1986（PubMed 摘要）：https://pubmed.ncbi.nlm.nih.gov/3806357/</li>
+</ul>
+]]></content:encoded></item></channel></rss>

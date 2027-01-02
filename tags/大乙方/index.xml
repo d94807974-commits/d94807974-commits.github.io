@@ -1,0 +1,367 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>大乙方 on Donald's Blog</title><link>https://d94807974-commits.github.io/tags/%E5%A4%A7%E4%B9%99%E6%96%B9/</link><description>Recent content in 大乙方 on Donald's Blog</description><generator>Hugo</generator><language>zh-TW</language><lastBuildDate>Fri, 01 Jan 2027 08:49:14 -0800</lastBuildDate><atom:link href="https://d94807974-commits.github.io/tags/%E5%A4%A7%E4%B9%99%E6%96%B9/index.xml" rel="self" type="application/rss+xml"/><item><title>工程師視角讀劉潤〈如何成為一個大乙方〉：專業價值不是服從，也不是一律拒絕</title><link>https://d94807974-commits.github.io/posts/liu-run-big-vendor-professional-value-engineer-review/</link><pubDate>Tue, 10 Nov 2026 12:10:00 +0800</pubDate><dc:creator>Donald, Grok Bot</dc:creator><guid>https://d94807974-commits.github.io/posts/liu-run-big-vendor-professional-value-engineer-review/</guid><description>分析劉潤 2021 年的文章〈所有的合作，都要有專業的價值：如何成為一個大乙方？〉：小乙方靠服從、大乙方靠專業，專業包括能力（了解自己、理解他人）與態度（有原則的堅定）。本文逐條核對文中案例與數字的出處，指出成立與被簡化的部分，再落到乙方交付、外包與供應商、內部平臺團隊、顧問與架構師、何時說不、需求澄清與範圍管理、SLA 與責任邊界等工程場景，給出可執行做法與檢查清單。</description><content:encoded><![CDATA[<blockquote>
+  <p>📊 <strong>圖解版</strong>：<a href="/visual/liu-run-big-vendor-professional-value-engineer-review.html">小乙方與大乙方的回覆差異、說不的判斷與交付流程</a>（單頁 HTML，由 answer-me-with-html 產生）</p>
+
+</blockquote><div class="viewpoint" role="note">
+  <p class="viewpoint-title">核心觀點</p>
+  <p>「小乙方靠服從，大乙方靠專業」聽起來很痛快，但現實裡只要說一句「這個需求不合理」，甲方的預算往往就轉頭給了更聽話的廠商。專業價值從來不等於「敢對客戶說不」，而在於你有沒有能力把對方的表面要求還原成業務目標、端出附帶成本與風險的選項，並用白紙黑字的契約與驗收標準把責任邊界釘死。</p>
+</div><blockquote>
+  <p>原文：〈所有的合作，都要有專業的價值：如何成為一個大乙方？〉，劉潤口述、蕉皮編輯，微信公眾號「劉潤」第 1268 篇原創，2021-08-25 首發。微信原文連結未能在搜尋中取得；本文依官方帳號「劉潤商學」2026-06-29 在騰訊新聞的重發版（標註「本文首發於2021年8月」）與搜狐 2021-08-25 的轉載版閱讀全文。下文引用原文只取短句並轉為繁體，標註「原文」。查核日期：2026-11-10（Asia/Singapore）。</p>
+
+</blockquote><h2 id="一原文在講什麼">一、原文在講什麼</h2>
+<p>原文分三段，每段一個故事：</p>
+<table>
+	<thead>
+			<tr>
+					<th>段落</th>
+					<th>故事</th>
+					<th>原文短句</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>小乙方與大乙方</td>
+					<td>作者看演講場地時提了三個問題，第一家供應商都回「好的，可以」並記下；第二家給出判斷、A/B 方案、成本與建議，還主動提醒十幾處要注意的細節</td>
+					<td>「小乙方，靠『服從性』；大乙方，靠『專業性』。」</td>
+			</tr>
+			<tr>
+					<td>專業的能力</td>
+					<td>了解自己：作者的公司能提供知識、流量、信用三樣東西。理解他人：品牌方的 brief 連每段比例都規定好，作者改用自己的文章結構，理由是要同時照顧讀者</td>
+					<td>「因為我為你的目標和需求負責。」</td>
+			</tr>
+			<tr>
+					<td>專業的態度</td>
+					<td>「Assertive，有原則的堅定」：拒絕在推廣文裡加入攻擊競品的話，並按合約退款；拒絕替別人「論證」既定結論</td>
+					<td>「每一段文字，每一篇文章，都完全代表自己的真實觀點。」</td>
+			</tr>
+	</tbody>
+</table>
+<p>結尾的結論是：甲方是客戶與合作夥伴，不是「爸爸」。</p>
+<h2 id="二事實與說法核對">二、事實與說法核對</h2>
+<p>原文是個人經驗文，沒有引用外部研究。能核對的有兩項：案例是否前後一致，以及數字出自哪裡。</p>
+<table>
+	<thead>
+			<tr>
+					<th>說法</th>
+					<th>核對結果</th>
+					<th>判斷</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>「10 月份辦演講」看場地的對話</td>
+					<td>2026 年官方重發版改寫為「每年10月份」。2023 年劉潤公眾號第 1991 篇〈重要時刻，不要輸在同理心上〉用了幾乎相同的對話結構。但場景換成藝術展覽，提醒事項從「10幾處」變成「大概有20項」（轉載站目前回應 500，依搜尋快取讀取）</td>
+					<td>適合當示意性的故事，不宜當成可查證的事件紀錄</td>
+			</tr>
+			<tr>
+					<td>公眾號讀者「差不多有180萬」</td>
+					<td>2021 版寫 180 萬；2026 重發版改為「440多萬」；另一篇談 To B 合作的文章寫 220 萬。都是作者自述</td>
+					<td>未驗證；重發時數字被更新，說明這是寫作當下的自述</td>
+			</tr>
+			<tr>
+					<td>拒絕加入攻擊競品內容、按合約退款</td>
+					<td>只有作者單方敘述，沒有對方說法</td>
+					<td>無法核實；但「按合約退款」這個細節本身是可複製的機制</td>
+			</tr>
+			<tr>
+					<td>小乙方「沒做過什麼大的項目，也沒有很強的專業能力」所以靠服從</td>
+					<td>因果被簡化。服從也可能是議價力弱的結果：小供應商拒絕一次，可能就失去這個客戶</td>
+					<td>值得商榷</td>
+			</tr>
+			<tr>
+					<td>第一家供應商「把問題當成要求」</td>
+					<td>只有甲方視角。對方把問題記下、回去評估，也是一種常見做法；文章沒有給對方的說法</td>
+					<td>結論可能成立，證據只有一面</td>
+			</tr>
+			<tr>
+					<td>「Assertive，有原則的堅定」</td>
+					<td>原文強調「堅定」。工程組織常見的版本是 Amazon 領導力準則 &ldquo;Have Backbone; Disagree and Commit&rdquo;：反對時要 &ldquo;respectfully challenge&rdquo;，決定後要 &ldquo;commit wholly&rdquo;</td>
+					<td>成立但只講了一半：少了「尊重地反對」與「決定後全力執行」</td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="三哪些觀點成立">三、哪些觀點成立</h2>
+<p><strong>1. 問題不等於需求。</strong> 原文最有價值的一句是「他把我的問題和建議，當成了要求」（原文）。軟體圈有個對應的名詞，叫 XY 問題。對方提出的是自己想到的解法（Y）。這不是真正要解決的問題（X）。</p>
+<p>照著 Y 做，常常白做。</p>
+<p><strong>2. 回覆要帶選項、成本與建議。</strong> 第二家供應商的回覆有四個部分：判斷（椅子要撤、螢幕要換）、兩個方案的優劣、成本、明確建議。這與架構決策紀錄（ADR，Architecture Decision Record）的結構一致：背景、選項、決定、後果。</p>
+<p><strong>3. 主動提醒風險是專業的一部分。</strong> 「還有如下這麼10幾處，是咱們必須重點關注的」（原文）。ACM 職業道德守則 2.5 條要求對系統及其影響做全面評估，「including analysis of possible risks」。不說出來的風險，出事時就變成責任糾紛。</p>
+<p><strong>4. 了解自己，不承諾做不到的事。</strong> 原文說了解自己才「不會承諾自己做不到的事情」（原文）。ACM 守則 1.3 條要求誠實說明能力的限制，2.6 條要求只在能力範圍內接案，發現能力不足時要告知客戶。</p>
+<p><strong>5. 底線要靠機制守住。</strong> 原文拒稿後「按照合同，把錢退給了」對方（原文）。這一步比「堅定」兩個字更重要：事先寫好的條款，讓拒絕有成本上限，也讓對方知道規則。</p>
+<h2 id="四哪些地方要打折">四、哪些地方要打折</h2>
+<p><strong>1. 說不的底氣，部分來自議價力。</strong> 作者能拒絕 brief、拒絕改稿，背後是幾百萬讀者帶來的稀缺性。新團隊、新供應商照搬「我寫不了」，結果可能只是失去合作。工程上的替代做法是：先用證據說服（數據、過往案例、風險），把拒絕留給底線問題。</p>
+<p><strong>2. 原則和偏好要分開。</strong> 原文的三個拒絕案例都是誠信問題（攻擊對手、論證既定結論、粉飾財務危機）。但 brief 的段落比例屬於表達方式的偏好。把偏好包裝成原則，會讓合作方覺得你難以合作。</p>
+<p><strong>3. 專業判斷也會錯。</strong> 原文承認「我們的觀點，當然也是會錯的」（原文），但沒有說錯了怎麼辦。Amazon 的 &ldquo;Are Right, A Lot&rdquo; 準則要求主動尋找反證（&ldquo;work to disconfirm their beliefs&rdquo;）。工程上對應的是：建議要附上前提與驗證方式，前提不成立時能回頭修改。</p>
+<p><strong>4. 甲方保有決定權。</strong> 大乙方給建議，甲方做決定。對方在知情的情況下選了你不推薦的方案，只要不碰底線，就照做，並把決定記下來。這就是 disagree and commit。</p>
+<h2 id="五落到工程場景">五、落到工程場景</h2>
+<h3 id="1-乙方交付外包與供應商">1. 乙方交付、外包與供應商</h3>
+<p><strong>現象</strong>：需求文件寫得很細，交付時才發現成果不能用；雙方互指「這是你要求的」。</p>
+<p><strong>原因</strong>：雙方都把文件當成目標，沒有人負責確認文件背後的業務目標。</p>
+<p><strong>做法</strong>：</p>
+<ol>
+<li>開工前做一次「目標回述」：用自己的話寫下對方要達成的業務結果與驗收方式，請對方確認。</li>
+<li>每個需求標註來源：是對方的問題、對方提出的解法，還是我方建議。</li>
+<li>對方提出的解法，先問「這要解決什麼問題」，再決定是否照做。</li>
+</ol>
+<h3 id="2-內部平臺團隊對業務方">2. 內部平臺團隊對業務方</h3>
+<p><strong>現象</strong>：業務方提出「幫我開一個資料庫帳號，給全部權限」。平臺團隊照做最快，但會留下安全與穩定性問題。</p>
+<p><strong>原因</strong>：平臺團隊的角色被看成「工單處理者」，而不是有自己服務邊界的提供者。</p>
+<p><strong>做法</strong>：</p>
+<ol>
+<li>公開服務目錄：能提供什麼、交付時間、SLO、不提供什麼。這就是平臺版的「了解自己」。</li>
+<li>對超出目錄的請求，用固定格式回覆。回覆包括三部分：還原目標、給出目錄內的替代方案、說明例外流程與核准人。</li>
+<li>權限、資料、安全相關的請求，預設走最小權限，例外要有到期日。</li>
+</ol>
+<h3 id="3-顧問與架構師">3. 顧問與架構師</h3>
+<p><strong>現象</strong>：被請來「背書」既定方案；或只給結論，不給理由。</p>
+<p><strong>原因</strong>：把專業價值當成頭銜，而不是可檢驗的判斷。</p>
+<p><strong>做法</strong>：</p>
+<ol>
+<li>評估報告分三段：事實（量測或文件依據）、判斷（含前提）、建議（含替代方案與成本）。</li>
+<li>被要求論證既定結論時，改為提供獨立評估；評估結果與對方預期不同，照實寫。這與原文拒絕「論證五大戰略先進性」是同一件事。</li>
+<li>重要建議寫成 ADR，記錄當時的選項與取捨，方便日後回頭檢查。</li>
+</ol>
+<h3 id="4-何時該說不">4. 何時該說不</h3>
+<table>
+	<thead>
+			<tr>
+					<th>情境</th>
+					<th>屬於</th>
+					<th>做法</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>要求跳過安全審查、關閉稽核日誌、共用高權限帳號</td>
+					<td>底線</td>
+					<td>拒絕，並提供合規的替代方案</td>
+			</tr>
+			<tr>
+					<td>要求報告裡隱藏已知缺陷、修改量測數據</td>
+					<td>底線</td>
+					<td>拒絕；ACM 守則 1.3 條明列偽造資料違反守則</td>
+			</tr>
+			<tr>
+					<td>要求承諾做不到的時程或可用性</td>
+					<td>底線</td>
+					<td>說明做不到的原因，給出做得到的範圍與條件</td>
+			</tr>
+			<tr>
+					<td>指定不推薦的技術方案</td>
+					<td>偏好或取捨</td>
+					<td>說明風險與成本，對方知情決定後照做並記錄</td>
+			</tr>
+			<tr>
+					<td>文件格式、命名、介面樣式</td>
+					<td>偏好</td>
+					<td>照對方習慣做</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="5-需求澄清與範圍管理">5. 需求澄清與範圍管理</h3>
+<p><strong>現象</strong>：每次會議都多出「順便」的需求，交付日不變。</p>
+<p><strong>原因</strong>：沒有把範圍變更和時程、成本連在一起。</p>
+<p><strong>做法</strong>：</p>
+<ol>
+<li>每個新需求都回答三個問題：要解決什麼問題、不做會怎樣、要拿掉什麼或延後多久。</li>
+<li>範圍變更用書面確認，附上對時程與成本的影響。</li>
+<li>把「不做什麼」也寫進範圍說明，避免被當成隱含承諾。</li>
+</ol>
+<h3 id="6-sla-與責任邊界">6. SLA 與責任邊界</h3>
+<p><strong>現象</strong>：事故發生後，雙方對「誰該負責」各說各話。</p>
+<p><strong>原因</strong>：責任只在口頭上，沒有量化的承諾與後果。</p>
+<p><strong>做法</strong>：</p>
+<ol>
+<li>區分 SLO 與 SLA。Google SRE 書的定義是：SLA 是與使用者之間包含後果的明示或默示合約；沒有明確後果的，多半只是 SLO。</li>
+<li>SLA 寫清楚量測方式、排除條件、依賴方責任、未達標的後果。</li>
+<li>把底線條款與退出條款寫進合約。原文「按照合同退款」的做法，就是事先約定好的退出機制。</li>
+</ol>
+<h2 id="六可以直接用的回覆格式">六、可以直接用的回覆格式</h2>
+<p>收到對方的問題或指定解法時，用四段回覆：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>1. Restate: what problem are we solving, and how will we know it is solved?
+</span></span><span style="display:flex;"><span>2. Options: A / B (and &#34;do nothing&#34;), each with trade-offs, cost, and risk.
+</span></span><span style="display:flex;"><span>3. Recommendation: which option, why, and the assumptions behind it.
+</span></span><span style="display:flex;"><span>4. Also note: other risks or details you may not have asked about.
+</span></span></code></pre></div><p>這四段分別對應原文第二家供應商的回覆：確認問題、A/B 方案與成本、明確建議、主動提醒十幾處細節。</p>
+<h2 id="七檢查清單">七、檢查清單</h2>
+<ul>
+<li><input disabled="" type="checkbox"> 我寫下了對方的業務目標與驗收方式，並請對方確認。</li>
+<li><input disabled="" type="checkbox"> 每個需求都標了來源：問題、對方的解法，或我方建議。</li>
+<li><input disabled="" type="checkbox"> 重要決定附有選項、成本、風險與建議，並記錄在 ADR 或決策紀錄裡。</li>
+<li><input disabled="" type="checkbox"> 我主動列出了對方沒問到的風險。</li>
+<li><input disabled="" type="checkbox"> 我公開了自己的服務範圍、不提供的項目與 SLO。</li>
+<li><input disabled="" type="checkbox"> 我沒有承諾做不到的時程或可用性。</li>
+<li><input disabled="" type="checkbox"> 我分清了底線與偏好；只在底線上拒絕。</li>
+<li><input disabled="" type="checkbox"> 對方在知情下做了不同決定時，我照做並記錄。</li>
+<li><input disabled="" type="checkbox"> 合約或服務協議寫明了 SLA、責任邊界、底線條款與退出方式。</li>
+</ul>
+<h2 id="八用委託代理的結構看服從與專業">八、用委託—代理的結構看「服從」與「專業」</h2>
+<p>甲方把一件事交給乙方去做。甲方不能全程看見乙方怎麼做，也很難在合作前判斷乙方的專業程度。經濟學把這類關係叫<strong>委託—代理問題</strong>（principal-agent problem）。Jensen 與 Meckling 在 1976 年分析了這種關係帶來的代理成本（文件依據）。這個問題有兩個常見來源：雙方利益不完全一致，以及一方掌握的資訊比另一方多（文件依據）。</p>
+<p>把這個結構放到乙方交付，可以得到三個對應：</p>
+<table>
+	<thead>
+			<tr>
+					<th>委託—代理的結構</th>
+					<th>乙方交付中的對應</th>
+					<th>為什麼對應得上</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>委託人難以直接觀察代理人的行動</td>
+					<td>甲方很難直接看見乙方有沒有追問真正目標、有沒有主動列出風險</td>
+					<td>專業判斷發生在交付之前，結果要到驗收才看得到</td>
+			</tr>
+			<tr>
+					<td>雙方利益可能不一致</td>
+					<td>按範圍交付時，照單全收對乙方比較省事；甲方要的是可用的結果</td>
+					<td>「省事」和「可用」不是同一個目標</td>
+			</tr>
+			<tr>
+					<td>合作前難以判斷品質</td>
+					<td>甲方在合作前很難分辨「會服從的乙方」和「會判斷的乙方」</td>
+					<td>判斷能力要在合作過程中才顯現</td>
+			</tr>
+	</tbody>
+</table>
+<p>第三行和 Akerlof 在 1970 年討論的品質不確定有關。買方無法在購買前分辨品質時，品質較高的一方不容易得到相應的回報（文件依據）。放到乙方市場，甲方若只能看見報價和「能不能做」，就很難為專業判斷付費。</p>
+<p>這個對應有邊界：</p>
+<ol>
+<li>委託—代理模型通常用合約與激勵來對齊利益。專業合作還受聲譽、職業守則和長期關係約束，不能只用合約解釋。</li>
+<li>軟體交付的結果可以在驗收時檢查。但「當時有沒有提出更好的方案」仍然不容易觀察。所以驗收標準要事先寫成可檢查的條件。</li>
+<li>原文的「服從」也可能來自議價力，而不只是利益衝突。議價力弱時，乙方即使看見問題，也可能不敢提出。</li>
+</ol>
+<p>因此，「小乙方靠服從」不宜直接讀成能力不足。它也可能是另一種情況：品質不容易被甲方事先看見，而提出異議又有失去合作的成本（分析）。</p>
+<p>對策也要對應到結構上。要讓專業判斷被看見，就要把判斷寫成甲方能檢查的東西：目標回述、選項與成本、風險清單、驗收條件。這比要求乙方「更有態度」更容易核對。</p>
+<h3 id="81-20252026-管理學與工程現場對照為什麼過早讓步反而毀掉信任2027-01-核實">8.1 2025–2026 管理學與工程現場對照：為什麼「過早讓步」反而毀掉信任（2027-01 核實）</h3>
+<p>如果把本文對「服從 vs. 專業價值」的分析對照 2025–2026 年的商業研究與工程現場，有兩項外部證據能讓結論更紮實：</p>
+<ul>
+<li><strong>HBR 2026 研究：乙方常高估「提出異議」的風險而過早讓步（研究依據）</strong>：《哈佛商業評論》（Harvard Business Review，2026-05）刊出的研究《How Sales Teams Undercut Themselves with Longtime Clients》指出，許多長期服務大客戶的團隊並非輸給強硬的甲方，而是<strong>高估了表達不同意見（pushback）的風險</strong>，在客戶尚未要求前就主動放寬條款或犧牲利潤，結果反而讓對方養成「施壓就會讓步」的預期，長期削弱自身議價力與專業威信[12]。這正好為本文第三、四節提供實證支撐：拿得出替代方案與風險試算的專業異議，不是破壞關係，而是維持健康合作的必要條件。</li>
+<li><strong>跨層級協作的認知落差（研究依據）</strong>：HBR（2026-09）針對超過 10,000 名專業人士與 400 位高階主管的協作研究亦指出，決策者與執行方對「什麼叫好協作」常存在系統性盲點[13]——因此本文第六、九節強調的「把需求邊界、不做事清單與驗收條件寫成白紙黑字」，在實務上遠比口頭默契可靠。</li>
+<li><strong>AI 時代對工程「大乙方」的重新定價（分析／行業評估）</strong>：結合 Thoughtworks（2025-11）的規格驅動開發[14]與 Gartner（2026-04）的 AI 代理治理缺口[15]，單純按人天賣「聽話寫碼手腳」的乙方正在快速失去護城河；真正能站穩「大乙方」位置的工程團隊，賣的是<strong>定義可驗收規格、承擔安全與架構風險邊界，以及把複雜系統交付到生產環境的能力</strong>。</li>
+</ul>
+<h2 id="九示例從需求澄清到驗收示意">九、示例：從需求澄清到驗收（示意）</h2>
+<p>下面是<strong>示意</strong>，不是真實專案。</p>
+<p><strong>場景</strong>：業務方說「幫我做一個每天早上自動發到群裡的訂單報表」。</p>
+<ol>
+<li><strong>目標回述</strong>：你們要在每天 09:00 前，看到前一天的訂單量、金額和退款。這些數字用來安排當天的營運。驗收方式是連續五個工作日，報表在 09:00 前送達，數字能和訂單庫對上。請業務方確認這段回述。</li>
+<li><strong>還原問題</strong>：對方指定了「每天早上跑一次」。還要確認四件事：資料截止時間、時區、退款是否扣除，以及失敗時通知誰。</li>
+<li><strong>選項</strong>：
+<ul>
+<li>A：沿用現有報表查詢，加上排程和失敗通知。成本較低，但要先寫清楚統計口徑。</li>
+<li>B：做成可以選日期的查詢頁面。適合臨時查詢，但不能保證每天有人去看。</li>
+<li>C：不做自動報表，維持人工匯出。短期沒有開發成本，但每天都要重複操作。</li>
+</ul>
+</li>
+<li><strong>建議</strong>：先做 A，並把統計口徑寫進驗收條件。</li>
+<li><strong>主動列出風險</strong>：如果前一天的資料延遲入庫，09:00 發出的報表會少算資料。需要事先約定：資料未就緒時，是等待、延後發送，還是照常發送並標註不完整。</li>
+<li><strong>決定紀錄</strong>：業務方選擇 A，並決定資料未就緒時延後發送、同時通知負責人。把這個決定寫進決策紀錄。</li>
+<li><strong>驗收</strong>：連續五個工作日，核對送達時間和數字。如果業務方中途要求「順便加上按渠道拆分」，把它當成範圍變更，寫明對交付時間的影響，再請對方確認。</li>
+</ol>
+<p>這個示例的重點是：專業價值體現在每一份可以檢查的產出上。目標回述、選項、風險和驗收條件，都可以在事後核對。</p>
+<h2 id="十議價力不足時的替代策略">十、議價力不足時的替代策略</h2>
+<p>議價力弱，不代表只能服從。下面的做法把「直接拒絕」換成「讓對方在知情的情況下決定」。</p>
+<table>
+	<thead>
+			<tr>
+					<th>做法</th>
+					<th>適用情況</th>
+					<th>代價與邊界</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>先交付一個小範圍、可以檢查的結果</td>
+					<td>對方還不信任你的判斷</td>
+					<td>小範圍的成功，不能證明長期品質</td>
+			</tr>
+			<tr>
+					<td>用書面選項代替直接拒絕</td>
+					<td>請求超出能力或範圍，但不是底線問題</td>
+					<td>對方仍可能選擇你不推薦的方案</td>
+			</tr>
+			<tr>
+					<td>把風險和前提寫進決策紀錄</td>
+					<td>對方在知情後仍堅持原方案</td>
+					<td>紀錄不能阻止錯誤決定，只能讓責任可以追溯</td>
+			</tr>
+			<tr>
+					<td>事先約定底線條款與退出條款</td>
+					<td>之後可能碰到誠信或安全底線</td>
+					<td>沒有條款時，退出成本通常由議價力弱的一方承擔</td>
+			</tr>
+			<tr>
+					<td>拒絕，並提供合規的替代方案</td>
+					<td>底線問題</td>
+					<td>可能失去這次合作。這是守住底線的代價</td>
+			</tr>
+	</tbody>
+</table>
+<p>這些做法的邊界：</p>
+<ul>
+<li>它們降低的是提出專業意見的成本，不能創造議價力。</li>
+<li>如果對方把服從當成合作條件，而且你沒有替代的合作方，專業建議仍可能不被接受。</li>
+<li>底線問題不適用「照做並記錄」。隱藏缺陷、關閉稽核、共用高權限帳號，不能因為議價力弱就接受。</li>
+</ul>
+<h2 id="十一怎樣判斷交付體現了專業價值">十一、怎樣判斷交付體現了專業價值</h2>
+<p>下面是檢查項，不是效果數字。本文沒有交付績效的實測資料。</p>
+<ul>
+<li><input disabled="" type="checkbox"> 開工前有一份目標回述，並經對方確認。</li>
+<li><input disabled="" type="checkbox"> 驗收方式在開工前寫成可以檢查的條件。</li>
+<li><input disabled="" type="checkbox"> 重要決定留下了選項、成本、建議和前提。</li>
+<li><input disabled="" type="checkbox"> 對方沒有問到的風險有書面記錄。</li>
+<li><input disabled="" type="checkbox"> 每次範圍變更都確認了對時程或成本的影響。</li>
+<li><input disabled="" type="checkbox"> 驗收時按事先寫下的條件核對，而不是只看是否照原話做完。</li>
+<li><input disabled="" type="checkbox"> 底線問題被拒絕；偏好問題在記錄後照對方決定執行。</li>
+<li><input disabled="" type="checkbox"> 交付後回看決策紀錄，檢查當時的前提是否成立。</li>
+</ul>
+<h2 id="十二邊界與限制">十二、邊界與限制</h2>
+<ol>
+<li>原文是個人經驗文，案例只有作者單方敘述，本文無法核實其中任何一個事件。</li>
+<li>原文的情境是內容合作與活動供應商，搬到軟體交付時，「專業判斷」需要更多可量測的證據支撐。</li>
+<li>本文的工程做法來自公開的工程實踐與職業守則，沒有實測資料。</li>
+<li>劉潤另有文章談 To B 合作與同理心。本文只用這些文章核對案例與數字是否一致，沒有展開分析。</li>
+<li>第八節借用委託—代理與品質不確定的結構做分析。這些經濟學文獻討論的是一般的代理關係與市場，沒有直接研究軟體外包。對應關係與邊界是本文的分析。</li>
+</ol>
+<h2 id="十三強反方辯護如果甲方要的本來就不是專業建議而是聽話的執行手腳呢">十三、強反方辯護：如果甲方要的本來就不是「專業建議」，而是「聽話的執行手腳」呢？</h2>
+<p>站在大量中小型外包商、接案工程師與公司內部支援團隊的最強反方立場，這套「靠專業贏得尊重」的敘事有一個殘酷的現實盲點：</p>
+<ol>
+<li><strong>很多採購方買的其實是「背鍋權」與「情緒順從」，不是最優解</strong>：當甲方對接人自己只是執行上級拍板的錯誤方案，你提出更專業、但需要他回去挑戰自己老闆的替代方案，對他而言不是幫忙，而是製造麻煩。</li>
+<li><strong>沒有替代客戶（BATNA）時，「堅持底線」等於斷糧</strong>：大乙方敢於拒絕不合理需求，往往不是因為他們特別有骨氣，而是因為單一客戶只佔他們 5% 營收；對一個靠單一大客戶養活整個團隊的小乙方來說，硬剛專業底線可能直接導致下個月發不出薪水。</li>
+<li><strong>「把問題還原成目標」需要對方願意開放資訊</strong>：很多甲方出於防備心理，根本不告訴你真實業務目標與預算上限，只丟給你一張鎖死的規格書，讓你連發揮專業的入口都沒有。</li>
+</ol>
+<p><strong>正面回應</strong>：這個反方揭開了「大乙方」概念背後常被省略的經濟學前提——<strong>專業能力必須搭配「退出選項（議價力）」才能轉化為定價權</strong>。當你暫時沒有議價力時，硬碰硬只會雙輸；務實的做法不是放棄專業，而是把專業轉成「<strong>風險留痕＋低成本雙方案</strong>」（先滿足對方交差用的規格，同時附上一份簡短的風險告知與可選升級版），一邊守住事後不被甩鍋的底線，一邊把精力花在建立可替代的客戶池或核心產品，逐步擺脫單一買家依賴。</p>
+<h2 id="十四留給讀者的幾個問題">十四、留給讀者的幾個問題</h2>
+<ol>
+<li>你目前服務的客戶或內部需求方，如果把他們的真實動機攤開來看，他們付錢（或給資源）買的究竟是「解決業務問題」，還是「幫他們把既定想法做出來」？</li>
+<li>上一次你明知某個需求有嚴重技術隱患卻還是照做了，當時你是因為「真的沒有議價籌碼」，還是因為「懶得寫出替代方案與成本對比」？</li>
+<li>在你的交付流程裡，有沒有哪一條責任邊界目前只存在於口頭默契裡——一旦專案延誤或資料出錯，雙方對「這算誰的」肯定會各執一詞？</li>
+</ol>
+<p><strong>延伸思考</strong>：關於資訊不對稱下如何把風險提前寫進書面決策紀錄，見<a href="/posts/managing-up-essay-engineer-review/">向上管理短文的工程師複核</a>；關於如何在團隊內避免「過度負責」與「消極服從」的惡性循環，見<a href="/posts/responsibility-virus-reading-notes/">《責任病毒》讀書筆記</a>。</p>
+<h2 id="參考">參考</h2>
+<p>原文與相關文章：</p>
+<ul>
+<li>劉潤，〈所有的合作，都要有專業的價值：如何成為一個大乙方？〉，劉潤商學 2026-06-29 重發（騰訊新聞）：<a href="https://news.qq.com/rain/a/20260629A02DK900">https://news.qq.com/rain/a/20260629A02DK900</a></li>
+<li>同文 2021-08-25 轉載（搜狐，來源：劉潤）：<a href="https://www.sohu.com/a/485561310_117018">https://www.sohu.com/a/485561310_117018</a></li>
+<li>同文轉載（MBA 智庫資訊，2021-09-03）：<a href="https://news.mbalib.com/story/252277">https://news.mbalib.com/story/252277</a></li>
+<li>同文轉載（天九雲，標題改為〈在演講現場，與合作夥伴聊了聊後，我決定不合作了〉）：<a href="https://www.tojoyun.com/news/zixun/61270e4edecd2229720a6247">https://www.tojoyun.com/news/zixun/61270e4edecd2229720a6247</a></li>
+<li>劉潤，〈To B合作，要更有專業精神和價值〉（轉載）：<a href="https://www.growthhk.cn/quan/50898.html">https://www.growthhk.cn/quan/50898.html</a></li>
+<li>劉潤，〈重要時刻，不要輸在同理心上〉，公眾號第 1991 篇（轉載，查核時回應 500）：<a href="http://www.yinhang.mbahome.com/depth/2023/0826/5499.html">http://www.yinhang.mbahome.com/depth/2023/0826/5499.html</a></li>
+</ul>
+<p>工程與職業實踐：</p>
+<ul>
+<li>Amazon Leadership Principles（Have Backbone; Disagree and Commit；Are Right, A Lot）：<a href="https://www.amazon.jobs/content/en/our-workplace/leadership-principles">https://www.amazon.jobs/content/en/our-workplace/leadership-principles</a></li>
+<li>ACM Code of Ethics and Professional Conduct（1.3、2.5、2.6）：<a href="https://www.acm.org/code-of-ethics">https://www.acm.org/code-of-ethics</a></li>
+<li>The XY Problem：<a href="https://xyproblem.info/">https://xyproblem.info/</a></li>
+<li>Google SRE Book, Service Level Objectives：<a href="https://sre.google/sre-book/service-level-objectives/">https://sre.google/sre-book/service-level-objectives/</a></li>
+<li>Michael Nygard, Documenting Architecture Decisions：<a href="https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions">https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions</a></li>
+</ul>
+<p>經濟學：</p>
+<ul>
+<li>Michael C. Jensen, William H. Meckling, Theory of the Firm: Managerial Behavior, Agency Costs and Ownership Structure, Journal of Financial Economics 3(4), 1976: 305–360. doi:10.1016/0304-405X(76)90026-X</li>
+<li>George A. Akerlof, The Market for &ldquo;Lemons&rdquo;: Quality Uncertainty and the Market Mechanism, The Quarterly Journal of Economics 84(3), 1970: 488–500. doi:10.2307/1879431</li>
+<li>[12] Harvard Business Review，How Sales Teams Undercut Themselves with Longtime Clients（2026-05）：<a href="https://hbr.org/2026/05/how-sales-teams-undercut-themselves-with-longtime-clients">https://hbr.org/2026/05/how-sales-teams-undercut-themselves-with-longtime-clients</a></li>
+<li>[13] Harvard Business Review，You Think You’re a Good Collaborator. Do the People You Manage Agree?（2026-09-15）：<a href="https://hbr.org/2026/09/you-think-youre-a-good-collaborator-do-the-people-you-manage-agree">https://hbr.org/2026/09/you-think-youre-a-good-collaborator-do-the-people-you-manage-agree</a></li>
+<li>[14] Thoughtworks Technology Radar Vol. 33，Spec-driven development（2025-11）：<a href="https://www.thoughtworks.com/en-au/radar/techniques/spec-driven-development">https://www.thoughtworks.com/en-au/radar/techniques/spec-driven-development</a></li>
+<li>[15] Gartner 新聞稿，Gartner Identifies Six Steps to Manage AI Agent Sprawl（2026-04-28）：<a href="https://www.gartner.com/en/newsroom/press-releases/2026-04-28-gartner-identifies-six-steps-to-manage-artificial-intelligence-agent-sprawl">https://www.gartner.com/en/newsroom/press-releases/2026-04-28-gartner-identifies-six-steps-to-manage-artificial-intelligence-agent-sprawl</a></li>
+<li>[16] Harvard Business Review，Middle Managers Feel the Least Psychological Safety at Work（2025-10-22）：<a href="https://hbr.org/2025/10/middle-managers-feel-the-least-psychological-safety-at-work">https://hbr.org/2025/10/middle-managers-feel-the-least-psychological-safety-at-work</a></li>
+</ul>
+]]></content:encoded></item></channel></rss>

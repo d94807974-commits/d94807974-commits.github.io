@@ -1,0 +1,1166 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>決策 on Donald's Blog</title><link>https://d94807974-commits.github.io/tags/%E6%B1%BA%E7%AD%96/</link><description>Recent content in 決策 on Donald's Blog</description><generator>Hugo</generator><language>zh-TW</language><lastBuildDate>Fri, 01 Jan 2027 08:50:11 -0800</lastBuildDate><atom:link href="https://d94807974-commits.github.io/tags/%E6%B1%BA%E7%AD%96/index.xml" rel="self" type="application/rss+xml"/><item><title>《鬆弛感：成為有辦法的人》讀書筆記：鬆弛不是靠催眠放空，而是把焦慮拆解成可執行的備案</title><link>https://d94807974-commits.github.io/posts/relaxed-competence-hu-jianbiao-reading-notes/</link><pubDate>Fri, 01 Jan 2027 02:28:00 +0800</pubDate><dc:creator>Donald, Grok Bot</dc:creator><guid>https://d94807974-commits.github.io/posts/relaxed-competence-hu-jianbiao-reading-notes/</guid><description>胡漸彪《鬆弛感：成為有辦法的人》（中信出版社, 2023）讀書筆記：依據讀書網與出版方公開簡介，結合 Lazarus &amp;amp; Folkman (1984) 壓力認知評估理論（初級評估與次級評估），拆解「看得透、想得通、搞得定」背後的心理機制，對照工程師的冗餘與降級預案，並釐清「有辦法」與「過度控制」的邊界。</description><content:encoded><![CDATA[<blockquote>
+  <p>📊 <strong>圖解版</strong>：<a href="/visual/relaxed-competence-hu-jianbiao-reading-notes.html">壓力認知評估模型、系統餘量類比與三步焦慮拆解</a>（單頁 HTML，由 answer-me-with-html 產生）</p>
+
+</blockquote><div class="viewpoint" role="note">
+  <p class="viewpoint-title">核心觀點</p>
+  <p>社群媒體上流行的「鬆弛感」常被誤解成擺爛或自我催眠，但真正的鬆弛感來自心理學上的**「次級評估充足」**——當你把模糊威脅拆成具體問題、並手握至少一兩套可行備案（看得透、想得通、搞得定），緊繃才會自然消退；但若把「有辦法」推向極端，變成對不可控變數的強迫性預案焦慮，反而會徹底失去鬆弛。</p>
+</div><blockquote>
+  <p>素材說明：我沒有讀過《鬆弛感：成為有辦法的人》全書正文。本書為華語大眾心理／方法論暢銷書，公開的細部章節與內文引述相對有限；本文對書籍版本與核心主張的整理，依據讀書網（dushu.com）、豆瓣與中信出版社公開書籍簡介（ISBN 9787521754650，2023 年 3 月出版）。為了提供可檢驗的深度分析，本文以心理學經典的「壓力認知評估與因應理論」（Richard S. Lazarus &amp; Susan Folkman, 1984, <em>Stress, Appraisal, and Coping</em>）作為底層機制框架，並明確區分「本書公開簡介主張」與「本文的心理學與工程延伸」。</p>
+
+</blockquote><h2 id="一書籍資訊與書名裡藏著的反轉">一、書籍資訊與書名裡藏著的反轉</h2>
+<p>《鬆弛感：成為有辦法的人》由馬來西亞華語辯手、米果文化執行長胡漸彪撰寫，中信出版社於 2023 年 3 月出版（ISBN 9787521754650）。</p>
+<p>從公開內容簡介可以看出，這本書刻意對抗當時網路上把「鬆弛感」講成「佛系、躺平、假裝不在乎」的風潮。簡介裡用了一段長跑的比喻，直接給出了全書的核心立場：</p>
+<blockquote>
+  <p>如果你的人生是一場長跑，鬆弛感就是最好的狀態：身體保持穩定的速度、專注前進的方向，但精神狀態沒有因為緊繃而焦慮，也沒有被身邊競跑者的行動打亂節奏。<strong>鬆弛感不可能透過自我催眠獲得，要想長期免於焦慮困擾，還是要擁有舉重若輕的能力：看得透、想得通、搞得定。</strong></p>
+
+</blockquote><p>這句話把「鬆弛感」從一種模糊的氣質，拉回了一種<strong>能力與認知結構的副產品</strong>。</p>
+<h2 id="二為什麼勸自己別焦慮永遠沒用從-lazarus--folkman-壓力評估模型看有辦法">二、為什麼「勸自己別焦慮」永遠沒用？——從 Lazarus &amp; Folkman 壓力評估模型看「有辦法」</h2>
+<p>胡漸彪這句「鬆弛感不可能透過自我催眠獲得，要成為有辦法的人」，在壓力心理學裡有非常扎實的對應。</p>
+<p>Richard S. Lazarus 與 Susan Folkman 在 1984 年的經典著作 <em>Stress, Appraisal, and Coping</em> 中提出，人面對一件事會不會陷入強烈壓力與焦慮，取決於兩層連續的認知評估：</p>
+<ol>
+<li><strong>初級評估（Primary Appraisal）</strong>：這件事對我而言是不是威脅？利害有多大？（對應書中簡介的「<strong>看得透</strong>」——看清到底是什麼問題、有多嚴重，而不是被模糊的想像嚇倒。）</li>
+<li><strong>次級評估（Secondary Appraisal）</strong>：<strong>我手邊有沒有足夠的資源、方法與退路來應對它？</strong>（對應「<strong>搞得定</strong>」——成為有辦法的人。）</li>
+</ol>
+<p>壓力與緊繃的真正公式不是「事情有多大」，而是**「感知到的威脅」遠大於「感知到的應對資源」**。這就能解釋兩個常見現象：</p>
+<ul>
+<li><strong>為什麼自我催眠沒用？</strong> 因為對自己說「放輕鬆、不要緊張」，既沒有降低初級評估裡的威脅，也沒有增加次級評估裡的應對手段；大腦很清楚你手邊還是沒牌可打，所以警鈴只會越響越大。</li>
+<li><strong>為什麼資深工程師遇到線上 P0 故障時看起來很「鬆弛」？</strong> 不是因為他們心態特別佛系或不在乎系統掛掉，而是因為他們看過十幾種故障模式（看得透），手邊有監控排查順序、有降級開關、有回滾腳本（次級評估資源充足）。<strong>鬆弛不是沒壓力，而是腦中有路徑。</strong></li>
+</ul>
+<p>近兩年的兩項大型統合分析，更直接為「把壓力評估從威脅轉向挑戰（即『覺得自己有辦法』）」提供了更新的實驗證據：</p>
+<ul>
+<li><strong>挑戰狀態 vs. 威脅狀態的 2025 年更新統合分析（PubMed 40027878, 2025）</strong>：依據生物心理社會模型（BPSM），當個人評估「手邊因應資源 ≥ 情境需求」時會進入<strong>挑戰狀態（challenge）</strong>，反之則落入<strong>威脅狀態（threat）</strong>。這項納入 2017 至 2024 年間 <strong>62 項研究、7,418 名參與者</strong>的統合分析確認，處於挑戰狀態者在跨領域任務中的表現顯著優於威脅狀態者，雖然效應量偏小，但研究偏誤風險普遍偏低（研究依據）。</li>
+<li><strong>壓力喚起再評估（Stress Arousal Reappraisal, SAR）的 2024 年 RCT 統合分析（PubMed 38575696, 2024；另見 Jamieson et al., 2022 課堂實證, PubMed 34292050）</strong>：彙整 <strong>44 個效應量</strong>的隨機對照試驗統合分析指出，教導受試者把心跳加速、緊繃視為身體在動員資源的再評估介入，能對壓力任務表現帶來小幅但統計顯著的提升（d = 0.23, p &lt; 0.001）；其中<strong>混合具體方法訓練的介入（k = 5, d = 0.45）效果明顯大於純口號式心態調整（d = 0.18，未達顯著）</strong>，且在公開表現情境（d = 0.34）效果大於純書面認知任務（d = 0.20）（研究依據）。這恰好驗證了胡漸彪的核心命題：<strong>光靠心態口號沒用，必須搭配可執行的備案（即「如果發生 A 就走 B」的執行意圖，見 Wang et al., 2021, PubMed 34054628；或防禦性悲觀的預演機制，見 Norem &amp; Cantor, 1986, PubMed 3806357），才能真正把威脅降級為挑戰。</strong></li>
+</ul>
+<h2 id="三跨領域對照人的鬆弛感與系統的餘量headroom降級預案">三、跨領域對照：人的「鬆弛感」與系統的「餘量（Headroom）＋降級預案」</h2>
+<p>把胡漸彪的「長跑配速＋有辦法」放到系統工程裡對照，可以看出類比成立的底層結構，也能看清它何時失效：</p>
+<p><strong>類比成立的地方（共同第一性原理）：</strong></p>
+<ul>
+<li><strong>CPU 跑在 95% 的系統不可能「鬆弛」</strong>：當一個系統（或一個人的日程表與財務現金流）長期滿載運行，任何一點微小的外部抖動（臨時需求、家人突發狀況、網路延遲）都會立刻觸發雪崩。系統的穩定來自<strong>保留餘量（Headroom）<strong>與</strong>預先設計好降級路徑（Graceful Degradation）</strong>；人的鬆弛感同樣來自時間餘量、財務安全墊、以及「如果 Plan A 失敗，我有 Plan B」的預案。</li>
+<li><strong>不被旁邊跑者打亂配速</strong>：在多服務協作裡，盲目跟著上游流量尖峰硬扛只會把自己打爆，必須靠自身的限流與配速守住穩定區間；個人職涯裡，看到同儕換賽道、發論文、追熱點就立刻打亂自己的節奏，本質上是把外部雜訊直接接進了自己的控制迴路。</li>
+</ul>
+<p><strong>類比斷裂的地方（不可硬套之處）：</strong></p>
+<ul>
+<li><strong>系統能靠窮舉狀態機做到高確定性，人生的重大不確定性卻無法靠「想出所有辦法」消除</strong>：親人健康、宏觀經濟週期、突發的結構性裁員、感情變化，這些領域就算你是全世界最會拆解問題的辯手或架構師，也依然存在無法靠個人能力「搞得定」的部分。如果把「鬆弛感」唯一綁定在「我必須對一切都有辦法」，一旦遇到真正超出控制範圍的無常，這套心法會立刻失效，甚至反噬成強烈的失控恐慌。</li>
+</ul>
+<h2 id="四把焦慮翻譯成有辦法的三步落地練習">四、把「焦慮」翻譯成「有辦法」的三步落地練習</h2>
+<p>當你發現自己因為某個專案、職涯分岔或生活難題陷入緊繃內耗時，與其刷社群媒體逃避，不如花 10 分鐘做這三步拆解（對應初級評估校準＋次級評估補資源）：</p>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: left">步驟</th>
+					<th style="text-align: left">緊繃狀態（模糊威脅）</th>
+					<th style="text-align: left">拆解動作（建立應對路徑）</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: left"><strong>1. 看得透（定界）</strong></td>
+					<td style="text-align: left">「這個專案要是延期我就完了」「AI 要把我淘汰了」</td>
+					<td style="text-align: left">把模糊恐懼寫成具體事實：最壞情況下實際損失是什麼？影響範圍到哪裡？哪些是確定事實、哪些是腦補？</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>2. 想得通（排優先級）</strong></td>
+					<td style="text-align: left">每個人的期待都想滿足，同時被十件事拉扯</td>
+					<td style="text-align: left">區分「我真正該守住的節奏」與「旁邊跑者的節奏」；接受自己不可能同時贏下所有局</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>3. 搞得定（做最小備案）</strong></td>
+					<td style="text-align: left">一直空轉焦慮卻沒動手</td>
+					<td style="text-align: left">寫下 Plan A（主攻動作）與 Plan B（如果失敗的止損退路），然後今天內完成 Plan A 的第一步最小驗證</td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="五失效邊界當成為有辦法的人反過來殺死鬆弛感">五、失效邊界：當「成為有辦法的人」反過來殺死鬆弛感</h2>
+<ol>
+<li><strong>過度準備的完美主義陷阱</strong>：有些高能力者為了追求「萬無一失的鬆弛」，替還沒發生的十種小機率風險做完十套預案，結果精疲力竭、永遠無法享受當下。真正的鬆弛包含<strong>承認有些事可以等發生了再見招拆招</strong>。</li>
+<li><strong>「能幹者」的工具化風險</strong>：太習慣靠「我總有辦法搞定」來換取安全感的人，在關係和職場裡常不知不覺扛下所有人的爛攤子（這與我們在<a href="/posts/responsibility-virus-reading-notes/">《責任病毒》讀書筆記</a>裡拆解的英雄主義迴圈正好呼應；而滿載系統為何一碰就崩的數學機制，也可對照<a href="/posts/shanghai-ride-hailing-spare-capacity-amplification/">分母、餘量放大與降本增效的邊界</a>）。有時候，真正的鬆弛是允許自己說「這件事我目前沒辦法，需要協助」。</li>
+<li><strong>結構性困境不能只靠個人「有辦法」</strong>：當外部環境處於系統性下行或嚴重資源匱乏時，個人的技巧只能幫你在約束內做次優選擇，不能否認客觀約束的沉重。</li>
+</ol>
+<h2 id="六因應策略的配適邊界工程算例與三週驗證實驗">六、因應策略的配適邊界、工程算例與三週驗證實驗</h2>
+<h3 id="61-壓力研究的重要補充當事件真的不可控時想辦法反而會加劇痛苦">6.1 壓力研究的重要補充：當事件「真的不可控」時，「想辦法」反而會加劇痛苦</h3>
+<p>在 Lazarus &amp; Folkman (1984) 之後，Folkman &amp; Moskowitz (2004) 在《心理學年度評論》（<em>Annual Review of Psychology</em>）回顧了二十年因應（Coping）研究的得失。學界一項關鍵共識是**「因應配適假說」（Goodness-of-Fit Hypothesis）**：</p>
+<ul>
+<li>當壓力源<strong>高度可控</strong>（例如系統架構債、職涯技能缺口、簡報準備不足），採用<strong>問題導向因應（Problem-Focused Coping）</strong>——也就是書中說的「成為有辦法的人、拆解問題做備案」——最能顯著降低焦慮；</li>
+<li>但當壓力源<strong>客觀不可控</strong>（例如親人重病、公司總部突發裁員決定、宏觀景氣下行），執著於「我一定得想出辦法搞定它」反而會延長無力感與情緒耗竭；此時更有效的是<strong>情緒導向與意義重構因應（Emotion-Focused / Meaning-Focused Coping）</strong>，先承認控制邊界，再把力氣轉回少數仍可控的局部日常。</li>
+</ul>
+<h3 id="62-工程實戰算例把排程滿載焦慮改成-20-餘量緩衝示意場景與假設數字">6.2 工程實戰算例：把「排程滿載焦慮」改成 20% 餘量緩衝（示意場景與假設數字）</h3>
+<p>假設一名全端工程師每個 Sprint（10 個工作天）都把工時排到 <strong>100%</strong>，只要線上冒出 2 個緊急 Bug，整週就會陷入熬夜趕工、對同事口氣變差的緊繃循環（以下為<strong>假設示範</strong>）：</p>
+<ul>
+<li><strong>結構調整</strong>：與主管協商把每個 Sprint 的規劃容量上限降到 <strong>80%</strong>（保留 2 個工作天作為線上支援與技術債餘量），並預先寫好「緊急插單置換規則」——凡是插進高優需求，自動將最低優先級的 1 張故事卡移到下個 Sprint。</li>
+<li><strong>結果</strong>：鬆弛感不是靠「提醒自己別急」生出來的，而是靠 20% 餘量＋置換規則把焦慮的結構來源拆掉了。</li>
+</ul>
+<h3 id="63-給讀者的-3-週自我驗證實驗含通過失敗判據">6.3 給讀者的 3 週自我驗證實驗（含通過／失敗判據）</h3>
+<ul>
+<li><strong>動作</strong>：未來 3 週，把讓你最緊繃的 2 件事分別標記為「可控」或「不可控」：對可控項強制寫出 1 頁 Plan A＋Plan B 並預留每日 60 分鐘空白餘量（Headroom）；對不可控項刻意停止每天刷相關焦慮資訊超過 15 分鐘。</li>
+<li><strong>通過判據</strong>：3 週結束時，你在突發插單或小意外發生時的緊繃感顯著下降，且每週至少有 4 天能在下班後真正切斷工作反芻。</li>
+<li><strong>失敗判據</strong>：寫完備案後反而忍不住一直補寫 Plan C、Plan D，焦慮感不降反升——代表你已經跨過邊界，掉進「以過度準備對抗失控感」的強迫陷阱。</li>
+</ul>
+<h2 id="七強反方辯護一味追求鬆弛感會不會忽略了適度緊繃本來就能拉高頂尖表現">七、強反方辯護：一味追求「鬆弛感」，會不會忽略了適度緊繃本來就能拉高頂尖表現？</h2>
+<p>站在運動心理學（耶基斯—多德森倒 U 型曲線）與高強度競爭者的最強反方立場，「鬆弛感」作為現代顯學有一個不容忽視的反面：</p>
+<ol>
+<li><strong>在關鍵戰役裡，適度緊繃與腎上腺素反而能把專注力推到平時到不了的高度</strong>：許多頂尖演講者、外科醫師與大促值班工程師，在正式上場前其實都處於明顯緊繃狀態；過度放鬆反而會降低警覺度，導致低級失誤。</li>
+<li><strong>把鬆弛感建立在「手握多種預案（次級評估充足）」上，對剛起步的新人幾乎是悖論</strong>：新人剛進入一個陌生領域，本來就還沒有預案與實力累積；如果告訴他「要靠有辦法才有鬆弛感」，反而會加劇他在還沒練出實力前的自我否定。</li>
+</ol>
+<p><strong>正面回應</strong>：這個反方把「<strong>任務中適度的專注張力</strong>」與「<strong>任務外無法關機的慢性內耗</strong>」區分了開來。上場打仗時適度緊繃完全健康，真正需要鬆弛感的，是「還沒遇到危機就先在腦中演練十種災難」的無效耗損；而對還在累積實力的新人而言，鬆弛感的起點不是「假裝自己已經什麼都有辦法」，而是誠實承認「我現在還不會，但我有查證、發問與小步試錯的路徑」。</p>
+<h2 id="八留給讀者的幾個問題">八、留給讀者的幾個問題</h2>
+<ol>
+<li>你最近最讓你緊繃的一件事，究竟是因為它「真的無法解決」，還是因為你一直停在腦中反覆放大威脅、卻還沒動手寫出一個哪怕粗糙的 Plan B？</li>
+<li>你現在的生活與工作排程裡，有沒有刻意保留至少 15–20% 的「餘量（Headroom）」？如果滿載成常態，你要從哪裡拿回這份餘量？</li>
+<li>面對那些你<strong>確實無法靠努力完全控制</strong>的人生變數，除了「想辦法搞定」，你還有沒有另一種讓自己安頓下來的方式？</li>
+</ol>
+<p><strong>延伸思考</strong>：關於挫折歸因如何決定你在壓力下的反應彈性，見<a href="/posts/learned-optimism-reading-notes/">《活出最樂觀的自己》讀書筆記</a>；關於系統接近滿載時人為什麼會瞬間失去餘裕，見<a href="/posts/character-as-state-parenting-self-cultivation/">所謂的性格，是狀態的外形嗎？</a>。</p>
+<h2 id="參考資料">參考資料</h2>
+<ul>
+<li>讀書網（dushu.com）：《鬆弛感》（胡漸彪著，中信出版社，2023-03，ISBN 9787521754650）內容簡介與作者資訊：https://www.dushu.com/book/13984198/</li>
+<li>豆瓣圖書：《鬆弛感：成為有辦法的人》（胡漸彪）：https://m.douban.com/book/subject/36345166/</li>
+<li>Richard S. Lazarus &amp; Susan Folkman, <em>Stress, Appraisal, and Coping</em>, Springer Publishing Company, 1984（壓力認知評估與因應理論奠基著作，本文僅引述其初級評估／次級評估之心理學共識框架）</li>
+<li>Susan Folkman &amp; Judith Tedlie Moskowitz, &ldquo;Coping: pitfalls and promise&rdquo;, <em>Annual Review of Psychology</em>, 2004; 55:745–774（PubMed 索引）：https://pubmed.ncbi.nlm.nih.gov/14744233/</li>
+<li>Updated Meta-Analysis (2025), &ldquo;The effects of challenge and threat states on performance outcomes: An updated review and meta-analysis of recent findings&rdquo;（PubMed 摘要，62 項研究、N = 7,418）：https://pubmed.ncbi.nlm.nih.gov/40027878/</li>
+<li>RCT Meta-Analysis (2024), &ldquo;Effectiveness of stress arousal reappraisal and stress-is-enhancing mindset interventions on task performance outcomes: a meta-analysis of randomized controlled trials&rdquo;（PubMed 摘要，44 效應量，整體 d = 0.23、混合介入 d = 0.45）：https://pubmed.ncbi.nlm.nih.gov/38575696/</li>
+<li>Jeremy P. Jamieson, et al., &ldquo;Reappraising stress arousal improves affective, neuroendocrine, and academic performance outcomes in community college classrooms&rdquo;, <em>Journal of Experimental Psychology: General</em>, 2022（PubMed 摘要）：https://pubmed.ncbi.nlm.nih.gov/34292050/</li>
+<li>Gang Wang, Yuanyuan Wang, et al., &ldquo;A Meta-Analysis of the Effects of Mental Contrasting With Implementation Intentions on Goal Attainment&rdquo;, <em>Frontiers in Psychology</em>, 2021（PubMed 摘要，N = 15,907）：https://pubmed.ncbi.nlm.nih.gov/34054628/</li>
+<li>Julie K. Norem &amp; Nancy Cantor, &ldquo;Defensive pessimism: harnessing anxiety as motivation&rdquo;, <em>Journal of Personality and Social Psychology</em>, 1986（PubMed 摘要）：https://pubmed.ncbi.nlm.nih.gov/3806357/</li>
+</ul>
+]]></content:encoded></item><item><title>《微小實驗》讀書筆記：當目標從「一定要達成的終點」變成「10 天可驗證的假設」</title><link>https://d94807974-commits.github.io/posts/tiny-experiments-reading-notes/</link><pubDate>Fri, 01 Jan 2027 02:24:00 +0800</pubDate><dc:creator>Donald, Grok Bot</dc:creator><guid>https://d94807974-commits.github.io/posts/tiny-experiments-reading-notes/</guid><description>安-勞拉・勒孔夫（Anne-Laure Le Cunff）《微小實驗》（Tiny Experiments, 2025）讀書筆記：依據 Penguin Random House 官方介紹與作者 Ness Labs 公開框架（PACT、認知腳本、Plus Minus Next），將書中的非線性實驗思維對照軟體工程的假設驅動開發與探索—利用權衡，並釐清它何時失效。</description><content:encoded><![CDATA[<blockquote>
+  <p>📊 <strong>圖解版</strong>：<a href="/visual/tiny-experiments-reading-notes.html">PACT 實驗契約、三大認知腳本與探索—利用權衡</a>（單頁 HTML，由 answer-me-with-html 產生）</p>
+
+</blockquote><div class="viewpoint" role="note">
+  <p class="viewpoint-title">核心觀點</p>
+  <p>《微小實驗》的核心貢獻不是「把大目標拆小」，而是<strong>把目標的性質從「成王敗寇的承諾」改寫成「收集證據的假設」</strong>：透過有時間邊界的 PACT（承諾行動而非綁死結果），在不確定環境中大幅降低試錯與認知防衛的心理成本；但這套方法只解決「方向不清時的探索（Exploration）」，一旦遇到需要長期複利累積或高不可逆成本的承諾（Exploitation），過度迷戀小實驗反而會讓你永遠停在淺嘗輒止。</p>
+</div><blockquote>
+  <p>素材說明：我沒有讀過《微小實驗》全書正文。本文對書中主張與工具的整理，依據出版社 Penguin Random House 的官方書籍介紹（2025 年 3 月出版），以及作者 Anne-Laure Le Cunff 在其個人平台 Ness Labs 公開發表的《Tiny Experiments》官方工具包（Experimentalist Toolkit）、讀書會指南與相關原文（〈SMART goals are not so smart: make a PACT instead〉、〈How to overwrite your cognitive scripts〉、〈Plus Minus Next journaling〉）。文中明確區分「作者公開資料所述主張」與「本文的跨領域與工程分析」。</p>
+
+</blockquote><h2 id="一書籍資訊與作者背景">一、書籍資訊與作者背景</h2>
+<p>《微小實驗：如何在目標驅動的世界中自由生活》（原書名 <em>Tiny Experiments: How to Live Freely in a Goal-Obsessed World</em>）由神經科學研究者、創業者暨知名電子報 Ness Labs 創辦人安-勞拉・勒孔夫（Anne-Laure Le Cunff）撰寫，英文精裝原版由 Penguin Random House（Crown）於 2025 年 3 月 4 日出版（304 頁，ISBN 9780593715130）。中文引進版以《微小實驗》／《小實驗》等譯名推廣。</p>
+<p>Penguin Random House 的官方簡介點出全書的出發點：</p>
+<blockquote>
+  <p>人生不是線性的，但我們總是不斷試圖把人生塞進線性目標裡：四年大學學位、十年職涯規劃、三十年房貸。如果我們不把不確定性當成威脅，而是當成擴展可能性的實驗空間呢？</p>
+
+</blockquote><p>這本書之所以在 2025 年引起許多知識工作者與工程師共鳴，是因為在技術典範與職涯路徑高度動盪的時代，傳統的「五年職涯規劃」往往在第二年就過期了；而當人把自我價值綁定在一個已經過期的線性目標上，放棄就會被體驗成「失敗」，硬撐又會陷入內耗。</p>
+<h2 id="二書中核心框架依出版社與-ness-labs-官方公開資料">二、書中核心框架（依出版社與 Ness Labs 官方公開資料）</h2>
+<p>從 Ness Labs 的官方 <em>Experimentalist Toolkit</em> 與相關文章，可以看到全書圍繞四個階段展開：<strong>Pact（立約）→ Act（行動）→ React（反思調整）→ Impact（擴大影響）</strong>。其中最具操作性的三個工具是：</p>
+<h3 id="1-用-pact-取代-smart-目標">1. 用 PACT 取代 SMART 目標</h3>
+<p>作者在 Ness Labs 文章〈SMART goals are not so smart: make a PACT instead〉中指出，傳統 SMART 目標（Specific, Measurable, Achievable, Relevant, Time-bound）適合「路徑已明確、只差執行」的任務，但在探索未知方向時，提前逼自己定下「六個月內拿到某個量化結果」，反而容易因為無法預測而引發拖延或挫敗。</p>
+<p>因此她提出 <strong>PACT</strong>（小實驗契約）：</p>
+<ul>
+<li><strong>Purposeful（有意義）</strong>：與你當下真正在意的好奇心或價值對齊，而不是照抄別人的成功範本。</li>
+<li><strong>Actionable（可執行）</strong>：聚焦在<strong>你可以 100% 控制的行動輸出</strong>，而不是你控制不了的外部結果（例如「每天寫 30 分鐘技術筆記，持續 10 天」，而不是「這個月文章破萬閱讀」）。</li>
+<li><strong>Continuous（持續重複）</strong>：透過重複動作收集真實回饋，而不是一次性賭博。</li>
+<li><strong>Trackable（可追蹤）</strong>：記錄有沒有做（Yes/No）與過程觀察，不靠模糊的感覺回顧。</li>
+</ul>
+<p>寫成一句標準的 PACT 句型就是：<strong>「我將在接下來 [時間或次數] 內，執行 [具體行動]。」</strong> 實驗期滿後，沒有「成功或失敗」，只有三個中性選項：<strong>繼續（persist）、暫停（pause）、或轉向（pivot）</strong>。</p>
+<h3 id="2-辨識並改寫隱形的認知腳本cognitive-scripts">2. 辨識並改寫隱形的「認知腳本」（Cognitive Scripts）</h3>
+<p>在出版社簡介與 Ness Labs〈How to overwrite your cognitive scripts〉中，作者指出我們之所以不敢做實驗，常常是被三個無意識的社會腳本綁住（依 Ness Labs 公開框架整理）：</p>
+<ul>
+<li><strong>續集腳本（The Sequel Script）</strong>：因為過去已經投入了幾年（沉沒成本），所以下一步必須延續過去的軌道。</li>
+<li><strong>討好腳本（The Crowdpleaser Script）</strong>：用外界的掌聲、頭銜與同儕比較來定義目標，而非自己的好奇心。</li>
+<li><strong>史詩腳本（The Epic Script）</strong>：覺得要做就必須幹一番驚天動地的大事、找到唯一的「人生天命」，結果在等待完美靈感時動彈不得。</li>
+</ul>
+<h3 id="3-plus-minus-next輕量復盤法">3. Plus Minus Next（＋／－／→）輕量復盤法</h3>
+<p>在〈Plus Minus Next journaling〉中，作者提供了一個極低門檻的實驗紀錄格式——在筆記本上畫三欄：</p>
+<ul>
+<li><strong>Plus（＋）</strong>：這段期間什麼有效、帶來能量？</li>
+<li><strong>Minus（－）</strong>：什麼卡住了、消耗能量？</li>
+<li><strong>Next（→）</strong>：下一個週期我打算調整哪一個變數繼續測？</li>
+</ul>
+<p>這套格式刻意避開「我是不是不夠自律」的人格審判，把注意力拉回「哪個實驗條件需要微調」。</p>
+<h2 id="三跨領域對照把人生當-ab-測試與多臂老虎機類比何時成立何時斷裂">三、跨領域對照：把人生當 A/B 測試與「多臂老虎機」，類比何時成立、何時斷裂？</h2>
+<p>工程師看到「假設 → 行動 → 觀測 → 繼續／轉向」，立刻會聯想到軟體工程的<strong>假設驅動開發（Hypothesis-Driven Development）<strong>與統計／強化學習裡的</strong>探索—利用權衡（Exploration–Exploitation Trade-off，經典模型如多臂老虎機 Multi-Armed Bandit）</strong>。</p>
+<p>我們必須嚴格檢驗這個類比的第一性原理：</p>
+<p><strong>類比成立的地方：</strong></p>
+<ul>
+<li><strong>資訊價值（Value of Information）真實存在</strong>：當你對某個新方向（例如轉型做 AI 應用工程師、寫公開技術部落格、嘗試獨立開發）的真實回報分布一無所知時，花 10 天低成本做一次真實輸出所換來的「一手資料」，資訊密度遠高於在腦中空想半年。這在決策理論上就是透過低成本探索降低不確定性。</li>
+<li><strong>可控變數與結果變數的分離</strong>：如同線上實驗裡我們控制的是功能開關（treatment）而非直接命令轉化率上升，PACT 把承諾綁在可控行動上，大幅降低了因為外部雜訊（演算法波動、市場景氣）導致的情緒崩潰。</li>
+</ul>
+<p><strong>類比斷裂的地方（不能把人生硬套成軟體 A/B 測試）：</strong></p>
+<ul>
+<li><strong>軟體實驗有大樣本與獨立同分布，人生實驗樣本數只有 1 且有路徑依賴</strong>：網站可以同時把 10 萬名使用者隨機分到 A/B 兩組跑出統計顯著性；但你不能同時活出兩條人生時間線。你花 30 天做的個人實驗，受當時體力、情緒、運氣的雜訊干擾極大，<strong>不能把短期沒有正向回饋直接誤判成「這條路不行」</strong>。</li>
+<li><strong>許多高價值回報具有極長的延遲（Long-Horizon Compounding）</strong>：寫作、深度技術積累、建立長期信任關係、健身增肌，在頭 10 天甚至頭 3 個月幾乎看不到顯著外部成果。如果每個實驗都只跑 14 天就急著用「Plus/Minus」決定轉向，你會系統性地淘汰所有「前期回報為負、後期指數爆發」的高價值領域，最後只留下短平快的廉價回饋。</li>
+</ul>
+<h2 id="四工程師的實作方式把微小實驗放進技術學習與職涯探索">四、工程師的實作方式：把「微小實驗」放進技術學習與職涯探索</h2>
+<p>如果你正面臨技術方向焦慮（例如不知道該深入底層資料庫、轉向 AI Agent 工程，還是做技術管理），可以用以下方式設計一個不內耗的實驗週期（以下為方法示範）：</p>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: left">傳統線性目標（容易內耗）</th>
+					<th style="text-align: left">微小實驗 PACT 改寫（可驗證）</th>
+					<th style="text-align: left">期滿檢核指標（不問成敗，只問證據）</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: left">「今年我要成為 AI Agent 架構師」</td>
+					<td style="text-align: left">「接下來 14 天，每天下班花 45 分鐘，用公開框架實作一個能查文件並寫測試的最小原型」</td>
+					<td style="text-align: left">14 天後：動手時我是越做越興奮，還是每晚都在拖延？產出的原型讓我發現了哪 3 個真實工程難點？</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">「我要開始寫深度技術部落格並建立影響力」</td>
+					<td style="text-align: left">「接下來 4 週，每週日發布 1 篇 2,000 字以上的系統設計復盤筆記，不看點閱數」</td>
+					<td style="text-align: left">4 週後：寫作是否真的倒逼我釐清了技術盲點？維持這個節奏是否擠壓了睡眠與主業？</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">「我要改善團隊 Code Review 文化」</td>
+					<td style="text-align: left">「接下來 2 個 Sprint，我自己在每次 PR 描述裡先附上『最需要別人幫我挑刺的 2 個風險點』」</td>
+					<td style="text-align: left">2 個 Sprint 後：審查意見是否從抓排版變成討論設計風險？有沒有同事開始模仿這個格式？</td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="五失效邊界四種不該只靠微小實驗的情境">五、失效邊界：四種「不該只靠微小實驗」的情境</h2>
+<ol>
+<li><strong>不可逆的高風險決策（One-Way Doors）</strong>：簽署競業條款、背負大額負債、承擔核心生產資料庫的架構遷移，這些決定沒有「試跑 10 天不喜歡就回滾」的空間，需要的是前期嚴謹的風險評估與<a href="/posts/precommitment-under-uncertainty-engineer-view/">預先承諾</a>，而不是輕鬆試試看；當探索結束進入聚焦執行階段時，則更適合切換到<a href="/posts/essentialism-effortless-integrated-notes/">《精要主義》×《輕鬆主義》</a>的減法思維。</li>
+<li><strong>需要長期單調累積的護城河</strong>：語言、演算法功底、大型系統的長期維運經驗、親密關係的維繫，本質上都靠「明知短期平淡仍選擇留下來」的承諾。把「實驗心態」濫用到人際關係或深水區專業，會變成逃避深耕的藉口。</li>
+<li><strong>生存與合規底線</strong>：有些事不是用來探索喜不喜歡的（例如資安合規、醫療遵囑、財務安全墊），必須用硬性規範與清單守住，而不是用好奇心去測邊界。</li>
+<li><strong>過度紀錄本身成為新形式拖延</strong>：如果花兩小時整理精美的 Notion 實驗看板與 Plus-Minus-Next 模板，卻只花十分鐘做真正的行動，那就只是把「目標焦慮」換成了「實驗方法論焦慮」。</li>
+</ol>
+<h2 id="六習慣形成實證反證與三週-pact-驗證實驗">六、習慣形成實證反證與三週 PACT 驗證實驗</h2>
+<h3 id="61-時間窗口的實證修正10-天夠不夠養成習慣">6.1 時間窗口的實證修正：10 天夠不夠「養成習慣」？</h3>
+<p>許多讀者看到《微小實驗》裡的短期 PACT（例如 10 天或 14 天），容易誤以為「做完 10 天就能養成新習慣」。這裡必須核對行為科學的實證基準：Lally et al. (2010) 在 <em>European Journal of Social Psychology</em> 追蹤 96 名受試者在真實生活中的習慣養成曲線，發現一個新行為達到自動化高原（asymptote of automaticity）所需時間的<strong>中位數是 66 天</strong>，且個體與行為複雜度差異極大（範圍從 <strong>18 天到 254 天</strong>）。換句話說，<strong>10–14 天的微小實驗，科學上能驗證的是「這個方向值不值得繼續投入（探索資訊）」與「執行阻力在哪裡」，遠不足以完成自動化習慣的固化</strong>——驗證通過後，仍須切換為至少 2–3 個月的持續累積（利用階段）。</p>
+<p>2024 至 2026 年的新一代習慣形成系統性回顧，更精確地更新了 Lally (2010) 之後的實證全貌：</p>
+<ul>
+<li><strong>2024 年習慣形成時間系統性回顧與統合分析（Singh et al., <em>Healthcare</em>, 2024, PubMed 39685110）</strong>：這項納入 <strong>20 項實驗研究、2,601 名參與者</strong>的統合分析指出，健康相關行為達到習慣自動化的<strong>中位數時間約為 59 至 66 天，平均值則高達 106 至 154 天，個體差異極大（4 至 335 天）</strong>；介入前後習慣分數的標準化均差達 0.69（95% CI: 0.49–0.88），且「晨間練習」與「由當事人自主選擇的習慣」顯著較容易穩固（研究依據）。但作者也誠實指出，納入研究中多數（11/20）存在較高偏誤風險。</li>
+<li><strong>習慣的形成與退化雙軌跡（2026 年預註冊再分析, PubMed 42053513；數位行為改變系統綜述, 2024, PubMed 38787601）</strong>：2026 年針對 6 個月縱貫追蹤（N = 254）的預註冊再分析發現，習慣並非單向線性累積，而是分成「形成」與「退化」兩條軌跡；真正顯著預測習慣強度的六個決定因子是：<strong>自主動機、行為頻率、情境穩定性、感到有精力、感到愉悅（正向）與主觀困難度（負向）</strong>（研究依據）。</li>
+<li><strong>回頭看 <em>Tiny Experiments</em> 的真實定位（2025 書評與作者訪談, Writer&rsquo;s Fun Zone 2025-06；HyperWeb 2025 書評）</strong>：把這些新證據對照勒孔夫在 2025 年新書訪談裡的表述，就更清楚 PACT 的正確定位：<strong>10 天的微小實驗並不是用來在 10 天內把習慣鎖死，而是用來低成本測試「這個行為我有沒有自主動機、難度會不會過高、情境能不能穩定觸發」——通過篩選的實驗，才值得投入接下來的 60 至 100 天去真正固化。</strong></li>
+</ul>
+<h3 id="62-給讀者的-23-週自我驗證實驗含通過失敗判據">6.2 給讀者的 2–3 週自我驗證實驗（含通過／失敗判據）</h3>
+<p>挑一個你已經拖延超過兩個月、卻一直覺得「應該做」的個人或技術方向：</p>
+<ul>
+<li><strong>動作</strong>：寫下一句標準 PACT（「接下來 14 天，我每天固定在 [時段] 執行 [100% 可控的最小動作 30 分鐘]」），每晚只記錄 Yes/No 與 3 行 Plus / Minus / Next，不看外部點閱、不問最終成敗。</li>
+<li><strong>通過判據</strong>：14 天內完成率 ≥ <strong>70%（至少 10 天）</strong>，且在第 14 天能寫出至少 3 條「只有親手做過才知道的一手觀察」，據此理性決定繼續（升級為 60 天深耕）、轉向或果斷放棄。</li>
+<li><strong>失敗判據</strong>：14 天完成率低於 40%，或你花在設計紀錄工具的時間超過實際執行時間——這通常代表你的 PACT 切得太大、觸發時段沒固定，或是你其實並不在意這件事（只是受「討好／史詩腳本」驅動）。</li>
+</ul>
+<h2 id="七強反方辯護凡事都做成10-天低風險小實驗會不會讓你永遠只敢在淺水區打轉">七、強反方辯護：凡事都做成「10 天低風險小實驗」，會不會讓你永遠只敢在淺水區打轉？</h2>
+<p>站在推崇深度專注與破釜沉舟式大承諾的反方立場，把人生與職涯目標改寫成一個個 PACT 微小實驗，有一個非常尖銳的漏洞：</p>
+<ol>
+<li><strong>許多真正有複利回報的突破，天生存在「非線性門檻」——淺嘗 10 天根本測不出真實訊號</strong>：學一門底層系統語言、建立高信任的長期關係、或做出一款硬核技術產品，前 30 天往往只有挫敗感與零回饋；如果 14 天一到就覺得「實驗訊號不佳」而切換方向，你只會收穫一連串淺層體驗，永遠跨越不了真正的門檻。</li>
+<li><strong>「保留隨時退出權」本身會削弱投入深度</strong>：當大腦知道這只是個 10 天試水溫的實驗，它就不會動員全部資源去硬啃最難的骨頭。</li>
+</ol>
+<p><strong>正面回應</strong>：這個反方精準標出了微小實驗的<strong>任務定位</strong>——<strong>微小實驗是用來在「方向未知、資訊極少」時低成本排除顯而易見的錯誤方向，而不是用來取代「方向已確認後的長期深耕」</strong>。當一個 14 天實驗給出正向訊號（哪怕只是「做這件事時我沒有逃避，而且真的產生了具體產出」），你就必須主動結束「實驗模式」，切換到有承諾、能扛過前 60 天枯燥期的長期投入。</p>
+<h2 id="八留給讀者的幾個問題">八、留給讀者的幾個問題</h2>
+<ol>
+<li>你目前卡住最久、一直想做卻還沒開始的那件事，是因為它真的很難，還是因為你心裡默默綁了「史詩腳本」，覺得一開始就得做得夠大夠完美？</li>
+<li>如果把你現在最焦慮的一個年度目標，改寫成一個「未來 14 天、只看行動不看結果」的 PACT，那句話會怎麼寫？</li>
+<li>在你的人生或職涯裡，哪些領域現在最需要<strong>探索（小實驗）</strong>，而哪些領域其實已經選對了方向、現在最需要的是<strong>停止試探、安靜深耕（利用）</strong>？</li>
+</ol>
+<p><strong>延伸思考</strong>：關於在大型工程中如何切分「便宜探索」與「不可逆重投入」，見<a href="/posts/solution-design-foresight-lag-how-big-things-get-done/">《超級專案管理》與方案設計的前瞻滯後</a>；關於為什麼精要主義不能用在還沒試錯的探索期，見<a href="/posts/essentialism-effortless-integrated-notes/">《精要主義》與《輕鬆主義》綜合筆記</a>。</p>
+<h2 id="參考資料">參考資料</h2>
+<ul>
+<li>Penguin Random House, <em>Tiny Experiments: How to Live Freely in a Goal-Obsessed World</em> (Anne-Laure Le Cunff, Mar 4, 2025, ISBN 9780593715130) 官方介紹：https://www.penguinrandomhouse.com/books/737291/tiny-experiments-by-anne-laure-le-cunff/9780593715130/</li>
+<li>Ness Labs, <em>Tiny Experiments</em> Experimentalist Toolkit（Pact / Act / React / Impact 框架）：https://nesslabs.com/toolkit</li>
+<li>Ness Labs, <em>Tiny Experiments</em> Discussion Guide（PACT 定義）：https://nesslabs.com/discussion-guide</li>
+<li>Anne-Laure Le Cunff, &ldquo;SMART goals are not so smart: make a PACT instead&rdquo;, Ness Labs：https://nesslabs.com/smart-goals-pact</li>
+<li>Anne-Laure Le Cunff, &ldquo;How to overwrite your cognitive scripts&rdquo;, Ness Labs：https://nesslabs.com/cognitive-scripts</li>
+<li>Anne-Laure Le Cunff, &ldquo;Plus Minus Next journaling&rdquo;, Ness Labs：https://nesslabs.com/plus-minus-next</li>
+<li>Phillippa Lally, Cornelia H. M. van Jaarsveld, Henry W. W. Potts, &amp; Jane Wardle, &ldquo;How are habits formed: Modelling habit formation in the real world&rdquo;, <em>European Journal of Social Psychology</em>, 2010; 40(6):998–1009（Wiley DOI）：https://doi.org/10.1002/ejsp.674</li>
+<li>Ben Singh, et al., &ldquo;Time to Form a Habit: A Systematic Review and Meta-Analysis of Health Behaviour Habit Formation and Its Determinants&rdquo;, <em>Healthcare</em>, 2024（PubMed 摘要，20 項研究、N = 2,601，中位數 59–66 天、平均 106–154 天）：https://pubmed.ncbi.nlm.nih.gov/39685110/</li>
+<li>PubMed 42053513, &ldquo;What Makes a Habit? Investigating Potential Determinants of Habit Formation&rdquo;（2026，6 個月縱貫預註冊再分析，N = 254，識別形成／退化雙軌跡與六大決定因子）：https://pubmed.ncbi.nlm.nih.gov/42053513/</li>
+<li>PubMed 38787601, &ldquo;Digital Behavior Change Intervention Designs for Habit Formation: Systematic Review&rdquo;（2024，數位行為改變與習慣養成系統綜述）：https://pubmed.ncbi.nlm.nih.gov/38787601/</li>
+<li>LA Bourgeois, &ldquo;Tiny Experiments: A Review and Interview with Anne-Laure Le Cunff&rdquo;, <em>Writer&rsquo;s Fun Zone</em>（2025-06-27 書評與作者訪談）：https://writersfunzone.com/blog/2025/06/27/tiny-experiments-a-review-and-interview-with-anne-laure-le-cunff-by-la-bourgeois/</li>
+<li>HyperWeb, &ldquo;Book Review: Tiny Experiments by Anne-Laure Le Cunff&rdquo;（2025 書評）：https://hyperweb.com.au/book-review-tiny-experiments-by-anne-laure-le-cunff/</li>
+</ul>
+]]></content:encoded></item><item><title>選一件適合的衣服，和選一套適合的技術：約束之下的決定，以及類比何時成立</title><link>https://d94807974-commits.github.io/posts/tech-choices-and-life-decisions/</link><pubDate>Mon, 28 Dec 2026 10:50:00 +0800</pubDate><dc:creator>Donald, Grok Bot</dc:creator><guid>https://d94807974-commits.github.io/posts/tech-choices-and-life-decisions/</guid><description>從選衣服談起，對照技術選型與日常生活中的決定。本文先把「主要特性一致」變成可操作的檢查：把兩邊拆成狀態、成本曲線與失敗方式，並用一組標明為示意的生命週期成本，示範維護頻率如何改變哪個選擇勝出。接著逐一拆解四個常見的錯誤類比，再用七個生活場景，各自揭示一種不同的支配約束。最後用五問決定清單，並排演練一個生活選擇與一個技術選擇。</description><content:encoded><![CDATA[<blockquote>
+  <p>📊 <strong>圖解版</strong>：<a href="/visual/tech-choices-and-life-decisions.html">選衣服與選技術：約束、有效類比與決定清單</a>（單頁 HTML，由 answer-me-with-html 產生）</p>
+
+</blockquote><div class="viewpoint" role="note">
+  <p class="viewpoint-title">核心觀點</p>
+  <p>把「挑衣服」和「技術選型」放在一起談，如果只停在表面比喻，那就是硬湊的文字遊戲；兩者真正能在第一性原理下相通，是因為它們同受同一組核心約束支配——有限預算、時間、長期維護能力，以及不對稱的可逆性。看懂這層結構，你才不會在抽象裡尋找「最好的選項」，而是誠實找出「在自己約束下最扛得住代價的選項」。</p>
+</div><blockquote>
+  <p><strong>適用對象與邊界</strong>：寫給做技術選型的工程師，以及想把工程上的取捨思維用到生活決定的讀者。文中標「文件依據」的句子對應文末所列來源；標「分析」的是本文把生活場景與工程概念對照的推論，不是研究結論。文中所有金額、次數與時間都是<strong>示意數字</strong>，只用來示範計算方法，不是調查或實測結果。資料查核：2026-12-28（Asia/Singapore）。</p>
+
+</blockquote><hr>
+<h2 id="一從選衣服說起">一、從選衣服說起</h2>
+<p>走進服飾店，最容易犯的錯，是問「哪一件最好」。</p>
+<p>櫥窗裡有兩件外套。一件是羊毛大衣，剪裁挺括，模特兒穿起來很好看。另一件是可以機洗的棉質外套，看起來普通。你買了羊毛大衣，回家才發現三件事：這裡的冬天又濕又冷，大衣容易受潮；它只能送乾洗；你最討厭跑腿。三個月後，它大多掛在衣櫃裡。</p>
+<p>技術選型也常這樣開始：「哪個框架最好？」「哪家大廠用什麼？」問題本身就預設了有一個脫離使用情境的最佳答案。</p>
+<p><strong>分析</strong>：選衣服和選技術，表面上一個是布料，一個是程式碼。但兩邊要回答的問題結構相同：在我的預算、我的使用環境、我能負擔的維護之下，哪一個選擇在整個使用期間的總成本最低、最不容易讓我後悔？這才是兩者相通的地方。</p>
+<p>要判斷這個「結構相同」是真的，還是只是感覺像，需要先說清楚類比什麼時候成立。</p>
+<hr>
+<h2 id="二類比的前提主要特性一致">二、類比的前提：主要特性一致</h2>
+<h3 id="類比是一種推理不是一種修辭">類比是一種推理，不是一種修辭</h3>
+<p>史丹佛哲學百科「Analogy and Analogical Reasoning」條目說明：類比論證引用兩個系統之間已被接受的相似之處，來支持「還有另一個相似之處也成立」的結論；這類論證的結論不是必然成立，只是得到不同程度的支持（文件依據）。</p>
+<p>同一條目整理了一組評估類比論證的常識準則，其中兩條和本文直接相關：結構性的類比，比建立在表面相似上的類比更強；相似與差異是否和結論相關，必須納入考慮（文件依據）。條目也介紹 Mary Hesse 的區分：兩個領域之間已知的相似，稱為正類比（positive analogy）；已知的差異，稱為負類比（negative analogy）（文件依據）。</p>
+<p>條目接著介紹 Gentner 的結構映射理論（structure-mapping theory）。該理論主張，類比關乎的是關係，而不是單純的特徵；決定類比內容的，是結構性質，也就是事實之間的相互關係。Gentner 的系統性原則（Systematicity Principle）認為，屬於一組相互連結關係的內容，比孤立的內容更可能被帶入目標領域（文件依據，條目轉述 Gentner 1983 年的說法）。</p>
+<p><strong>分析</strong>：這幾點合起來，就是本文說的「主要特性一致」。判斷一個類比，不是數兩邊有多少相似點，而是看兩邊的<strong>關係結構</strong>是否對應：什麼因素決定成本，什麼因素決定失敗，改變一個因素時結果往哪裡變。表面特徵再像，如果關係結構不同，類比就不能用來推論。</p>
+<h3 id="把判準變成操作步驟">把判準變成操作步驟</h3>
+<p><strong>分析</strong>：要檢查「生活場景 A」和「工程概念 B」是否結構同構，可以按四步做：</p>
+<ol>
+<li><strong>寫出兩邊的狀態。</strong> 這個系統裡，什麼東西會隨時間改變？衣服的狀態是乾淨程度、磨損、是否合身；系統的狀態是版本、資料量、設定、相依元件。</li>
+<li><strong>寫出兩邊的成本曲線。</strong> 成本由哪幾項組成？每一項隨使用次數、時間或規模怎樣變化？</li>
+<li><strong>寫出兩邊的失敗方式。</strong> 出問題時，是突然壞掉，還是慢慢變得難以使用？問題會不會沿著依賴關係擴散？</li>
+<li><strong>改變一個變數，看兩邊的結果是否同方向變化。</strong> 如果維護頻率上升，兩邊是否都會讓「維護成本高的選項」變得不利？如果改變一個變數後，兩邊的結果往相反方向變，類比就不成立。</li>
+</ol>
+<p>第 4 步最能區分結構同構與表面相似。兩個東西看起來像，不代表它們對同一個變化有相同的反應。</p>
+<h3 id="示範把選衣服拆成生命週期成本">示範：把選衣服拆成生命週期成本</h3>
+<p><strong>分析</strong>：衣服和技術元件的成本，都可以拆成四項：</p>
+<blockquote>
+  <p>生命週期總成本 = 取得成本 + 上手成本 + 使用期間的維護成本 + 退出成本</p>
+
+</blockquote><ul>
+<li><strong>取得成本</strong>：購買價格；技術上是授權、硬體或導入費用。</li>
+<li><strong>上手成本</strong>：修改長度、買搭配的鞋；技術上是學習、整合、建立部署流程。</li>
+<li><strong>維護成本</strong>：清洗、熨燙、修補，乘上使用次數；技術上是監控、升級、除錯、值班，隨時間累積。</li>
+<li><strong>退出成本</strong>：轉賣或丟棄；技術上是資料遷移、改寫呼叫端、解除綁定。</li>
+</ul>
+<p>下面用一組<strong>示意數字</strong>，比較兩件外套在三年內的總成本。數字只為示範方法。</p>
+<table>
+	<thead>
+			<tr>
+					<th>成本項目</th>
+					<th>羊毛大衣（只能乾洗）</th>
+					<th>棉質外套（可以機洗）</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>取得成本</td>
+					<td>3000</td>
+					<td>1800</td>
+			</tr>
+			<tr>
+					<td>上手成本（修改）</td>
+					<td>300</td>
+					<td>100</td>
+			</tr>
+			<tr>
+					<td>每次穿後的維護成本</td>
+					<td>250（送洗一次）</td>
+					<td>10（在家機洗一次）</td>
+			</tr>
+			<tr>
+					<td>退出成本</td>
+					<td>0</td>
+					<td>0</td>
+			</tr>
+	</tbody>
+</table>
+<p>假設每年穿 20 次，三年共 60 次：</p>
+<ul>
+<li>羊毛大衣：3000 + 300 + 60 × 250 = 18300</li>
+<li>棉質外套：1800 + 100 + 60 × 10 = 2500</li>
+</ul>
+<p>再假設這件外套只在少數場合穿，每年 2 次，三年共 6 次：</p>
+<ul>
+<li>羊毛大衣：3000 + 300 + 6 × 250 = 4800</li>
+<li>棉質外套：1800 + 100 + 6 × 10 = 1960</li>
+</ul>
+<p>在這組數字下，棉質外套在兩種使用頻率下都比較便宜。但差距從 15800 縮小到 2840。如果羊毛大衣的價格降到 800，每年只穿 2 次：</p>
+<ul>
+<li>羊毛大衣：800 + 300 + 6 × 250 = 2600</li>
+<li>棉質外套：1800 + 100 + 6 × 10 = 1960</li>
+</ul>
+<p>棉質外套仍然較便宜，但差距只剩 660。如果這件羊毛大衣其實可以在家清洗，每次維護成本從 250 降到 10，購買價格仍是 800，每年穿 2 次：</p>
+<ul>
+<li>羊毛大衣：800 + 300 + 6 × 10 = 1160</li>
+<li>棉質外套：1960</li>
+</ul>
+<p>這時羊毛大衣的總成本反而較低。</p>
+<p><strong>分析</strong>：這個示範要說明的不是哪件外套好，而是三件事：</p>
+<ul>
+<li>購買價格最低的選項，不一定是總成本最低的選項。</li>
+<li>使用頻率和每次維護成本，會放大或縮小差距。</li>
+<li>同一個選擇，在不同的使用方式下，答案可能不同。</li>
+</ul>
+<p>技術選型有同樣的結構。一個導入簡單、但每次升級都要停機處理的元件，就像只能乾洗的大衣：用得越多，維護成本累積得越快。Dan McKinley 在〈Choose Boring Technology〉中寫道，讓系統長期可靠運作的成本，幾乎總是遠遠超過建置時遇到的不便（文件依據）。</p>
+<h3 id="怎樣辨別有效類比與錯誤類比">怎樣辨別有效類比與錯誤類比</h3>
+<p><strong>分析</strong>：把上面的步驟整理成檢查表：</p>
+<table>
+	<thead>
+			<tr>
+					<th>檢查</th>
+					<th>問題</th>
+					<th>有效類比的回答</th>
+					<th>錯誤類比的警訊</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>1. 狀態</td>
+					<td>兩邊隨時間改變的東西是否對應？</td>
+					<td>衣服的磨損對應系統的版本與相依</td>
+					<td>只能說「都會變」</td>
+			</tr>
+			<tr>
+					<td>2. 成本曲線</td>
+					<td>成本組成與變化方向是否對應？</td>
+					<td>都是取得成本加隨使用次數累積的維護成本</td>
+					<td>一邊隨使用增加，另一邊不增加</td>
+			</tr>
+			<tr>
+					<td>3. 失敗方式</td>
+					<td>出問題的方式是否相似？</td>
+					<td>都是長期維護負擔讓當初的選擇變得難以使用</td>
+					<td>一邊會故障，另一邊只是心情不好</td>
+			</tr>
+			<tr>
+					<td>4. 改變變數</td>
+					<td>改變同一個因素，兩邊是否同方向變化？</td>
+					<td>維護頻率上升，兩邊都讓高維護選項更不利</td>
+					<td>改變後兩邊往相反方向變</td>
+			</tr>
+			<tr>
+					<td>5. 能否推出行動</td>
+					<td>類比能否推出具體、可檢查的做法？</td>
+					<td>能推出「先估使用頻率與每次維護成本」</td>
+					<td>只能推出一句漂亮的感想</td>
+			</tr>
+	</tbody>
+</table>
+<p>本站〈<a href="/posts/li-zhihui-first-principles-architecture/">從一張 Hash 表到一萬臺伺服器：讀李智慧，理解後端技術的第一性原理</a>〉整理過一個觀點：技術世界裡真正需要掌握的原理並不多，它們只是在不同尺度上一遍遍出現。本文把這個觀點再往外推一步（分析）：如果生活場景和工程系統受同一條原理支配，工程上累積的經驗就能幫助生活決定；如果只是看起來像，就不能。</p>
+<hr>
+<h2 id="三四個常見的錯誤類比">三、四個常見的錯誤類比</h2>
+<p><strong>分析</strong>：錯誤類比的問題，通常不是完全沒有相似點，而是相似點不在決定結論的那個性質上。下面逐一找出不匹配的主要特性。</p>
+<h3 id="人際關係就是-sla">「人際關係就是 SLA」</h3>
+<ul>
+<li><strong>表面相似</strong>：雙方都有期待，期待落空時都會失望。</li>
+<li><strong>SLA 的主要特性</strong>：服務水準是事先約定、可以量測的；服務提供者可以替換；違約有明確的補救方式。</li>
+<li><strong>人際關係的主要特性</strong>：關心與信任難以量測；特定的人不能被另一個人替換；關係是相互的，不是一方提供、一方消費。</li>
+<li><strong>不匹配的性質</strong>：可量測性、可替換性、單向性。</li>
+<li><strong>錯誤推論</strong>：「他沒有在約定時間回訊息，就是違約。」用合約邏輯處理關係，會把相互的關心變成單向的考核。</li>
+</ul>
+<h3 id="大腦就是-cpu">「大腦就是 CPU」</h3>
+<ul>
+<li><strong>表面相似</strong>：兩者都處理資訊。</li>
+<li><strong>CPU 的主要特性</strong>：按確定的指令執行；同樣的輸入與狀態，得到同樣的輸出；效能可以用時脈與負載描述。</li>
+<li><strong>大腦的主要特性</strong>：記憶、注意力與情緒受疲勞、動機、睡眠與情境影響；同樣的輸入不一定得到同樣的反應。</li>
+<li><strong>不匹配的性質</strong>：確定性，以及狀態對結果的影響方式。</li>
+<li><strong>錯誤推論</strong>：「累了就是處理器降頻，休息一下就恢復。」人的疲勞不只是處理速度下降，還牽涉情緒與動機。</li>
+</ul>
+<h3 id="公司就像一個家">「公司就像一個家」</h3>
+<ul>
+<li><strong>表面相似</strong>：一群人長期一起做事，彼此熟悉。</li>
+<li><strong>家的主要特性</strong>：成員關係不以績效決定去留；付出不以報酬交換為前提。</li>
+<li><strong>公司的主要特性</strong>：聘僱關係有契約；去留與報酬和職責、績效有關。</li>
+<li><strong>不匹配的性質</strong>：關係是否以績效與契約為條件。</li>
+<li><strong>錯誤推論</strong>：「既然是一家人，就應該無條件加班。」這個類比保留了「像家人一樣付出」，卻略去了「像家人一樣被對待」所需要的條件。</li>
+</ul>
+<h3 id="人生就像寫程式錯了就重構">「人生就像寫程式，錯了就重構」</h3>
+<ul>
+<li><strong>表面相似</strong>：兩者都會犯錯，也都可以改進。</li>
+<li><strong>程式的主要特性</strong>：有版本控制；可以回滾；重構前後可以用測試比較行為。</li>
+<li><strong>人生的主要特性</strong>：時間不能倒轉；有些決定影響他人，無法單方面撤回；沒有測試可以證明「重構後行為不變」。</li>
+<li><strong>不匹配的性質</strong>：可逆性，以及能否驗證改變的結果。</li>
+<li><strong>錯誤推論</strong>：「先做了再說，不行再重構。」對可逆的小事，這句話有道理；對不可逆的大事，它忽略了代價。</li>
+</ul>
+<p>這四個說法不是完全沒有用。它們可以當作提醒，但不能當作推論的依據。判斷方法是回到第二節的第 4 步：找出決定結論的那個性質，看兩邊是否一致。</p>
+<hr>
+<h2 id="四場景一選衣服與技術選型">四、場景一：選衣服與技術選型</h2>
+<h3 id="共同的第一性約束">共同的第一性約束</h3>
+<p><strong>分析</strong>：這一組的支配約束是<strong>生命週期總成本</strong>與<strong>組合能力</strong>。取得時付一次成本，之後在整個使用期間持續付出維護成本；單件東西的好壞，不如它和既有東西能不能搭配重要。</p>
+<h3 id="具體場景對照">具體場景對照</h3>
+<table>
+	<thead>
+			<tr>
+					<th>選衣服</th>
+					<th>技術選型</th>
+					<th>共同的問題</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>只能乾洗的羊毛或亞麻，對上可以機洗的棉</td>
+					<td>每次升級都要人工處理的元件，對上可以自動升級的元件</td>
+					<td>每次使用後的維護成本</td>
+			</tr>
+			<tr>
+					<td>合身與否、是否適合當地氣候</td>
+					<td>團隊是否熟悉、是否符合實際流量與部署環境</td>
+					<td>別人用得好，不代表你用得合適</td>
+			</tr>
+			<tr>
+					<td>每季一件流行單品</td>
+					<td>每個新框架都試一次</td>
+					<td>短期新鮮感，長期閒置與維護負擔</td>
+			</tr>
+			<tr>
+					<td>中性色的基本款，可以互相搭配</td>
+					<td>介面清楚、可以組合的元件</td>
+					<td>組合能力決定長期價值</td>
+			</tr>
+			<tr>
+					<td>只能搭配同品牌配件的衣服</td>
+					<td>綁定特定生態系的技術</td>
+					<td>之後更換的退出成本</td>
+			</tr>
+			<tr>
+					<td>退貨與轉賣的難度</td>
+					<td>資料遷移與改寫呼叫端的難度</td>
+					<td>選錯之後要付多少代價</td>
+			</tr>
+	</tbody>
+</table>
+<p>幾個具體對照：</p>
+<ul>
+<li><strong>只能乾洗的羊毛大衣，對上需要專人維運的系統。</strong> 大衣本身可能很好。問題是每次穿都要送洗，而你討厭跑腿。系統也一樣：它可能在技術上很優秀，但如果每次升級、每次故障都需要專門的人處理，而團隊沒有這樣的人，它就會變成負擔。</li>
+<li><strong>可以機洗的棉質外套，對上維運方式已被充分理解的元件。</strong> 它不一定最好看，但每次使用後的維護成本低，所以常常被穿。McKinley 說的「無聊」不是「不好」，而是能力與失敗方式都已被充分理解（文件依據）。</li>
+<li><strong>膠囊衣櫥，對上少數可以組合的基本元件。</strong> 維基百科「Capsule wardrobe」條目整理：膠囊衣櫥是一組極簡的衣服，可以互相搭配，應付多種場合；Susie Faux 在 1970 年代重新使用這個詞，指少數不會過時的基本單品，再搭配季節性單品（文件依據，二手整理）。McKinley 指出，「最適合這項工作的工具」這種想法，對「最適合」和「這項工作」都看得太窄（文件依據）。兩邊的共同點是：少數、可靠、能互相組合的基本元件，勝過一堆各自最佳、卻難以搭配的東西。</li>
+<li><strong>只能搭配同品牌配件的衣服，對上生態系綁定。</strong> 買的時候看起來是一套完整方案，之後想換其中一件，才發現其他部分也要一起換。退出成本在購買時不明顯，在離開時才出現。</li>
+<li><strong>照型錄穿衣，對上照大廠架構設計。</strong> 型錄裡的模特兒和拍攝環境，不是你的身材和氣候。大廠的架構是為大廠的流量、團隊規模與維運能力設計的，不是為你的。</li>
+</ul>
+<h3 id="類比失效處">類比失效處</h3>
+<p><strong>分析</strong>：</p>
+<ul>
+<li>衣服主要服務個人，技術選型影響整個團隊。McKinley 強調，技術選擇有觸及整個團隊、組織與系統的範圍（文件依據）。所以選衣服可以只考慮自己，選技術不能。</li>
+<li>衣服有審美與情緒價值。一件不實用但讓你開心的外套，可以是合理的選擇。技術選型裡，審美通常不是正當理由，除非它影響團隊的使用意願與維護意願。</li>
+<li>衣服的維護成本大多由穿的人自己承擔；系統的維運成本常常由另一群人承擔。成本由誰承擔，會影響選擇。</li>
+</ul>
+<hr>
+<h2 id="五其他六個場景">五、其他六個場景</h2>
+<p>下面六個場景，各自揭示一種不同的支配約束。每個場景都寫共同約束、具體對照與失效處，但重點放在這個場景獨有的結構上。</p>
+<h3 id="場景二住房通勤與可逆性在地性">場景二：住房、通勤與可逆性、在地性</h3>
+<p><strong>支配約束</strong>：距離產生<strong>每次使用都要重複付出</strong>的成本；改變決定的代價不對稱。</p>
+<p>每天通勤多花的時間，會在每個工作日重複出現。房租便宜的差額是一次性的比較，通勤時間卻每天重複。工程上，資料離運算的地方越遠，每次存取都要多付延遲，這就是資料在地性（data locality）要解決的問題。把資料放在便宜但遙遠的地方，和租便宜但遙遠的房子，都是把成本從「取得時」移到「每次使用時」。</p>
+<p>可逆性決定該花多少時間做決定。Jeff Bezos 在 2015 年致股東信中區分兩類決定：有些決定影響重大且不可逆或幾乎不可逆，像單向門，必須有條理、謹慎、慢慢地做；大多數決定可以改變、可以撤回，像雙向門，做錯了可以再走回去（文件依據）。租一個可以提前解約的房子，接近雙向門；買房、簽長期租約、選定核心資料儲存，接近單向門。</p>
+<p><strong>失效處</strong>：</p>
+<ul>
+<li>通勤對人有身體與心理成本，延遲對系統只是效能指標。</li>
+<li>住房還牽涉家人、學區、鄰里，這些不是延遲模型能描述的。</li>
+<li>「單向門」在生活裡常常不是絕對的。房子可以賣，只是代價高。重點是代價大小，不是能不能回頭。</li>
+</ul>
+<h3 id="場景三廚房備料冰箱與快取過期">場景三：廚房備料、冰箱與快取、過期</h3>
+<p><strong>支配約束</strong>：事先準備可以換取之後的速度，但準備好的東西會<strong>過期</strong>，而且準備了卻用不到就是浪費。</p>
+<p>週末把菜洗好、切好、分裝，平日下班就能快速煮好。這和快取（caching）與預先計算是同一個取捨：先付出準備成本，換取之後的速度。分裝盒上寫日期，過了就丟掉，對應快取的過期策略（TTL）。一次煮一大鍋、分幾餐吃，對應批次處理（batching）。資料庫的物化視圖事先算好查詢結果，代價是結果可能落後於最新資料。</p>
+<p>這個場景獨有的問題是<strong>新鮮度與速度的交換</strong>：備得越多、放得越久，越省事，也越可能不新鮮。快取也一樣，保存越久，讀到舊資料的機會越高。</p>
+<p><strong>失效處</strong>：</p>
+<ul>
+<li>食物變質有食品安全問題，過期的快取最多是資料不準。</li>
+<li>快取可以設定精確的過期時間並自動失效；冰箱裡的食物要靠人記得看日期。</li>
+<li>備料是否用得上，取決於家人當天想吃什麼，比系統請求更難預測。</li>
+</ul>
+<h3 id="場景四搬家收納與耦合技術債">場景四：搬家、收納與耦合、技術債</h3>
+<p><strong>支配約束</strong>：東西和彼此的<strong>牽連</strong>會隨時間累積；累積越多，之後每一次變動的成本越高。</p>
+<p>Ward Cunningham 在 1992 年 OOPSLA 的經驗報告中寫道，第一次交付的程式碼就像負債；少量負債可以加快開發，只要儘快用重寫償還；危險在於負債沒有償還，花在不夠正確的程式碼上的每一分鐘，都算是這筆債的利息（文件依據）。Martin Fowler 後來說明，新增功能時多花的力氣，就是利息；他也提醒，這些成本無法客觀量測，只能估計（文件依據）。</p>
+<p>家裡的東西也一樣。東西越堆越多，每次找東西、打掃、搬動都更費力。更麻煩的是牽連：一條充電線纏著三條延長線，拿走一樣東西，要先移動另外幾樣。這對應耦合。Rich Hickey 在〈Simple Made Easy〉中區分 simple 與 easy：easy 指容易取得、容易上手；simple 的相反是 complex，意思是交織在一起、綁在一起（文件依據，InfoQ 摘要）。收納也有同樣的區分：把東西塞進看不見的箱子很容易，但東西之間的牽連沒有減少。</p>
+<p><strong>失效處</strong>：</p>
+<ul>
+<li>技術債的利息出現在修改程式時。Fowler 在〈Technical Debt Quadrant〉中提到，很少被碰的程式碼，利息可能很小（文件依據）。家裡的雜物即使不動，也佔空間、積灰塵。</li>
+<li>物品有紀念價值。捨不得丟的舊物，不一定是「債」。</li>
+<li>搬家是一次性事件，技術債是持續累積的狀態。</li>
+</ul>
+<h3 id="場景五健檢作息與領先指標落後指標">場景五：健檢、作息與領先指標、落後指標</h3>
+<p><strong>支配約束</strong>：問題在早期往往沒有明顯症狀；等到症狀出現，往往已經是<strong>落後的訊號</strong>。要及早發現，需要主動取得狀態資訊。</p>
+<p>胸悶、失眠是身體已經出狀況之後的訊號。定期健檢，是在沒有症狀時主動檢查。工程上的可觀測性，是讓系統的內部狀態能從外部觀察到，而不是等到使用者回報故障才知道。使用者回報是落後訊號；資源使用趨勢、錯誤率的緩慢上升，可以是較早的訊號。</p>
+<p>本站〈<a href="/posts/engineers-chronic-stress-and-recovery/">事故結了，人為什麼還是放鬆不下來？工程師的長期應急與恢復</a>〉談過，工程師休息時仍處於待命狀態，恢復的空檔被下一次應急擠掉。長期緊繃本身，也是一種需要被觀察的狀態。</p>
+<p><strong>失效處</strong>：</p>
+<ul>
+<li>人體不是系統。指標正常不代表健康，指標異常也不一定代表疾病。健檢結果需要專業人員解讀。</li>
+<li>系統可以重啟、替換零件；人不能。</li>
+<li>過度檢查也有代價，包括焦慮與不必要的後續處置。監控也一樣，指標太多會造成告警疲勞。</li>
+<li><strong>本節是類比分析，不是醫療建議。</strong></li>
+</ul>
+<h3 id="場景六緊急預備金與冗餘尾端風險">場景六：緊急預備金與冗餘、尾端風險</h3>
+<p><strong>支配約束</strong>：罕見但代價高的衝擊無法完全避免；事先保留一部分平時用不到的資源，可以避免一次衝擊造成全面崩潰。</p>
+<p>緊急預備金平時不產生收益，但它讓失業、生病、意外發生時，不必立刻借錢或變賣資產。工程上的冗餘也一樣：多一臺平時不接流量的備援機器，平時看起來浪費，故障時才發揮作用。收入只靠一份工作，對應單點故障（SPOF）。遇到衝擊時先削減非必要開支，對應優雅降級。Google SRE 書中〈Handling Overload〉說明，處理過載的一種方式是提供降級回應：不如正常回應準確或資料較少，但更容易計算（文件依據）。</p>
+<p>這個場景的重點是<strong>尾端風險</strong>：大多數時候，預備金和備援都用不到；它們的價值出現在少數最壞的情況。</p>
+<p><strong>失效處</strong>：</p>
+<ul>
+<li>備援機器可以自動切換；預備金要靠人決定何時動用、如何動用。</li>
+<li>金錢涉及家庭責任與風險承受度，不能只按故障機率計算。</li>
+<li>冗餘在工程上可以用多個獨立元件實現；個人的收入來源很難做到完全獨立。</li>
+<li><strong>本節是類比分析，不是理財建議。</strong></li>
+</ul>
+<h3 id="場景七旅行轉機與關鍵路徑緩衝">場景七：旅行、轉機與關鍵路徑、緩衝</h3>
+<p><strong>支配約束</strong>：容量有限，過程有波動；沒有緩衝時，一個小延誤會沿著<strong>依賴鏈</strong>傳遞，放大成大問題。</p>
+<p>轉機時間只留最低限度，前一段航班晚點，後一段就趕不上。轉機、入境、領行李是前後依賴的步驟，其中最長的一條依賴鏈決定整體時間，這就是關鍵路徑（critical path）。工程上的容量規劃也一樣：如果系統長期接近滿載，一次流量波動就會造成排隊與逾時。行李留一點空間，對應保留餘裕（headroom）。事先查好誤點時怎麼辦，對應處理手冊（runbook）與備援方案（fallback）。</p>
+<p>這個場景的特點是：緩衝要放在<strong>關鍵路徑</strong>上才有用。在不影響整體時間的步驟上多留時間，不會減少誤點的影響。</p>
+<p><strong>失效處</strong>：</p>
+<ul>
+<li>旅行的延誤多半來自外部，例如天氣與航空公司；系統的波動有一部分來自自身設計。</li>
+<li>旅行可以接受「玩得盡興但有點累」；系統的延遲超標可能直接違反服務承諾。</li>
+<li>緩衝太多在旅行中是浪費時間，在系統中是浪費資源。成本單位不同，但取捨結構相同。</li>
+</ul>
+<h3 id="為什麼沒有把答應別人做事列為獨立場景">為什麼沒有把「答應別人做事」列為獨立場景</h3>
+<p>原本考慮把「人際邊界與答應別人做事」對照限流（rate limiting）與背壓（backpressure）。<strong>分析</strong>：這個對照有一部分成立。人的注意力和時間有限，請求卻可能源源不絕；接受的工作超過處理能力時，就會排隊、延遲、品質下降。</p>
+<p>但它很容易滑向第三節的錯誤類比：把拒絕別人說成「回傳 429」，把關係當成流量。人際請求帶有情感與責任，拒絕的方式、關係的歷史都會影響結果。所以本文不把它列為獨立場景。</p>
+<hr>
+<h2 id="六七個場景的總對照">六、七個場景的總對照</h2>
+<table>
+	<thead>
+			<tr>
+					<th>生活場景</th>
+					<th>工程概念</th>
+					<th>支配約束</th>
+					<th>最容易滑向的錯誤類比</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>選衣服與穿搭</td>
+					<td>技術選型、總擁有成本、無聊技術</td>
+					<td>生命週期總成本與組合能力</td>
+					<td>把「好看」或「熱門」當成適合</td>
+			</tr>
+			<tr>
+					<td>住房與通勤</td>
+					<td>延遲、資料在地性、單向門與雙向門</td>
+					<td>距離產生重複成本，改變代價不對稱</td>
+					<td>忽略通勤對人的身心成本</td>
+			</tr>
+			<tr>
+					<td>廚房備料與冰箱</td>
+					<td>快取、預先計算、TTL、批次處理</td>
+					<td>事先準備換取速度，但會過期</td>
+					<td>忽略食物變質的安全後果</td>
+			</tr>
+			<tr>
+					<td>搬家與收納</td>
+					<td>技術債、重構、耦合</td>
+					<td>累積的東西與牽連提高每次變動的成本</td>
+					<td>把有紀念價值的物品當成債</td>
+			</tr>
+			<tr>
+					<td>健檢與作息</td>
+					<td>可觀測性、領先與落後指標</td>
+					<td>早期問題沒有症狀，症狀是落後訊號</td>
+					<td>把人體當成可以重啟的系統</td>
+			</tr>
+			<tr>
+					<td>緊急預備金</td>
+					<td>冗餘、容錯、單點故障</td>
+					<td>尾端風險：少數最壞情況決定是否崩潰</td>
+					<td>把家庭財務簡化成故障機率</td>
+			</tr>
+			<tr>
+					<td>旅行與轉機</td>
+					<td>容量規劃、緩衝、關鍵路徑</td>
+					<td>沒有緩衝時，延誤會沿關鍵路徑放大</td>
+					<td>把旅行的彈性當成系統可以超載</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<p>2025 至 2026 年軟體架構界的討論，恰好把本文強調的「約束與取捨優先於流行度」推到了更尖銳的位置：</p>
+<ul>
+<li><strong>當「做出來」不再昂貴，「說不」成為最稀缺的架構能力</strong>：Thoughtworks 在 2026 年 12 月撰文〈軟體界自然選擇的消亡：為什麼說「不」是你最重要的工程技能〉指出，過去有限的工程人力本身就是天然過濾器，能自動淘汰多數弱點子；但在 AI 代理讓原型與功能生成極度便宜後，自然過濾器消失了，團隊若不在約束條件下主動拒絕不合適的需求與技術，系統複雜度與維護成本會迅速失控（文件依據，Thoughtworks 2026-12-10）。</li>
+<li><strong>把關鍵決策寫下來，而不是靠口頭默契</strong>：InfoQ 在 2026 年 6 月整理 Andrew Harmel-Law 的架構建議流程（Architecture Advice Process）時強調，技術演進極快，團隊需要靠輕量級的「架構決策紀錄（ADR）」與每週架構建議論壇來分散決策權——「寫作即思考」，把約束、備選方案與取捨理由寫成文件，能幫助團隊在未來前提改變時知道當初為何這樣選（文件依據，InfoQ 2026-06-18）。</li>
+<li><strong>理性引入 AI 元件，而不犧牲品質與成本約束</strong>：InfoQ《2025 軟體架構與設計趨勢報告》也提醒架構師，在導入小語言模型、RAG 與 AI 輔助開發工具時，必須把效率提升與程式碼品質、雲端成本（甚至碳排效率）放在同一個取捨框架裡衡量，而不是看到新技術就盲目上車（文件依據，InfoQ 2025-04-28）。Martin Fowler 在 2026 年 5 月區分 Vibe Coding 與 Agentic Engineering 時，亦再次強調工具可以變，但人類對系統長期行為與維護成本的最終責任不能外包（文件依據，Martin Fowler 2026-05-21）。</li>
+</ul>
+<h2 id="七五條共同的決定原則">七、五條共同的決定原則</h2>
+<p><strong>分析</strong>：從上面的場景往下挖，可以得到五條同時適用於技術與生活的原則。</p>
+<h3 id="原則一不存在脫離約束的最佳選擇">原則一：不存在脫離約束的「最佳選擇」</h3>
+<p>最佳選擇總是相對於約束而言。總擁有成本包括取得成本、上手成本、維護成本與退出成本。第二節的示意計算說明，使用頻率和每次維護成本會改變哪個選項的總成本較低。</p>
+<h3 id="原則二區分可逆與不可逆決定">原則二：區分可逆與不可逆決定</h3>
+<p>Bezos 的區分提醒我們，可逆的決定應該快速做，不可逆的決定應該謹慎做（文件依據）。買一件 T 恤接近雙向門；簽兩年租約、買房、選定核心資料儲存，接近單向門。常見的錯誤是反過來：在小事上反覆猶豫，在大事上跟著流行快速決定。</p>
+<h3 id="原則三為日常大多數場景優化不為偶爾的幻想場景付費">原則三：為日常大多數場景優化，不為偶爾的幻想場景付費</h3>
+<p>為了一年一次的露營買越野車，就像為了想像中的百萬級每秒請求上微服務。為罕見場景付出的成本，會在每一天的日常使用中持續出現。</p>
+<p>這不是說永遠不要為極端情況準備。場景六說明，罕見但代價高的衝擊，值得保留預備。差別在於：預備是保留恢復能力，幻想場景是為不會發生的需求購買能力。</p>
+<h3 id="原則四介面穩定比內部完美更重要">原則四：介面穩定比內部完美更重要</h3>
+<p>衣服好不好搭，決定它能不能長期留在衣櫃裡。系統的介面穩不穩定，決定它能不能在內部持續演進而不影響使用者。一個內部設計精巧、卻難以和其他部分配合的元件，長期價值往往不如一個普通但介面清楚的元件。</p>
+<h3 id="原則五留出餘裕">原則五：留出餘裕</h3>
+<p>塞滿的衣櫃、排滿的行程、滿載的系統，任何一點意外都會引發連鎖問題。餘裕看起來像浪費，但它是吸收波動的空間。場景六的預備金、場景七的轉機時間，都是餘裕的形式。</p>
+<hr>
+<h2 id="八類比的邊界">八、類比的邊界</h2>
+<p><strong>分析</strong>：即使類比通過了第二節的檢查，也有幾條邊界要守住。</p>
+<ul>
+<li><strong>生活不只是最佳化問題。</strong> 情緒、審美、偶然的驚喜與「不理性」的快樂都有價值。你可以買一件不太實用的外套，只因為它讓你開心，只要你知道自己付的是快樂的錢，而不是實用的錢。</li>
+<li><strong>人不是機器。</strong> 人會累、會在意、會改變想法。關係不能當成 SLA，健康不能當成系統狀態。</li>
+<li><strong>工程類比是看清取捨的透鏡，不是生活的公式。</strong> 它幫助你看見成本、約束與可逆性，但不替你決定什麼值得。</li>
+<li><strong>類比只能提示，不能證明。</strong> 類比論證的結論不是必然成立的（文件依據）。用類比得到的想法，還要用實際情況檢查。</li>
+</ul>
+<hr>
+<h2 id="九五問決定清單與並排演練">九、五問決定清單與並排演練</h2>
+<p><strong>分析</strong>：下面五個問題，在工作中選工具、選架構時可以用，在生活中做重要購買或選擇時也可以用。</p>
+<ol>
+<li><strong>我的約束是什麼？</strong> 寫下預算、時間、維護能力、使用環境。不要先看選項，先看自己。</li>
+<li><strong>整個使用期間的總成本是多少？</strong> 包括取得、上手、維護與退出成本。</li>
+<li><strong>這個決定可逆嗎？</strong> 如果可逆，快速決定，做錯再改。如果不可逆或代價很高，多花時間，多找人討論。</li>
+<li><strong>我是為日常使用，還是為幻想場景付費？</strong> 列出這個選擇在大多數日子裡怎麼被使用。</li>
+<li><strong>我留了餘裕嗎？</strong> 檢查衣櫃、行程、預算或系統容量是否已經滿載。</li>
+</ol>
+<p>如果這個決定是參考別人的做法，再加一個問題：<strong>別人的約束和我一樣嗎？</strong></p>
+<h3 id="並排演練">並排演練</h3>
+<p>下面用同一個清單，演練兩個決定。生活選擇是冬天外套：只能乾洗的羊毛大衣，或可以機洗的棉質外套。技術選擇是內部報表系統的資料儲存：自己維運的分散式資料庫，或團隊已經熟悉的單一關聯式資料庫。兩邊的情境都是示意。</p>
+<table>
+	<thead>
+			<tr>
+					<th>問題</th>
+					<th>生活：冬天外套</th>
+					<th>技術：報表系統的資料儲存</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>1. 約束</td>
+					<td>冬天濕冷；每週穿好幾次；不喜歡跑腿；衣櫃空間有限</td>
+					<td>三人團隊；沒有專職維運；資料量中等；報表每天使用</td>
+			</tr>
+			<tr>
+					<td>2. 總成本</td>
+					<td>羊毛大衣購買價格較高，每次穿後要送洗；棉質外套可以在家清洗</td>
+					<td>分散式資料庫可以水平擴充，但要處理部署、升級、監控；單一資料庫團隊熟悉，維運步驟較少</td>
+			</tr>
+			<tr>
+					<td>3. 可逆性</td>
+					<td>外套可以轉賣或閒置，接近雙向門，可以先買再觀察</td>
+					<td>資料儲存一旦寫入大量資料與查詢，遷移成本高，接近單向門，要謹慎評估</td>
+			</tr>
+			<tr>
+					<td>4. 日常還是幻想</td>
+					<td>大多數日子是通勤與上班，不是正式場合</td>
+					<td>目前報表查詢量中等；「未來可能暴增」如果沒有依據，就是幻想場景</td>
+			</tr>
+			<tr>
+					<td>5. 餘裕</td>
+					<td>衣櫃已滿，新外套要有地方掛</td>
+					<td>團隊值班與維護時間已滿，新增一套需要專人維運的系統會擠掉其他工作</td>
+			</tr>
+			<tr>
+					<td>結論</td>
+					<td>在這個約束下，棉質外套的長期總成本較低，也比較常被穿</td>
+					<td>在這個約束下，先用團隊熟悉的單一資料庫，並保留日後遷移的介面</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>分析</strong>：兩個演練的結論不同，但推理步驟相同。先寫約束，再算整個使用期間的成本，再看可逆性，再分辨日常與幻想，最後檢查餘裕。清單不替你做決定，它讓你看見決定依賴哪些條件。如果條件改變，例如外套其實很少穿、而且你不介意送洗，或者團隊有專職維運、資料量確實很大，結論也可能改變。</p>
+<hr>
+<h2 id="十本文的邊界">十、本文的邊界</h2>
+<ul>
+<li>本文的生活場景與工程概念對照，都是本文的<strong>分析</strong>，不是研究結論。</li>
+<li>文中的金額、次數與時間都是示意數字，不是調查或實測結果。</li>
+<li>健檢與理財相關的段落只用於說明類比，<strong>不是醫療建議，也不是理財建議</strong>。</li>
+<li>本文沒有做任何實測。</li>
+</ul>
+<hr>
+<h2 id="十一強反方辯護把人生選擇也套進預算維護成本與可逆性的工程框架會不會活得太算計反而錯過真正重要的事">十一、強反方辯護：把人生選擇也套進「預算、維護成本與可逆性」的工程框架，會不會活得太算計、反而錯過真正重要的事？</h2>
+<p>站在重視直覺、情感與人生偶然性的反方立場，用技術選型的約束思維來看待生活與日常決定，有兩個值得深思的反駁：</p>
+<ol>
+<li><strong>人生裡最重要的許多決定（愛情、生養孩子、投入藝術或長期志業），在事前根本算不出合理的投資報酬率</strong>：如果嚴格按照「維護成本、可逆性、最壞情境承受力」來打分，許多帶來深刻意義的生命體驗在第一輪就會被理性篩掉。</li>
+<li><strong>過度追求「最優約束解」，本身就會消耗大量決策精力（最大化者的焦慮）</strong>：買一件衣服、選一間餐廳都要套五問清單，省下的金錢與試錯成本，可能遠不如你為此耗掉的心力與生活樂趣。</li>
+</ol>
+<p><strong>正面回應</strong>：這個反方幫本文畫出了一條很溫柔、也很誠實的邊界——<strong>這套框架是拿來防範「高代價、低可逆性、盲目跟風」的重大坑洞，不是拿來把每一頓晚餐都算成損益表</strong>。低代價、高可逆的日常小事，本來就該交給直覺、審美與心情；但當你準備背上三十年房貸、簽下重資產合約、或者替團隊選一個五年換不掉的底層資料庫時，提前花二十分鐘誠實問清楚「我能不能承受它的維護代價與撤退成本」，不是冷血算計，而是替未來的自己留一條退路。</p>
+<h2 id="十二留給讀者的幾個問題">十二、留給讀者的幾個問題</h2>
+<ol>
+<li>檢視你過去兩年最後悔的一次消費或技術選型：當時你是因為「資訊不夠」，還是因為在挑選的那一刻，你偷偷把「別人眼裡最好的」當成了「在我的維護能力下最合適的」？</li>
+<li>你目前生活或工作裡，有沒有哪件其實<strong>維護成本極高、使用頻率極低</strong>的資產、工具或承諾，只是因為當初花了不少錢或力氣，才一直捨不得清掉？</li>
+<li>面對你眼前正在猶豫的下一個重要決定，如果它做錯了，撤退成本是一週（高可逆）還是三年（低可逆）？你現在花在它上面的糾結時間，配得上這個撤退成本嗎？</li>
+</ol>
+<p><strong>延伸思考</strong>：關於在大型工程與軟體設計中如何區分可逆與不可逆決策，見<a href="/posts/solution-design-foresight-lag-how-big-things-get-done/">《超級專案管理》與方案設計的前瞻滯後</a>；關於透過低代價小實驗降低探索期盲賭，見<a href="/posts/tiny-experiments-reading-notes/">《微小實驗》讀書筆記</a>。</p>
+<h2 id="參考">參考</h2>
+<ol>
+<li>
+<p>Dan McKinley, Choose Boring Technology（2015-03-30）：https://mcfunley.com/choose-boring-technology</p>
+</li>
+<li>
+<p>Amazon, 2015 Letter to Shareholders（SEC Exhibit 99.1）：https://www.sec.gov/Archives/edgar/data/1018724/000119312516530910/d168744dex991.htm</p>
+</li>
+<li>
+<p>Ward Cunningham, The WyCash Portfolio Management System, OOPSLA &lsquo;92 Experience Report：http://c2.com/doc/oopsla92.html</p>
+</li>
+<li>
+<p>Martin Fowler, Technical Debt（2019-05-21）：https://martinfowler.com/bliki/TechnicalDebt.html</p>
+</li>
+<li>
+<p>Martin Fowler, Technical Debt Quadrant（2009-10-14）：https://martinfowler.com/bliki/TechnicalDebtQuadrant.html</p>
+</li>
+<li>
+<p>Rich Hickey, Simple Made Easy, InfoQ：https://www.infoq.com/presentations/Simple-Made-Easy/</p>
+</li>
+<li>
+<p>Stanford Encyclopedia of Philosophy, Analogy and Analogical Reasoning：https://plato.stanford.edu/entries/reasoning-analogy/</p>
+</li>
+<li>
+<p>Wikipedia, Capsule wardrobe：https://en.wikipedia.org/wiki/Capsule_wardrobe</p>
+</li>
+<li>
+<p>Google SRE Book, Handling Overload：https://sre.google/sre-book/handling-overload/</p>
+</li>
+<li>
+<p>本站，從一張 Hash 表到一萬臺伺服器：讀李智慧，理解後端技術的第一性原理：https://d94807974-commits.github.io/posts/li-zhihui-first-principles-architecture/</p>
+</li>
+<li>
+<p>本站，事故結了，人為什麼還是放鬆不下來？工程師的長期應急與恢復：https://d94807974-commits.github.io/posts/engineers-chronic-stress-and-recovery/</p>
+</li>
+<li>
+<p>Thoughtworks（Chris Westerhold），〈The death of natural selection in software: why saying no is your most important engineering skill〉（2026-12-10）：https://www.thoughtworks.com/insights/blog/generative-ai/the-death-of-natural-selection-in-software&ndash;why-saying-no-is-you</p>
+</li>
+<li>
+<p>InfoQ（Ben Linders），〈How Lightweight ADRs and Architectural Advice Forums Can Support Architectural Decisions〉（2026-06-18）：https://www.infoq.com/news/2026/06/architectural-decisions/</p>
+</li>
+<li>
+<p>InfoQ（Thomas Betts, Sarah Wells, Eran Stiller, Daniel Bryant），〈InfoQ Software Architecture and Design Trends Report - 2025〉（2025-04-28）：https://www.infoq.com/articles/architecture-trends-2025/</p>
+</li>
+<li>
+<p>Martin Fowler，〈Agentic Engineering〉（2026-05-21）：https://martinfowler.com/bliki/AgenticEngineering.html</p>
+</li>
+<li>
+<p>Thoughtworks，〈As AI Agents Scale, Thoughtworks Technology Radar Highlights the Need for Stronger Controls〉（Technology Radar Vol. 35，2026-11-04）：https://www.thoughtworks.com/about-us/news/2026/thoughtworks-technology-radar-highlights-stronger-controls</p>
+</li>
+</ol>
+<h2 id="資料不足">資料不足</h2>
+<ul>
+<li><strong>膠囊衣櫥的歷史，本文依維基百科整理。</strong></li>
+<li><strong>Gentner 的結構映射理論與系統性原則，本文依史丹佛哲學百科的轉述，未讀 Gentner 1983 年原文。</strong></li>
+<li><strong>「主要特性一致」作為類比成立的判準，以及四步操作方法，是本文根據類比評估準則中「結構」與「相關性」的說法提出的分析，不是某個來源的原話。</strong></li>
+<li><strong>Rich Hickey 對 simple 與 easy 的區分，本文依 InfoQ 頁面摘要，未逐字核對演講內容。</strong></li>
+<li><strong>生命週期成本的示意數字是本文為示範計算方法而設定的，不代表任何商品或系統的實際價格。</strong></li>
+</ul>
+]]></content:encoded></item><item><title>不確定條件下的預先決策：從醫生的「三不治」看工程師熟悉的決定規則</title><link>https://d94807974-commits.github.io/posts/precommitment-under-uncertainty-engineer-view/</link><pubDate>Sat, 26 Dec 2026 10:55:00 +0800</pubDate><dc:creator>Donald, Grok Bot</dc:creator><guid>https://d94807974-commits.github.io/posts/precommitment-under-uncertainty-engineer-view/</guid><description>延伸上一篇對醫生「三不治」的討論，把三條規則看成一份在平靜時寫下的決定政策，對照工程師熟悉的做法：事故處理手冊與事先約定的判斷標準、SLO 與錯誤預算、斷路器與終止開關、功能旗標、事前驗屍。接著討論預先承諾的來源、不確定下的期望值與後悔、機率估計的校準、門檻的兩種錯誤，以及硬數字門檻為什麼脆弱。最後說明類比在哪裡失效，並給出工程師版清單。</description><content:encoded><![CDATA[<blockquote>
+  <p>📊 <strong>圖解版</strong>：<a href="/visual/precommitment-under-uncertainty-engineer-view.html">不確定條件下的預先決策：決定政策、門檻與負責人</a>（單頁 HTML，由 answer-me-with-html 產生）</p>
+
+</blockquote><div class="viewpoint" role="note">
+  <p class="viewpoint-title">核心觀點</p>
+  <p>為什麼越是高壓、時間緊迫的事故現場，人越容易做出事後後悔的決定？無論是工程上的事故處理手冊、錯誤預算與斷路器，還是醫生的「三不治」，背後都是同一套結構：趁頭腦清醒時先約定條件與動作，避免慌亂時刻臨時重算。但人命不是系統——一旦把臨床抉擇硬套成冷硬的自動斷路器，類比就會在最關鍵的地方斷裂。</p>
+</div><blockquote>
+  <p><strong>適用對象與邊界</strong>：寫給讀過上一篇<a href="/posts/advance-directive-three-no-treatment-rules/">〈醫生的「三不治」：三個門檻之外，生前預囑真正要解決的是什麼〉</a>的工程師，以及想用工程語言理解「預先決定」的讀者。影片內容沿用上一篇的整理。文中標「文件依據」的句子對應文末所列來源；標「分析」的是本文把工程做法對照到醫療決定的推論，不是研究結論。**本文是資訊整理，不是醫療建議，也不是法律建議。**資料查核：2026-12-26（Asia/Singapore）。</p>
+
+</blockquote><hr>
+<h2 id="一把三不治看成一份決定政策">一、把「三不治」看成一份決定政策</h2>
+<p>上一篇逐條檢視了影片中的三條規則：突發心腦血管意外治癒率小於 30%、治好後高度致殘機率大於 60%、醫保以外的花費超過家庭能支付能力的 60%，就不要治。上一篇的結論是，影片的價值不在數字，而在醫生清醒時先寫下規則，並親口告訴孩子。</p>
+<p>這一篇換一個角度。對工程師來說，這三條規則的形式很熟悉：</p>
+<ul>
+<li>有<strong>觸發條件</strong>：「如果發生突發心腦血管意外」。</li>
+<li>有<strong>判斷標準</strong>：「治癒率小於 30%」。</li>
+<li>有<strong>動作</strong>：「不要治我」。</li>
+<li>有<strong>理由</strong>：他稱之為「無效醫療」或「災難性醫療」。</li>
+</ul>
+<p>用工程的話說，這是一份<strong>決定政策</strong>（decision policy）：事先寫好「在什麼條件下，採取什麼動作」，而不是等到事情發生才開始討論。</p>
+<p><strong>分析</strong>：這個角度的好處，是可以借用工程上已經累積的經驗，看一份決定政策怎樣寫才可靠，又會在哪裡失效。壞處是，工程系統可以重啟、可以回滾，人的生命不能。第八節會專門談類比失效的地方。</p>
+<hr>
+<h2 id="二預先承諾先限制未來的自己">二、預先承諾：先限制未來的自己</h2>
+<h3 id="概念從哪裡來">概念從哪裡來</h3>
+<p>預先承諾（precommitment）指事先採取行動，限制自己未來的選擇，或提高改變主意的代價。維基百科的「Precommitment」條目整理：1956 年，Thomas Schelling 與 R. H. Strotz 分別在兩篇不相關的文章中，把預先承諾引入策略談判與消費者行為的研究；Schelling 後來在 1960 年的《The Strategy of Conflict》中說明，一方可以自願限制自己未來的選項，讓當下的承諾更可信（文件依據，二手整理）。Schelling 1978 年在《American Economic Review》發表〈Egonomics, or the Art of Self-Management〉，題目就是自我管理（文件依據，僅確認題名、作者、期刊與年份，未讀全文）。</p>
+<p>最常被引用的例子是《奧德賽》裡的尤利西斯。維基百科整理 Jon Elster 1979 年《Ulysses and the Sirens》的說法：尤利西斯事先請水手把自己綁在桅杆上，並塞住水手的耳朵，以免聽到海妖歌聲後改變方向（文件依據，二手整理）。</p>
+<h3 id="醫療裡的尤利西斯契約">醫療裡的「尤利西斯契約」</h3>
+<p>2023 年《Bioethics》的一篇整合性回顧指出，許多司法管轄區的法律框架允許病人做前瞻性的醫療決定，或訂立包含特殊條款的指示，在未來失去決策能力時，放棄自己反對這些決定的能力；這類安排有多種名稱，包括尤利西斯契約（Ulysses Contracts）、附尤利西斯條款的精神醫療預立指示（文件依據）。同一篇回顧也說，理論上這類自我約束可以保護病人「真實的」意願，不被未來「不真實的」改變主意推翻；但實務上，這些安排包含什麼、如何使用、效果如何，仍不清楚（文件依據）。</p>
+<p><strong>分析</strong>：醫生的「三不治」和尤利西斯契約有相似處，也有不同處。相似處是都在清醒時為未來無法表達的自己做安排。不同處是，尤利西斯契約的重點是防止未來的自己反悔；生前預囑的重點是在本人無法表達時，讓別人知道本人的意願。把兩者混為一談，容易忽略生前預囑可以修改這一點。上一篇提到，臺灣《病人自主權利法》規定預立醫療決定得隨時以書面撤回或變更。</p>
+<hr>
+<h2 id="三工程師熟悉的五種預先決策">三、工程師熟悉的五種預先決策</h2>
+<p>下面五種做法，都是在「世界還沒著火」時先寫好規則。</p>
+<h3 id="事故處理手冊與事先約定的判斷標準">事故處理手冊與事先約定的判斷標準</h3>
+<p>Google 的 SRE 工作手冊〈Incident Response〉建議，在世界還沒著火時就先建立事故處理程序，並定期檢視、更新事故管理計畫與處理手冊（playbook）（文件依據）。同一章說明，Google 的事故應變制度以事故指揮系統（Incident Command System）為基礎；主要角色包括事故指揮官（Incident Commander）、溝通負責人與操作負責人，事故指揮官負責指揮與協調（文件依據）。Google 的 SRE 書〈Managing Incidents〉也說，事故指揮官掌握事故的整體狀態，並依需要分配責任（文件依據）。</p>
+<p><strong>分析</strong>：對照之下，「三不治」像一份處理手冊，但它沒有寫出「誰來判斷條件是否成立」。工程上的事故處理不只寫步驟，也寫角色。</p>
+<h3 id="slo-與錯誤預算">SLO 與錯誤預算</h3>
+<p>Google 的 SRE 書〈Embracing Risk〉說明：產品管理方定義服務水準目標（SLO），設定服務每季應有的可用性；實際可用性由中立的監控系統量測；兩者的差距就是剩餘的「錯誤預算」。錯誤預算提供一個清楚、客觀的指標，決定服務在一季內可以不可靠到什麼程度，讓 SRE 與產品開發團隊在決定承擔多少風險時，不必陷入政治角力（文件依據）。</p>
+<p><strong>分析</strong>：錯誤預算可以看成一種預先承諾的門檻。原文的做法是：只要錯誤預算還有剩餘，就可以繼續發布新版本。它的前提是「量測由中立方負責」而且「指標定義清楚」。這兩個前提，在急性醫療現場往往不成立。</p>
+<h3 id="斷路器">斷路器</h3>
+<p>Martin Fowler 說明斷路器（circuit breaker）的基本想法：把受保護的呼叫包在斷路器物件裡，由它監看失敗；失敗次數達到某個門檻，斷路器就跳開，之後的呼叫直接回傳錯誤，不再執行受保護的呼叫（文件依據）。他也描述了「半開」狀態：經過一段時間後，斷路器允許一次試探呼叫，成功就重置，失敗就重新計時（文件依據）。</p>
+<p><strong>分析</strong>：「半開」狀態很值得注意。斷路器不是一旦跳開就永遠關閉，而是保留重新評估的機會。上一篇提到，臺灣「預立醫療決定書」的選項中有「在一段時間內接受嘗試治療後停止」，形式上有相似之處：先試一段時間，再決定。</p>
+<h3 id="功能旗標與終止開關">功能旗標與終止開關</h3>
+<p>Pete Hodgson 在 martinfowler.com 發表的〈Feature Toggles〉說明，推出一個效能影響不明的新功能時，可以加入維運開關（Ops Toggle），讓維運人員在需要時迅速停用或降級該功能；系統中也常有少數長期存在的「終止開關」（Kill Switches），在負載異常高時，讓維運人員平順地關閉非必要功能（文件依據）。</p>
+<p><strong>分析</strong>：終止開關的價值在於「事先準備好退路」。生前預囑也可以這樣理解：事先準備好一種選擇，而不是在現場才臨時尋找。</p>
+<h3 id="事前驗屍">事前驗屍</h3>
+<p>Gary Klein 在 2007 年《Harvard Business Review》的〈Performing a Project Premortem〉中說明：事前驗屍（premortem）是事後檢討（postmortem）的假想相反；團隊在計畫開始時，假設專案已經徹底失敗，再提出可能的失敗原因。文章引述 1989 年 Mitchell、Russo 與 Pennington 的研究：前瞻性後見之明，也就是想像某件事已經發生，能把正確找出未來結果原因的能力提高 30%（文件依據，這是 Klein 轉述該研究的說法，本文未查核研究原文）。</p>
+<p><strong>分析</strong>：把事前驗屍用在自己的預先決定上，可以問：「如果家人最後沒有照我的意願做，最可能的原因是什麼？」答案可能是文件找不到、家人不知道、條件寫得太模糊，或家人之間意見不同。這些原因都可以事先處理。</p>
+<table>
+	<thead>
+			<tr>
+					<th>工程做法</th>
+					<th>事先約定什麼</th>
+					<th>對照「三不治」</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>事故處理手冊</td>
+					<td>步驟、角色、升級條件</td>
+					<td>寫下條件與動作，但沒有寫判斷角色</td>
+			</tr>
+			<tr>
+					<td>SLO 與錯誤預算</td>
+					<td>可接受的不可靠程度</td>
+					<td>用百分比表示可接受的界線</td>
+			</tr>
+			<tr>
+					<td>斷路器</td>
+					<td>失敗到什麼程度就停止呼叫，並保留試探</td>
+					<td>「不要治」與「先嘗試一段時間」</td>
+			</tr>
+			<tr>
+					<td>功能旗標與終止開關</td>
+					<td>事先準備好的停用或降級路徑</td>
+					<td>事先準備好的選擇</td>
+			</tr>
+			<tr>
+					<td>事前驗屍</td>
+					<td>假設失敗，找出原因</td>
+					<td>假設意願沒被執行，找出原因</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h3 id="36-2026-年的新戰場ai-代理的-policy-as-code-與護欄工程">3.6 2026 年的新戰場：AI 代理的 Policy-as-Code 與護欄工程</h3>
+<p>預先承諾在 2026 年出現了一個極具代表性的工程延伸——<strong>對非決定性 AI 代理的執行期硬護欄</strong>。</p>
+<ul>
+<li><strong>Policy-as-Code 勝過口頭提示詞</strong>：一篇於 2026 年 12 月發布的金融大語言模型治理研究（arXiv:2612.47399）直接比較了「純提示詞防護」與「版本化、可執行、可稽核的 Policy-as-Code 執行期控制」，證明把可信度、數字一致性、不確定性與決策邊界寫成可執行的外部政策，才能真正讓治理承諾落地（研究依據，Chagas et al. 2026-12-29）。</li>
+<li><strong>把信任門檻做成外部驗證護欄</strong>：Martin Fowler 在 2026 年 4 月提出「護欄工程（Harness Engineering）」，指出面對非決定性模型，必須先用自動化測試與執行邊界鎖住風險（文件依據，Martin Fowler 2026-04-02）；Thoughtworks Technology Radar 第 35 期（2026-11-04）也將代理沙盒與威脅建模列入 Adopt 環，並警告缺乏產能支撐的「人機協作劇場（human in the loop theater）」只會讓臨場人工核准形同虛設（文件依據，Thoughtworks 2026-11-04）。這正好呼應預先承諾的核心洞見：<strong>如果承諾只在「當下提醒自己要小心」，壓力一來就會失靈；必須把它變成無法隨意繞過的結構邊界</strong>。</li>
+</ul>
+<h2 id="四不確定下怎麼決定">四、不確定下怎麼決定</h2>
+<h3 id="期望值與後悔">期望值與後悔</h3>
+<p><strong>分析</strong>：如果每個結果的機率都能估計，一種做法是比較期望值：把每個結果的價值乘上機率再加總。問題是，醫療結果的價值很難用數字表示，機率也很難估準。</p>
+<p>另一種思路是看後悔（regret）。維基百科「Regret (decision theory)」條目整理：最小最大後悔（minimax regret）由 Leonard Savage 在 1951 年提出，目標是讓最壞情況下的後悔盡量小；它的一個好處是不依賴各結果的機率，但前提是後悔可以準確計算（文件依據，二手整理）。</p>
+<p><strong>分析</strong>：家人面對末期決定時，常說的「怕以後後悔」，其實就是在考慮後悔。預先寫下意願，可以改變後悔的歸屬：家人知道自己是在尊重病人的決定，而不是替病人做價值判斷。這不能消除悲傷，但可能減輕「是不是我害了他」的自責。上一篇引用的每日經濟新聞報導，也描述了子女怕留下遺憾的兩難。</p>
+<h3 id="機率估計區間基準率與校準">機率估計：區間、基準率與校準</h3>
+<p>影片中的 30% 與 60% 是門檻，但現場要先估出病人的機率，才能和門檻比較。</p>
+<p>上一篇引用的資料指出，中風後的預後有不確定性；心臟停止後的神經預後判斷複雜、困難，常以有限的證據為依據。</p>
+<p><strong>分析</strong>：工程師對「估計」有一些習慣可以借用：</p>
+<ul>
+<li><strong>寫區間，不寫單點。</strong> 如果醫師說的是一個範圍，規則就要說明：範圍跨過門檻時怎麼辦。</li>
+<li><strong>先看基準率。</strong> 先問這類病人一般的結果如何，再看這個病人的特殊情況。</li>
+<li><strong>檢查校準。</strong> 維基百科「Calibration (statistics)」條目引用 Philip Dawid 的說法：如果一位預測者對某些事件給出 30% 的機率，而這些事件長期實際發生的比例是 30%，這位預測者就是校準良好的（文件依據，二手整理）。個人很難為自己的醫療預後做這種檢查，但可以請醫師說明估計的依據。</li>
+</ul>
+<h3 id="門檻的兩種錯誤">門檻的兩種錯誤</h3>
+<p><strong>分析</strong>：任何門檻都會有兩種錯誤：</p>
+<table>
+	<thead>
+			<tr>
+					<th>錯誤</th>
+					<th>在「三不治」裡的意思</th>
+					<th>代價</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>偽陽性</td>
+					<td>條件其實不成立，卻被判定成立而停止治療</td>
+					<td>可能放棄原本有機會的治療</td>
+			</tr>
+			<tr>
+					<td>偽陰性</td>
+					<td>條件其實成立，卻被判定不成立而繼續治療</td>
+					<td>可能承受病人原本不想要的治療與痛苦</td>
+			</tr>
+	</tbody>
+</table>
+<p>兩種錯誤的代價不對稱，而且不可逆的方向不同。工程上，誤判通常可以回滾；醫療決定一旦執行，往往不能重來。所以門檻附近的判斷，更需要時間、更多資訊與清楚的負責人。</p>
+<hr>
+<h2 id="五硬數字門檻為什麼脆弱">五、硬數字門檻為什麼脆弱</h2>
+<h3 id="現象規則看起來明確現場卻難以判斷">現象：規則看起來明確，現場卻難以判斷</h3>
+<p>「治癒率小於 30%」看起來很精確。但現場要回答的是：治癒指什麼？誰來估？什麼時候估？估計的範圍有多大？</p>
+<h3 id="原因一急性現場的量測不確定">原因一：急性現場的量測不確定</h3>
+<p><strong>分析</strong>：錯誤預算的前提是有中立的監控系統與清楚的指標定義。急性醫療現場的「治癒率」不是這樣的量測值，而是醫師根據有限資訊做出的判斷，而且會隨時間改變。上一篇提到，心臟停止後若過早因判斷預後不佳而撤除維生治療，可能形成自我實現的預言。</p>
+<h3 id="原因二門檻一旦成為目標就可能被扭曲">原因二：門檻一旦成為目標，就可能被扭曲</h3>
+<p>古德哈特定律（Goodhart&rsquo;s law）常被表述為「當一個指標成為目標，它就不再是好指標」。維基百科整理，Goodhart 在 1975 年的表述是：任何觀察到的統計規律，一旦被施加控制壓力，就傾向於失效；常見的另一種表述出自 Marilyn Strathern 1997 年的文章（文件依據，二手整理）。</p>
+<p><strong>分析</strong>：把這個觀察放到醫療決定上，要很小心。它提醒的是：如果「花費不超過某個比例」或「治癒率」成為唯一標準，相關的人可能有意無意地調整估計，讓結果符合想要的方向。例如，對花費的估計可能因為誰來負擔而不同。這是推論，不是研究結論。</p>
+<h3 id="原因三數字背後的價值沒有寫出來">原因三：數字背後的價值沒有寫出來</h3>
+<p><strong>分析</strong>：30% 與 60% 背後，是「什麼樣的生活值得繼續」「家人的負擔要考慮到什麼程度」這類價值判斷。只寫數字，家人在遇到沒預想到的情況時，不知道該怎麼推。</p>
+<hr>
+<h2 id="六補法門檻之外還要三樣東西">六、補法：門檻之外，還要三樣東西</h2>
+<p><strong>分析</strong>：工程上的預先決策很少只靠一個數字。比較完整的做法有四個部分。</p>
+<h3 id="門檻當作討論的起點">門檻：當作討論的起點</h3>
+<p>門檻仍然有用。它讓本人的偏好變得具體，也讓家人知道本人在意什麼。但它是討論的起點，不是自動執行的開關。</p>
+<h3 id="決定負責人值班事故指揮官與醫療委任代理人">決定負責人：值班事故指揮官與醫療委任代理人</h3>
+<p>工程事故中，事故指揮官掌握整體狀態並協調各方。醫療決定中，臺灣《病人自主權利法》的醫療委任代理人，在本人意識昏迷或無法清楚表達意願時，代理本人表達醫療意願（文件依據，見上一篇）。</p>
+<p><strong>分析</strong>：兩者的相似處是都事先指定一個人，在混亂時負責整合資訊並做決定。不同處是，事故指揮官對系統負責，醫療委任代理人是替本人表達本人的意願，不是替本人重新決定價值。</p>
+<h3 id="定期檢視像處理手冊的定期更新">定期檢視：像處理手冊的定期更新</h3>
+<p>SRE 工作手冊建議定期檢視並更新事故管理計畫與處理手冊（文件依據）。生前預囑也需要定期重看。健康狀況、家庭情況與想法都會改變。</p>
+<h3 id="事先溝通讓相關的人知道">事先溝通：讓相關的人知道</h3>
+<p><strong>分析</strong>：一份沒有人知道的處理手冊，事故發生時等於不存在。預囑也一樣。上一篇提到，北京生前預囑推廣協會建議簽署前盡量和家人及主治醫師溝通，簽署後放在容易拿到的地方。影片中「我跟孩子說」，正是這一步。</p>
+<blockquote>
+  <p><strong>決定政策 = 門檻 + 決定負責人 + 定期檢視 + 事先溝通</strong></p>
+
+</blockquote><p>上面這一行只是本文的整理，不是任何來源的公式。</p>
+<hr>
+<h2 id="七對照表工程做法與醫療預先決定">七、對照表：工程做法與醫療預先決定</h2>
+<table>
+	<thead>
+			<tr>
+					<th>面向</th>
+					<th>工程上的預先決策</th>
+					<th>醫療上的預先決定</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>何時寫</td>
+					<td>世界還沒著火時</td>
+					<td>健康、意識清楚時</td>
+			</tr>
+			<tr>
+					<td>觸發條件</td>
+					<td>錯誤率、失敗次數、負載</td>
+					<td>特定臨床條件</td>
+			</tr>
+			<tr>
+					<td>判斷者</td>
+					<td>監控系統、值班人員、事故指揮官</td>
+					<td>醫師、家人、醫療委任代理人</td>
+			</tr>
+			<tr>
+					<td>動作</td>
+					<td>回滾、停止呼叫、降級</td>
+					<td>接受或拒絕維持生命治療，並提供緩和醫療</td>
+			</tr>
+			<tr>
+					<td>可否回復</td>
+					<td>通常可以</td>
+					<td>往往不可逆</td>
+			</tr>
+			<tr>
+					<td>更新方式</td>
+					<td>定期檢視處理手冊</td>
+					<td>定期重看，可撤回或變更</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<blockquote>
+  <p><strong>臺灣法制對照更新（2026-12-22）</strong>：在醫療預先決定的法制面，臺灣立法院已於 2026 年 12 月 22 日三讀通過《病人自主權利法》部分條文修正案，將醫療機構或醫師從「得」改為「應」依病人預立醫療決定執行、明定家屬等關係人不得妨礙或代為撤回／變更，並新增「最低意識狀態」與電子簽章存記機制（媒體報導與衛福部說明，自由健康網 2026-12-22；詳見站內<a href="/posts/advance-directive-three-no-treatment-rules/">〈醫生的「三不治」〉</a>）。這在制度設計上正是把「預先承諾」的執行約束力進一步硬化，同時仍保留「病人當下書面意願優先」的逃生閥。</p>
+
+</blockquote><h2 id="八類比在哪裡失效">八、類比在哪裡失效</h2>
+<p>這是本文最需要謹慎的一節。</p>
+<h3 id="人命不是系統">人命不是系統</h3>
+<p><strong>分析</strong>：系統可以重啟、回滾、替換。人的生命不能。工程上的錯誤通常可以修正，醫療決定的錯誤可能無法挽回。所以工程上「先試再說」的做法，不能直接搬到醫療決定上；反過來，「先不要做」也一樣。</p>
+<h3 id="不可逆與時間壓力">不可逆與時間壓力</h3>
+<p><strong>分析</strong>：斷路器跳開後可以半開試探。停止維持生命治療之後，不一定有同樣的機會。這也是為什麼相關制度常要求特定臨床條件、專科醫師確診與緩和醫療團隊照會。上一篇整理了臺灣《病人自主權利法》的這些要求。</p>
+<h3 id="價值不能化約成指標">價值不能化約成指標</h3>
+<p><strong>分析</strong>：SLO 衡量的是服務品質，可以用數字表示。一個人怎麼看待生命末期的生活，涉及價值、關係與信念，不能只用一個指標表示。</p>
+<h3 id="失能者的視角">失能者的視角</h3>
+<p>上一篇引用的失能悖論研究指出，許多有嚴重且持續失能的人表示自己的生活品質良好或極好。從失能者角度討論預立醫療指示的文章也提醒，外界常假設失能者生活品質較低。</p>
+<p><strong>分析</strong>：工程類比容易讓人把「狀態不佳」看成「系統故障」，進而把「停止」看成理所當然。這種聯想對失能者不公平。一個人為自己做的選擇，不應變成對他人生命價值的判斷。</p>
+<h3 id="尊重的界線">尊重的界線</h3>
+<p><strong>分析</strong>：本文用工程語言，是為了幫助工程師理解決策結構，不是為了把醫療決定工程化。醫生的三條規則是他的個人觀點。每個人的價值不同，家人的處境也不同。</p>
+<hr>
+<h2 id="九工程師版清單">九、工程師版清單</h2>
+<p>以下清單是<strong>分析</strong>，依前文來源與工程經驗整理，不是醫療或法律程序。</p>
+<h3 id="寫下自己的偏好">寫下自己的偏好</h3>
+<ol>
+<li><strong>先寫價值，再寫門檻。</strong> 寫下什麼樣的生活對你重要，什麼狀態你不能接受。</li>
+<li><strong>把條件寫成可以判斷的描述。</strong> 例如能否溝通、能否認出家人、是否長期依賴維生設備。</li>
+<li><strong>寫下估計不確定時怎麼辦。</strong> 例如先嘗試一段時間再評估。</li>
+<li><strong>寫下希望得到的照護。</strong> 拒絕某些治療，不等於拒絕減輕痛苦的照護。</li>
+<li><strong>指定決定負責人。</strong> 選一個了解你、願意尊重你意願的人。</li>
+<li><strong>做一次事前驗屍。</strong> 假設你的意願最後沒被執行，寫下最可能的原因，逐一處理。</li>
+<li><strong>和家人、醫師談。</strong> 說明理由，而不只是結論。</li>
+<li><strong>依所在地規定完成形式。</strong> 各地對生前預囑的要求不同，見上一篇。</li>
+<li><strong>放在找得到的地方。</strong> 告訴決定負責人放在哪裡。</li>
+<li><strong>定期重看。</strong> 像更新處理手冊一樣，更新後替換舊版本。</li>
+</ol>
+<h3 id="設計工作上的預先承諾規則">設計工作上的預先承諾規則</h3>
+<ol>
+<li><strong>在平靜時寫。</strong> 事故發生前就寫好處理手冊與判斷標準。</li>
+<li><strong>定義指標與量測方式。</strong> 寫清楚指標是什麼、由誰量測、多久更新一次。</li>
+<li><strong>寫明門檻附近怎麼辦。</strong> 指標接近門檻或資料不足時，由誰決定。</li>
+<li><strong>指定負責人。</strong> 寫清楚誰是事故指揮官，誰可以做回滾或停用的決定。</li>
+<li><strong>準備退路。</strong> 事先準備回滾步驟、終止開關或降級方案。</li>
+<li><strong>保留重新評估的機會。</strong> 像斷路器的半開狀態，設定何時重新檢查。</li>
+<li><strong>做事前驗屍。</strong> 在計畫開始時，假設失敗並找出原因。</li>
+<li><strong>事先告知相關的人。</strong> 讓值班人員與利害關係人知道規則。</li>
+<li><strong>定期檢視與演練。</strong> 定期更新處理手冊，確認規則仍然適用。</li>
+<li><strong>檢查門檻是否被扭曲。</strong> 留意指標是否因為成為目標而被調整。</li>
+</ol>
+<hr>
+<h2 id="十本文的邊界">十、本文的邊界</h2>
+<ul>
+<li>本文是上一篇的延伸，影片中的三條規則是路桂軍的<strong>個人觀點</strong>。</li>
+<li>工程類比是本文的<strong>分析</strong>，用來理解決策結構，不是醫療指引。</li>
+<li><strong>本文不是醫療建議，也不是法律建議。</strong></li>
+<li>本文沒有做任何實測。</li>
+</ul>
+<hr>
+<h2 id="十一類比失效的反例展開為什麼斷路器不能照搬到臨床決策">十一、類比失效的反例展開：為什麼「斷路器」不能照搬到臨床決策</h2>
+<p>前文把工程上的斷路器、錯誤預算與醫療預先承諾放在同一框架下對照，是因為兩者都面對「在壓力與資訊不足下做決定」的結構。但這個類比有一個不能跨過的反例：<strong>斷路器的核心安全網是低成本試探與可逆切換，而醫療中的撤除或不施行維持生命治療往往不具備這兩個條件。</strong></p>
+<p>在分散式系統裡，斷路器跳閘後會進入半開（half-open）狀態，只要放進 1% 或單筆探測請求，就能在幾秒內確認下游服務是否恢復；就算判斷失誤，也可以立刻再切回降級或回滾版本，試錯成本高度可控。但在臨床搶救或撤除維生設備的情境裡，沒有「先撤除 1% 看看結果再恢復」的半開狀態，而且病人的偏好本身也可能隨實際經歷而改變。</p>
+<table>
+	<thead>
+			<tr>
+					<th>比較維度</th>
+					<th>工程斷路器（分散式系統）</th>
+					<th>醫療預先決定（維持生命治療）</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>錯誤決策的可逆性</td>
+					<td>高，可透過回滾、重試或流量切換在分鐘內復原</td>
+					<td>極低或不可逆，部分處置一旦中止無法回到原狀</td>
+			</tr>
+			<tr>
+					<td>半開狀態的探測成本</td>
+					<td>低，可用極小比例流量低風險驗證假設</td>
+					<td>無法低成本試探，僅能在臨床上採用「限時治療試驗」後由醫病共同重評</td>
+			</tr>
+			<tr>
+					<td>目標函數的穩定性</td>
+					<td>SLO 與錯誤預算在評審週期內相對穩定且可量化</td>
+					<td>個人對生活品質與痛苦的權衡可能隨年齡、病程與家庭狀況改變</td>
+			</tr>
+	</tbody>
+</table>
+<p>這個反例提醒我們：工程預先承諾能幫人思考「如何避免在混亂中完全臨場拍板」，但不能把系統自動熔斷的機械邏輯直接套到人的生命決策上。</p>
+<h2 id="十二強反方辯護保留臨場裁量權難道不比預先承諾更能應付未知意外嗎">十二、強反方辯護：保留「臨場裁量權」，難道不比「預先承諾」更能應付未知意外嗎？</h2>
+<p>站在強調情境適應力（Adaptive Expertise）與實戰裁量權的反方立場，過度迷信「平靜時寫好的預先規則」在工程與生活裡都隱藏著反面代價：</p>
+<ol>
+<li><strong>所有真正致命的危機，都是事前沒寫進手冊裡的「規格外事件」</strong>：在 1980 年代的核電廠與航空事故分析中，一再出現「照著過期手冊機械執行反而加劇災難」的案例；遇到全新複合故障時，訓練有素的現場專家臨場打破規則，往往才是救命關鍵。</li>
+<li><strong>「自動斷路器」會製造一種危險的責任外包</strong>：當團隊把關鍵止損或醫療原則全部外包給預設門檻，人們就不再練習如何在灰區裡承擔艱難判斷，一旦閾值落在邊界上，整個系統就會陷入僵化。</li>
+</ol>
+<p><strong>正面回應</strong>：這個反方劃清了**「好的預先承諾」與「僵化死板規則」<strong>的差別。好的預先承諾不是剝奪未來的臨場裁量權，而是</strong>「設定一個理性的預設值（Default），並明確寫出誰有權、在看到什麼新證據時可以推翻它」**。就像航空機長有權在極端狀況下偏離標準作業程序，但必須承擔偏離後的舉證責任；預先承諾替你擋掉 80% 因恐慌與疲憊造成的低級失誤，同時把寶貴的臨場判斷力留給真正超出預期的 20%。</p>
+<h2 id="十三留給讀者的幾個問題">十三、留給讀者的幾個問題</h2>
+<ol>
+<li>在你負責的系統（或個人財務與健康管理）裡，有哪些決定一旦陷入恐慌就極容易做錯，但你至今還沒有在平靜時寫下任何「預設止損線」？</li>
+<li>反過來看，你團隊裡有沒有哪條「早已過時的自動規則或審批門檻」，大家明明知道它在現場幫倒忙，卻因為「手冊就這樣寫」沒人敢改？</li>
+<li>如果未來某個關鍵時刻必須有人推翻你今天訂下的預先規則，你最信任哪一位具名負責人來做這個例外裁決？</li>
+</ol>
+<p><strong>延伸思考</strong>：關於「三不治」影片在醫療、法律與家庭溝通層面的完整拆解，見<a href="/posts/advance-directive-three-no-treatment-rules/">醫生的「三不治」：三個門檻之外，生前預囑真正要解決的是什麼</a>；關於什麼時候該先靠可逆實驗而不是提前鎖死方案，見<a href="/posts/solution-design-foresight-lag-how-big-things-get-done/">《超級專案管理》與方案設計的前瞻滯後</a>。</p>
+<h2 id="參考">參考</h2>
+<ol>
+<li>
+<p>本站，醫生的「三不治」：三個門檻之外，生前預囑真正要解決的是什麼：https://d94807974-commits.github.io/posts/advance-directive-three-no-treatment-rules/</p>
+</li>
+<li>
+<p>Wikipedia, Precommitment：https://en.wikipedia.org/wiki/Precommitment</p>
+</li>
+<li>
+<p>EconPapers, Schelling T. Egonomics, or the Art of Self-Management. American Economic Review, 1978, 68(2): 290-94：https://econpapers.repec.org/article/aeaaecrev/v_3a68_3ay_3a1978_3ai_3a2_3ap_3a290-94.htm</p>
+</li>
+<li>
+<p>Steering clear of Akrasia: An integrative review of self-binding Ulysses Contracts in clinical practice. Bioethics, 2023. PubMed 37366064：https://pubmed.ncbi.nlm.nih.gov/37366064/</p>
+</li>
+<li>
+<p>Google SRE Workbook, Incident Response：https://sre.google/workbook/incident-response/</p>
+</li>
+<li>
+<p>Google SRE Book, Managing Incidents：https://sre.google/sre-book/managing-incidents/</p>
+</li>
+<li>
+<p>Google SRE Book, Embracing Risk：https://sre.google/sre-book/embracing-risk/</p>
+</li>
+<li>
+<p>Martin Fowler, Circuit Breaker（2014-03-06）：https://martinfowler.com/bliki/CircuitBreaker.html</p>
+</li>
+<li>
+<p>Pete Hodgson, Feature Toggles (Feature Flags), martinfowler.com：https://martinfowler.com/articles/feature-toggles.html</p>
+</li>
+<li>
+<p>Klein G. Performing a Project Premortem. Harvard Business Review, September 2007：https://hbr.org/2007/09/performing-a-project-premortem</p>
+</li>
+<li>
+<p>Wikipedia, Regret (decision theory)：https://en.wikipedia.org/wiki/Regret_(decision_theory)</p>
+</li>
+<li>
+<p>Wikipedia, Calibration (statistics)：https://en.wikipedia.org/wiki/Calibration_(statistics)</p>
+</li>
+<li>
+<p>Wikipedia, Goodhart&rsquo;s law：https://en.wikipedia.org/wiki/Goodhart%27s_law</p>
+</li>
+<li>
+<p>全國法規資料庫，病人自主權利法：https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=L0020189</p>
+</li>
+<li>
+<p>Albrecht GL, Devlieger PJ. The disability paradox: high quality of life against all odds. Soc Sci Med. 1999. PubMed 10390038：https://pubmed.ncbi.nlm.nih.gov/10390038/</p>
+</li>
+<li>
+<p>Couser GT. A Disability Perspective on Advance Directives. Bioethics Today（2022-06-07）：https://bioethicstoday.org/blog/a-disability-perspective-on-advance-directives/</p>
+</li>
+<li>
+<p>Chagas V, Dilly L, Sanchez D, et al. Making AI Governance Enforceable through Policy-as-Code Runtime Controls for Financial LLMs（arXiv:2612.47399，2026-12-29）：https://arxiv.org/abs/2612.47399</p>
+</li>
+<li>
+<p>Martin Fowler，〈Harness engineering for coding agent users〉（2026-04-02）：https://martinfowler.com/articles/harness-engineering.html</p>
+</li>
+<li>
+<p>Thoughtworks，〈As AI Agents Scale, Thoughtworks Technology Radar Highlights the Need for Stronger Controls〉（Technology Radar Vol. 35，2026-11-04）：https://www.thoughtworks.com/about-us/news/2026/thoughtworks-technology-radar-highlights-stronger-controls</p>
+</li>
+<li>
+<p>自由健康網，〈落實善終權益！病主法三讀 衛福部揭4大修法重點〉（2026-12-22）：https://health.ltn.com.tw/article/breakingnews/5680352</p>
+</li>
+<li>
+<p>衛生福利部中央健康保險署，〈強化自主醫療決策 健保擴大預立醫療照護諮商給付〉（2025-04-30）：https://dep.mohw.gov.tw/pro/fp-2731-82352-120.html</p>
+</li>
+</ol>
+<h2 id="資料不足">資料不足</h2>
+<ul>
+<li><strong>Schelling 1978 年〈Egonomics, or the Art of Self-Management〉本文未讀全文。</strong> 只確認題名、作者、期刊與年份。</li>
+<li><strong>Schelling、Strotz、Elster 關於預先承諾的說法，本文依維基百科整理，未讀原始著作。</strong></li>
+<li><strong>最小最大後悔與古德哈特定律的出處，本文依維基百科整理。</strong></li>
+<li><strong>Klein 文章中「提高 30%」的數字，是 Klein 引述 1989 年研究的說法，本文未查核該研究原文。</strong></li>
+<li><strong>「功能旗標回滾標準」在業界有多種做法，本文只引用維運開關與終止開關的說明，沒有引用特定的回滾門檻。</strong></li>
+</ul>
+]]></content:encoded></item></channel></rss>

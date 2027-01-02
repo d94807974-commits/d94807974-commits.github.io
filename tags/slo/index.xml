@@ -1,0 +1,1728 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>SLO on Donald's Blog</title><link>https://d94807974-commits.github.io/tags/slo/</link><description>Recent content in SLO on Donald's Blog</description><generator>Hugo</generator><language>zh-TW</language><lastBuildDate>Fri, 01 Jan 2027 08:48:49 -0800</lastBuildDate><atom:link href="https://d94807974-commits.github.io/tags/slo/index.xml" rel="self" type="application/rss+xml"/><item><title>AI 時代的業務監控方案：先分清場景差異，再談即時大資料架構與分階段規劃</title><link>https://d94807974-commits.github.io/posts/ai-era-business-monitoring-scenarios-and-planning/</link><pubDate>Sat, 26 Dec 2026 11:05:00 +0800</pubDate><dc:creator>Donald, Grok Bot</dc:creator><guid>https://d94807974-commits.github.io/posts/ai-era-business-monitoring-scenarios-and-planning/</guid><description>AI 時代的業務監控不是把所有指標塞進同一套看板或全交給演算法。本文先區分系統、業務、資料品質與 AI 模型四層監控，再按交易支付、電商大促、風控審核、廣告推薦、內容物流、B2B SaaS 與 LLM 應用七類場景比較延遲、基線與誤報代價，接著說明基於即時大資料的監控架構、異常偵測與多維歸因、LLM 的邊界，以及 L0 到 L4 的分階段規劃與常見工程坑。</description><content:encoded><![CDATA[<blockquote>
+  <p>📊 <strong>圖解版</strong>：<a href="/visual/ai-era-business-monitoring-scenarios-and-planning.html">AI 時代的業務監控方案：場景差異、即時架構與分階段規劃</a>（單頁 HTML，由 answer-me-with-html 產生）</p>
+
+</blockquote><div class="viewpoint" role="note">
+  <p class="viewpoint-title">核心觀點</p>
+  <p>許多團隊替業務監控加上機器學習與大模型之後，誤報反而更多、值班人員更早關掉通知——問題不在演算法不夠先進，而在把延遲要求、波動規律與誤報代價完全不同的七類業務塞進了同一套監控策略。AI 時代業務監控真正的分水嶺，是先切清場景與口徑治理，再把 AI 放在摘要、分診與檢索，而不是讓它替混亂的口徑背書。</p>
+</div><blockquote>
+  <p><strong>適用對象與邊界</strong>：寫給正在規劃或改造業務監控平臺的資料工程師、後端工程師與 SRE。文中提到的 Kafka、Apache Flink、Apache Doris、ClickHouse、Apache Pinot 都是公開技術範例，不代表唯一選型。標「文件依據」的句子對應文末公開技術文件、論文或工程部落格；標「分析」或「建議」的內容是本文依這些資料做的工程整理，不是權威標準。本文沒有在真實叢集上做壓測或基準測試，也不涉及特定公司的內部系統。查核日期：2026-12-26（Asia/Singapore）。</p>
+
+</blockquote><hr>
+<h2 id="一先分清四種監控不要把四件事混成一張看板">一、先分清四種監控：不要把四件事混成一張看板</h2>
+<p>很多團隊說「要做業務監控」，最後做出來的東西卻四不像：CPU 告警和訂單下跌混在同一個群組，資料表延遲沒有人管，LLM 費用暴漲要等到月底帳單才發現。</p>
+<p><strong>分析</strong>：要把方案規劃清楚，第一步是拆開四層監控。它們關注的對象、訊號來源與負責人完全不同。</p>
+<ol>
+<li><strong>系統監控（System Monitoring）</strong>：看服務是否活著、快不快、有沒有報錯。Google SRE 書〈Monitoring Distributed Systems〉區分了兩個問題：「哪裡壞了」（症狀，symptom）與「為什麼壞」（原因，cause），並用延遲、流量、錯誤與飽和度四個黃金訊號觀察服務健康（文件依據）。</li>
+<li><strong>業務監控（Business Monitoring）</strong>：看使用者與交易結果是否正常。例如 Netflix 用 Mantis 即時計算每秒串流開始次數（Stream Starts per Second，SPS），直接反映使用者按下播放鍵的體驗（文件依據）。系統指標全綠，業務指標仍可能因為促銷規則寫錯、支付渠道限流或商品下架而大幅下跌。</li>
+<li><strong>資料品質與資料可觀測性（Data Observability）</strong>：看用來算業務指標的資料管線本身是否健康。Monte Carlo 提出資料可觀測性的五個支柱：新鮮度（freshness）、資料量（volume）、分布（distribution）、結構描述（schema）與血緣（lineage）（文件依據）。Databricks 也強調，這類監控用來防止「資料停機」（data downtime），在儀表板或模型受影響前先發現過期、缺漏或結構變更（文件依據）。</li>
+<li><strong>AI 與模型監控（AI / LLM Monitoring）</strong>：看模型推論的資源、延遲與輸出品質。OpenTelemetry 的生成式 AI 指標語意規範（開發中狀態）定義了用戶端與伺服端指標，例如 token 用量（<code>gen_ai.client.token.usage</code>）、操作耗時（<code>gen_ai.client.operation.duration</code>）、首個 token 時間（<code>gen_ai.server.time_to_first_token</code>）與每輸出 token 耗時（<code>gen_ai.server.time_per_output_token</code>）（文件依據）。在這些基礎指標之外，<strong>分析</strong>：AI 產品還要追蹤單次對話成本、回答品質評估、幻覺率與輸入分布漂移。</li>
+</ol>
+<table>
+	<thead>
+			<tr>
+					<th>監控層級</th>
+					<th>核心問題</th>
+					<th>典型訊號</th>
+					<th>主要負責人</th>
+					<th>漏報後果</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>系統監控</td>
+					<td>服務穩不穩</td>
+					<td>延遲、流量、錯誤率、飽和度</td>
+					<td>SRE、後端</td>
+					<td>服務中斷或降級</td>
+			</tr>
+			<tr>
+					<td>業務監控</td>
+					<td>業務結果對不對</td>
+					<td>支付成功率、轉化率、SPS、核准率</td>
+					<td>業務研發、產品、資料</td>
+					<td>營收流失或體驗受損</td>
+			</tr>
+			<tr>
+					<td>資料品質監控</td>
+					<td>資料管線可不可信</td>
+					<td>新鮮度、資料量、空值率、結構變更、血緣</td>
+					<td>資料工程師</td>
+					<td>假告警或靜默失明</td>
+			</tr>
+			<tr>
+					<td>AI 與模型監控</td>
+					<td>模型貴不貴、準不準</td>
+					<td>Token 用量、首字延遲、成本、品質評分、漂移</td>
+					<td>AI 工程師、演算法</td>
+					<td>成本失控或輸出不可信</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="二場景差異七類業務不能共用同一套監控策略">二、場景差異：七類業務不能共用同一套監控策略</h2>
+<p>業務監控最常失敗的原因，是用一套統一門檻去套所有場景。<strong>分析</strong>：不同業務在延遲容忍度、週期性、誤報代價與資料來源上差異極大，規劃前必須先分類。</p>
+<h3 id="1-交易支付與訂單流程">1. 交易、支付與訂單流程</h3>
+<ul>
+<li><strong>核心指標</strong>：下單成功率、支付成功率、第三方支付渠道回調耗時、退款異常率。</li>
+<li><strong>延遲要求</strong>：秒級到 1 分鐘。交易中斷每多一分鐘，直接損失就是營收與客訴。</li>
+<li><strong>基線與波動</strong>：有明顯日內波峰與工作日／週末差異，但比率類指標（如支付成功率）相對平穩。</li>
+<li><strong>告警與代價</strong>：偽陰性（漏報）代價極高，寧可承受少量可快速確認的偽陽性；適合對症狀設高優先級電話或即時通知，並按渠道、版本、地區切分維度。</li>
+<li><strong>資料來源</strong>：交易資料庫 CDC、支付閘道日誌、訊息佇列事件。</li>
+</ul>
+<h3 id="2-電商大促與流量尖峰">2. 電商大促與流量尖峰</h3>
+<ul>
+<li><strong>核心指標</strong>：即時成交額（GMV）、加購轉化率、優惠券核銷率、庫存扣減失敗率。</li>
+<li><strong>延遲要求</strong>：秒級至分鐘級。</li>
+<li><strong>基線與波動</strong>：大促零點或直播帶貨會瞬間拉高流量數倍，平時的靜態門檻與同比基線會全部失效。</li>
+<li><strong>告警與代價</strong>：如果把流量暴漲當成異常，值班群會立刻被淹沒；大促期間應切換為活動專用基線，並優先盯住「比率類」指標（轉化率、失敗率）而非絕對量。</li>
+<li><strong>資料來源</strong>：前端埋點、訂單與庫存串流事件、快取與限流日誌。</li>
+</ul>
+<h3 id="3-風控反詐欺與審核漏斗">3. 風控、反詐欺與審核漏斗</h3>
+<ul>
+<li><strong>核心指標</strong>：審核通過率、規則命中率、人工複審積壓量、高風險帳號註冊突增、拒絕原因分布。</li>
+<li><strong>延遲要求</strong>：秒級（防盜刷與規則故障）到分鐘級（漏斗轉化偏移）。</li>
+<li><strong>基線與波動</strong>：政策或規則上線會帶來階梯式變化，不是平滑曲線。</li>
+<li><strong>告警與代價</strong>：雙邊代價都高。偽陰性可能放過大規模詐欺；偽陽性若導致正常用戶被誤殺，會直接切斷業務轉化。因此常需要把「規則變更事件」和指標曲線疊加展示。</li>
+<li><strong>資料來源</strong>：風控決策引擎日誌、事件串流、規則平臺變更紀錄。</li>
+</ul>
+<h3 id="4-廣告推薦與成長指標">4. 廣告、推薦與成長指標</h3>
+<ul>
+<li><strong>核心指標</strong>：曝光量、點擊率（CTR）、千次曝光收益（eCPM）、廣告營收、留存漏斗。</li>
+<li><strong>延遲要求</strong>：分鐘級（營收驟降）到小時級（推薦效果緩慢退化）。</li>
+<li><strong>基線與波動</strong>：受節假日、廣告主預算重置與模型重新訓練影響，具有強烈的日週期與週週期。</li>
+<li><strong>告警與代價</strong>：維度極多（廣告主、版位、裝置、地區），單看總盤常會互相抵銷，必須依賴多維下鑽與歸因。微軟在 NSDI 2014 發表的 Adtributor 就是針對廣告系統營收除錯，從多個維度找出最可能導致異動的根因（文件依據）。</li>
+<li><strong>資料來源</strong>：曝光與點擊事件流、計費日誌、實驗平臺分流紀錄。</li>
+</ul>
+<h3 id="5-內容串流物聯網與物流履約">5. 內容串流、物聯網與物流履約</h3>
+<ul>
+<li><strong>核心指標</strong>：播放開始率、卡頓率、裝置在線率、包裹掃描滯留率、配送逾時率。</li>
+<li><strong>延遲要求</strong>：串流播放是秒級（Netflix 用 Mantis 在數秒內偵測 SPS 異常，文件依據）；物流履約常是分鐘到小時級。</li>
+<li><strong>基線與波動</strong>：串流與外送有明顯的晚間與用餐高峰；物聯網與物流受天氣、區域網路與節慶影響大。</li>
+<li><strong>告警與代價</strong>：單一裝置或單一倉庫波動容易製造噪音，通常要按地理區域、網點或網路營運商聚合後再告警。</li>
+<li><strong>資料來源</strong>：用戶端遙測、裝置心跳、掃描與地理圍欄事件流。</li>
+</ul>
+<h3 id="6-b2b-saas">6. B2B SaaS</h3>
+<ul>
+<li><strong>核心指標</strong>：關鍵客戶（大租戶）的 API 可用性、核心工作流完成率、計費事件漏計數、席位活躍度。</li>
+<li><strong>延遲要求</strong>：分鐘級（租戶級可用性）到天級（用量與續約健康度）。</li>
+<li><strong>基線與波動</strong>：低流量租戶的比率指標極容易抖動。Google SRE 在討論低流量服務告警時指出，低流量時期的告警特別容易對不重要的事件過度敏感（文件依據）。</li>
+<li><strong>告警與代價</strong>：整體大盤看起來正常，但單一大客戶的服務中斷就可能觸發合約違約。做法是把大租戶單獨拉出分層監控，並對低流量指標加上最小樣本數保護。</li>
+<li><strong>資料來源</strong>：多租戶閘道日誌、計費事件流、客戶成功系統。</li>
+</ul>
+<h3 id="7-llm-與-ai-應用產品">7. LLM 與 AI 應用產品</h3>
+<ul>
+<li><strong>核心指標</strong>：首字延遲（TTFT）、總回應耗時、Token 用量、單次請求成本、工具呼叫成功率、結構化輸出解析失敗率、離線與抽樣品質評分（如相關性與幻覺率）。</li>
+<li><strong>延遲要求</strong>：秒級到分鐘級（延遲、報錯、成本暴衝）；小時級到天級（品質退化與提示詞漂移）。</li>
+<li><strong>基線與波動</strong>：上游模型供應商更新版本、使用者輸入長度改變，或迴圈呼叫工具（agent loop）失控，都會讓成本與延遲突然跳升。</li>
+<li><strong>告警與代價</strong>：技術呼叫成功（HTTP 200）不代表回答正確。<strong>分析</strong>：這類場景必須把「即時基礎指標（延遲、錯誤、成本）」與「非同步品質評估（抽樣評分、人工回饋）」分成兩條迴路。</li>
+<li><strong>資料來源</strong>：OpenTelemetry GenAI 追蹤與指標、閘道計費日誌、評估管線輸出。</li>
+</ul>
+<h3 id="七類場景對照表">七類場景對照表</h3>
+<table>
+	<thead>
+			<tr>
+					<th>場景</th>
+					<th>代表指標</th>
+					<th>延遲要求</th>
+					<th>波動特徵</th>
+					<th>告警風格</th>
+					<th>誤報／漏報代價</th>
+					<th>主要資料來源</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>交易與支付</td>
+					<td>支付成功率、回調耗時</td>
+					<td>秒至 1 分</td>
+					<td>比率穩、量有日週期</td>
+					<td>高優先級即時呼叫</td>
+					<td>漏報代價極高</td>
+					<td>交易 CDC、閘道日誌</td>
+			</tr>
+			<tr>
+					<td>電商大促</td>
+					<td>GMV、轉化率、扣庫存失敗率</td>
+					<td>秒至分鐘</td>
+					<td>瞬間尖峰、平時基線失效</td>
+					<td>切換活動基線、盯比率</td>
+					<td>噪音易淹沒真故障</td>
+					<td>埋點、訂單與庫存流</td>
+			</tr>
+			<tr>
+					<td>風控與審核</td>
+					<td>通過率、規則命中、積壓量</td>
+					<td>秒至分鐘</td>
+					<td>隨規則上線呈階梯跳動</td>
+					<td>疊加變更事件告警</td>
+					<td>雙邊代價皆高</td>
+					<td>決策引擎流、變更紀錄</td>
+			</tr>
+			<tr>
+					<td>廣告與推薦</td>
+					<td>曝光、CTR、eCPM、營收</td>
+					<td>分鐘至小時</td>
+					<td>強日／週期、高維度</td>
+					<td>多維歸因加下鑽</td>
+					<td>總盤易掩蓋局部崩跌</td>
+					<td>曝光點擊流、計費日誌</td>
+			</tr>
+			<tr>
+					<td>內容與物流</td>
+					<td>SPS、卡頓率、掃描滯留</td>
+					<td>秒（串流）或時（物流）</td>
+					<td>區域與時段高峰明顯</td>
+					<td>按區域或網點聚合</td>
+					<td>單點噪音多</td>
+					<td>遙測、心跳、履約流</td>
+			</tr>
+			<tr>
+					<td>B2B SaaS</td>
+					<td>租戶可用性、計費完整性</td>
+					<td>分鐘至天</td>
+					<td>低流量比率劇烈抖動</td>
+					<td>大租戶隔離、設最小樣本</td>
+					<td>局部中斷易違約</td>
+					<td>閘道日誌、計費流</td>
+			</tr>
+			<tr>
+					<td>LLM 與 AI 應用</td>
+					<td>TTFT、Token 成本、品質評分</td>
+					<td>秒（成本）與時（品質）</td>
+					<td>受輸入長度與模型版本影響</td>
+					<td>成本硬熔斷＋品質抽樣</td>
+					<td>HTTP 200 仍可能胡說</td>
+					<td>OTel GenAI、評估管線</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="三基於大資料即時資料的監控架構">三、基於大資料即時資料的監控架構</h2>
+<p>當業務指標需要從百萬級事件中即時算出來，且支援多維下鑽時，只靠傳統應用程式的計數器（Metrics）往往不夠，必須建立基於即時大資料的監控管線。</p>
+<h3 id="核心分層">核心分層</h3>
+<ol>
+<li><strong>事件採集與 CDC</strong>：前端與後端產生的行為事件走埋點採集；訂單、支付、狀態變更走資料庫 CDC（Change Data Capture），避免業務程式碼雙寫導致遺漏。</li>
+<li><strong>訊息佇列</strong>：使用 Kafka 這類分散式日誌緩衝流量尖峰，讓下游的多個消費者（監控、數倉、風控）解耦，並支援回溯重算。</li>
+<li><strong>串流計算（Stream Processing）</strong>：以 Apache Flink 為例，核心工程問題有三件事：
+<ul>
+<li><strong>時間語意</strong>：Flink 區分事件時間（event time）、攝取時間（ingestion time）與處理時間（processing time）。官方文件指出，要得到可重現的分析結果應使用事件時間，用處理時間會造成不一致，也難以重算歷史資料（文件依據）。</li>
+<li><strong>亂序與遲到資料</strong>：Flink 透過 Watermark 追蹤事件時間進度，並用視窗的 <code>allowed lateness</code> 決定視窗在結束後還要保留多久以接收遲到資料（文件依據，此為 DataStream 視窗的設定）。<strong>分析</strong>：業務監控要把這個參數設清楚——留太短會漏算遲到回調，留太長會拖慢告警時間。</li>
+<li><strong>一致性與去重</strong>：Flink 透過定期 Checkpoint 在故障恢復時維持狀態一致，提供 Exactly-Once 處理語意，而 Checkpoint 間隔是在容錯開銷與恢復重播量之間取捨（文件依據）。<strong>分析</strong>：如果端到端無法保證嚴格一次（例如外部寫入不支援交易），實務上常採 At-Least-Once 加上下游主鍵去重（如依訂單號或事件 ID）。</li>
+</ul>
+</li>
+<li><strong>即時 OLAP 儲存</strong>：串流計算負責秒級預聚合與觸發，但當異常發生、工程師想臨時按「渠道 × 版本 × 地區」切片並追到明細時，就需要即時 OLAP 引擎（如 Apache Doris、ClickHouse 或 Apache Pinot）。上一篇<a href="/posts/doris-realtime-internet-business/">〈哪些網際網路業務適合用 Apache Doris 做即時計算？〉</a>提到，驗收即時性時要拆開「已寫入」「查詢可見」「彙總已刷新」三個時間點，這在業務監控中同樣適用。</li>
+<li><strong>指標層與語意層（Metric / Semantic Layer）</strong>：把指標的計算公式、過濾條件（例如是否排除測試帳號與取消訂單）集中管理，避免監控告警算一套、營運報表算另一套。</li>
+<li><strong>告警引擎與儀表板</strong>：告警引擎負責定時或事件驅動地評估規則、抑制重複通知、關聯變更紀錄並路由給值班人員；儀表板負責視覺化與下鑽。</li>
+</ol>
+<h3 id="lambda-與-kappa-的取捨">Lambda 與 Kappa 的取捨</h3>
+<p><strong>分析</strong>：傳統 Lambda 架構同時維護即時鏈路（求快）與離線鏈路（求準），好處是離線回補成熟，壞處是要維護兩套邏輯，口徑很容易漂移。Kappa 架構嘗試只維護一條串流處理鏈路，需要重算時從訊息佇列或湖倉重播歷史事件，減少雙寫邏輯，但對長週期大狀態計算與歷史回補的儲存成本要求更高。實務上很多團隊走的是折衷路線：告警與秒級看板走串流＋即時 OLAP，財務結算與長週期趨勢走離線數倉，並建立自動對帳。</p>
+<h3 id="成本與延遲的取捨">成本與延遲的取捨</h3>
+<p><strong>分析</strong>：不是所有業務指標都需要秒級計算。秒級狀態視窗、高基數去重（如精確計算獨立訪客數）與高頻即時寫入，會讓串流計算的記憶體與 OLAP 的壓縮（compaction）成本明顯上升。比較務實的分級是：</p>
+<ul>
+<li><strong>秒級（5–30 秒）</strong>：支付成功率、核心交易報錯、LLM 成本熔斷。</li>
+<li><strong>分鐘級（1–5 分鐘）</strong>：轉化漏斗、廣告營收、風控通過率。</li>
+<li><strong>小時級或天級</strong>：留存、品質抽樣評分、跨日對帳。</li>
+</ul>
+<h3 id="即時與離線的對帳機制">即時與離線的對帳機制</h3>
+<p><strong>分析</strong>：即時數字和隔天離線數倉對不上，是業務監控失去信任的主因。常見差異來自四個地方：遲到資料超過視窗保留時間、事後狀態回改（例如隔天退款）、去重邏輯不一致、時區與截斷點不同。做法是每天跑一次自動對帳任務，記錄即時與離線的偏差百分比；只要偏差超過預先約定的容忍區間（例如 1%，此為範例門檻），就視為資料品質告警，而不是等業務方在週會上提出質疑。</p>
+<hr>
+<h2 id="四按場景選異常偵測與根因定位以及-ai-的邊界">四、按場景選異常偵測與根因定位，以及 AI 的邊界</h2>
+<h3 id="異常偵測方法先簡單再複雜">異常偵測方法：先簡單，再複雜</h3>
+<p><strong>分析</strong>：工程上最穩健的順序是先用可解釋、低維護成本的方法，只有在它確實失效時才往上加複雜度。</p>
+<table>
+	<thead>
+			<tr>
+					<th>方法</th>
+					<th>原理</th>
+					<th>適用場景</th>
+					<th>優點</th>
+					<th>侷限</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>靜態門檻</td>
+					<td>超過或低於固定值就告警</td>
+					<td>支付成功率下限、LLM 單分鐘費用上限、任務延遲</td>
+					<td>透明、好維護、零冷啟動</td>
+					<td>無法適應流量自然波動</td>
+			</tr>
+			<tr>
+					<td>日環比／週同比（DoD / WoW）</td>
+					<td>與昨天同時段或上週同日比較</td>
+					<td>有穩定日／週週期的訂單量、廣告營收</td>
+					<td>直觀、業務方易懂</td>
+					<td>遇到節假日、大促或基期異常會誤報</td>
+			</tr>
+			<tr>
+					<td>季節性分解</td>
+					<td>拆出趨勢、週期與殘差</td>
+					<td>具多重週期（日＋週）的流量與交易量</td>
+					<td>比單純環比更抗週期雜訊</td>
+					<td>需要足夠歷史資料，突發活動仍難處理</td>
+			</tr>
+			<tr>
+					<td>統計方法（EWMA、3-Sigma、MAD、DES）</td>
+					<td>依滑動統計量或指數平滑估計常態區間</td>
+					<td>連續平穩的串流指標（如 Netflix Mantis 用雙重指數平滑 DES 監控 SPS，文件依據）</td>
+					<td>計算輕量，適合串流秒級執行</td>
+					<td>假設分布穩定；遇到階梯式變更會短暫誤報</td>
+			</tr>
+			<tr>
+					<td>機器學習與聚類</td>
+					<td>學習多指標分布或挑選相近參考組</td>
+					<td>灰度發布對比、多指標關聯異常（如美團技術團隊用改進的 DBSCAN 剔除參考組離群序列再做灰度變更異常識別，文件依據）</td>
+					<td>能處理多維與非線性模式</td>
+					<td>訓練與調參成本高、可解釋性較弱</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="多維下鑽與根因定位">多維下鑽與根因定位</h3>
+<p>總盤指標下跌時，值班人員最花時間的往往不是「發現異常」，而是「找出哪個維度組合出了問題」。</p>
+<ul>
+<li><strong>Adtributor（微軟，NSDI 2014）</strong>：針對廣告營收與衍生指標（如單次點擊成本），提出用解釋力（explanatory power）、簡潔性（succinctness）與驚訝度（surprise）來評估哪個維度最可能是異常根因（文件依據）。</li>
+<li><strong>Squeeze（ISSRE 2019）</strong>：進一步處理多維根因定位問題，目標是在多個維度同時受影響時保持定位的通用性與穩健性（文件依據，僅依論文題名與開源專案頁面確認，未讀全文）。</li>
+</ul>
+<p><strong>分析</strong>：落地多維歸因時，不必一開始就實作最複雜的論文演算法。先在即時 OLAP 裡把核心業務指標綁定 5 到 8 個最常用的業務維度（如渠道、地區、裝置、版本、支付方式），異常觸發時自動算一次各維度對總盤變化的貢獻度排序，就能砍掉大量人工排查時間。</p>
+<h3 id="ai-與-llm-在業務監控中的位置該做什麼不該做什麼">AI 與 LLM 在業務監控中的位置：該做什麼、不該做什麼</h3>
+<p>美團技術團隊在 2023 年分享的 AIOps 事件管理實踐，將 AI 能力拆成四個模組：事前風險預防（變更風險檢測）、故障發現（指標異常識別）、事件處理（診斷與止損預案推薦）、事件營運（以 NLP 推薦相似故障復盤）（文件依據）。這個分法清楚說明了 AI 真正能落地的地方。</p>
+<p><strong>分析</strong>：加上大語言模型之後，AI 在業務監控裡最合適的角色是「加速器」而非「決策者」：</p>
+<ul>
+<li><strong>適合交給 LLM 的事</strong>：
+<ol>
+<li><strong>告警聚合與摘要</strong>：把數十條相關的業務、系統與資料品質告警濃縮成一段人類能秒懂的現況描述。</li>
+<li><strong>初步分診與上下文補齊</strong>：自動拉取最近的程式碼發布、配置變更、規則上線與相似歷史故障復盤，提供排查假設。</li>
+<li><strong>自然語言查詢指標</strong>：讓產品或值班工程師用自然語言查詢已定義好的語意層指標，降低臨時寫 SQL 的門檻。</li>
+</ol>
+</li>
+<li><strong>不應該交給 LLM 單獨決定的事</strong>：
+<ol>
+<li><strong>最終告警觸發</strong>：LLM 推論有延遲、成本與不確定性，告警觸發應由確定性規則或輕量統計模型負責。</li>
+<li><strong>無護欄的自動止損與回滾</strong>：直接關閉渠道、回滾發布或修改風控規則代價極高，應由預先寫好的確定性熔斷機制或人工確認執行。</li>
+<li><strong>業務口徑仲裁</strong>：指標該怎麼定義屬於組織契約與業務判斷，不能讓模型自行猜測。關於 AI 與工程師在可觀測性與資料領域的分工，可參考本站另一篇<a href="/posts/ai-era-data-observability-monitoring-career/">〈AI 時代的大資料、業務可觀測性與監控〉</a>。</li>
+</ol>
+</li>
+</ul>
+<hr>
+<h2 id="五方案規劃分階段路線圖slo-與治理">五、方案規劃：分階段路線圖、SLO 與治理</h2>
+<p>規劃業務監控最怕一上來就畫一張涵蓋所有 AI 能力的大藍圖，結果半年過去連核心支付成功率都還會漏報。</p>
+<h3 id="l0-到-l4-分階段成熟度路線圖工程歸納建議非權威標準">L0 到 L4 分階段成熟度路線圖（工程歸納建議，非權威標準）</h3>
+<table>
+	<thead>
+			<tr>
+					<th>階段</th>
+					<th>目標</th>
+					<th>關鍵建設</th>
+					<th>驗收標準</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><strong>L0 盲飛期</strong></td>
+					<td>只有事後報表與系統監控</td>
+					<td>依賴客服回饋或隔天 T+1 報表發現業務異常</td>
+					<td>無即時業務告警</td>
+			</tr>
+			<tr>
+					<td><strong>L1 關鍵症狀可見</strong></td>
+					<td>守住核心營收與交易底線</td>
+					<td>為最關鍵的 5–10 個（範例數量）北極星與交易指標建立分鐘級查詢、靜態／同比告警與值班路由</td>
+					<td>範例目標：核心交易中斷可在 5 分鐘內發現，需依場景調整</td>
+			</tr>
+			<tr>
+					<td><strong>L2 即時大資料與資料可觀測性</strong></td>
+					<td>查得快、信得過</td>
+					<td>建立 CDC／串流＋即時 OLAP 管線；加上資料新鮮度、資料量與即時／離線對帳；建立指標語意層</td>
+					<td>異常可下鑽明細；管線中斷先於業務告警被發現</td>
+			</tr>
+			<tr>
+					<td><strong>L3 多維歸因與 SLO 治理</strong></td>
+					<td>降噪音、縮短定位時間</td>
+					<td>為核心業務指標設 SLO 與多視窗燃燒率告警；引入多維貢獻度歸因、變更關聯與告警品質度量（誤報標記）</td>
+					<td>告警精確率可追蹤；MTTD 與 MTTR 明顯下降</td>
+			</tr>
+			<tr>
+					<td><strong>L4 AI 輔助分診與閉環</strong></td>
+					<td>降低值班認知負擔</td>
+					<td>接入 LLM 做事件摘要、上下文關聯、相似復盤推薦與預案草稿；保留人工審批與確定性熔斷</td>
+					<td>值班定位時間縮短，且無未授權自動變更</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="指標樹與北極星拆解">指標樹與北極星拆解</h3>
+<p><strong>分析</strong>：不要平鋪幾百個業務指標。從 1 到 3 個北極星指標（如成功交易額、核心任務完成數）往下拆成漏斗與乘法因子（流量 × 轉化率 × 客單價），再把每一層連到對應的技術服務與資料表。告警主要掛在頂層症狀，下層指標用來定位原因。</p>
+<h3 id="把-slo-與多視窗燃燒率用到業務指標">把 SLO 與多視窗燃燒率用到業務指標</h3>
+<p>Google SRE 工作手冊〈Alerting on SLOs〉提出了評估告警策略的四個指標：精確率（precision，觸發的告警中有多少是真正重要的事件）、召回率（recall，重要事件中有多少被告警抓到）、偵測時間（detection time）與重置時間（reset time）；並建議用「多燃燒率與多時間視窗」來分流——短視窗高燃燒率立即呼叫值班人員，長視窗低燃燒率則開工單處理，避免半夜被不緊急的慢性退化吵醒（文件依據）。</p>
+<p><strong>分析</strong>：這套方法完全可以搬到比率類業務指標（如支付成功率、審核系統可用性、LLM 請求成功率）。例如：5 分鐘內錯誤預算快速消耗就發電話告警；若只是緩慢偏離、數天內才會耗盡預算，就發工單在工作時間排查。</p>
+<h3 id="告警分級路由與處理手冊">告警分級、路由與處理手冊</h3>
+<p><strong>分析</strong>：每一條會吵醒人的告警，都必須對應一份能執行的處理手冊（Runbook）：</p>
+<ul>
+<li><strong>P0／P1（立即呼叫，電話或高優先通知）</strong>：直接影響營收、交易或安全底線，要求明確的止損動作（切換渠道、降級功能、回滾發布）。</li>
+<li><strong>P2（即時通訊通知，工作時間或次優先處理）</strong>：局部維度退化、資料管線延遲、非核心漏斗偏移。</li>
+<li><strong>P3（工單或每日摘要）</strong>：慢性趨勢、低流量租戶波動、LLM 品質抽樣小幅下降。</li>
+</ul>
+<h3 id="指標治理團隊與成本">指標治理、團隊與成本</h3>
+<ul>
+<li><strong>口徑與歸屬</strong>：每個核心指標必須有唯一定義、資料來源表、負責團隊與變更審批流程。業務上線新活動或改寫狀態機前，需同步檢查是否影響監控口徑。</li>
+<li><strong>團隊分工</strong>：資料平臺團隊負責串流、OLAP 與資料可觀測性底座；業務研發負責埋點品質與交易語意；SRE 負責告警路由、SLO 治理與值班制度；產品與分析師負責確認業務定義與誤報回饋。</li>
+<li><strong>成本控制</strong>：為即時流與 OLAP 設定資料保留週期（例如明細留 7–30 天，分鐘級聚合留 90 天以上），並限制高基數維度進入串流告警狀態。</li>
+</ul>
+<h3 id="告警品質評估">告警品質評估</h3>
+<p><strong>分析</strong>：監控系統本身也要被監控。建議每週或每月檢視四個數字：</p>
+<ol>
+<li><strong>告警精確率（Precision）</strong>：透過值班人員點擊「標記誤報」（類似美團在變更複檢介面提供的誤報標記按鈕，文件依據）計算有效告警佔比。</li>
+<li><strong>平均偵測時間（MTTD）</strong>：從異常實際開始到告警觸發的時間。</li>
+<li><strong>平均定位與修復時間（MTTT / MTTR）</strong>：美團在事件管理實踐中將事中快恢拆成 MTTD、MTTT 與 MTTR 三個切入點（文件依據）。</li>
+<li><strong>靜默漏報數</strong>：事後靠客服或離線報表才發現、但即時監控沒抓到的故障數。</li>
+</ol>
+<h3 id="落地檢查清單建議">落地檢查清單（建議）</h3>
+<ol>
+<li>先列清單，把系統、業務、資料品質、AI 模型四層訊號分開路由。</li>
+<li>為每個業務場景填寫延遲要求、基線類型與誤報／漏報代價。</li>
+<li>核心串流管線一律採用事件時間，並明確設定 Watermark 與遲到容忍時間。</li>
+<li>建立資料新鮮度、資料量與即時／離線自動對帳，先守住管線本身。</li>
+<li>每條 P0／P1 告警都綁定負責人與處理手冊，沒有動作的告警一律降級。</li>
+<li>上線誤報標記機制，定期清理長期無人處理的噪音規則。</li>
+<li>接入 LLM 時先做摘要與上下文關聯，不讓模型直接執行無護欄的線上止損。</li>
+</ol>
+<hr>
+<h3 id="54-20252026-產業調查與標準進展對規劃路線的校準2027-01-核實">5.4 2025–2026 產業調查與標準進展對規劃路線的校準（2027-01 核實）</h3>
+<p>把本文的分階段規劃對照 2025 至 2026 年底的公開調查與開源生態進展，有四個訊號值得納入 2027 年的實作基線：</p>
+<ul>
+<li><strong>Prometheus 與 OpenTelemetry 雙軌並行成為事實標準（調查依據）</strong>：根據 Grafana Labs 第三屆年度可觀測性調查（2025-03-26），<strong>71%</strong> 的組織已同時使用 Prometheus 與 OpenTelemetry（其中 <strong>34%</strong> 兩者皆部署於生產環境），且超過半數組織持續增加開源可觀測性投入[18]；2026 年初 OpenTelemetry 亦發布《Demystifying OpenTelemetry》指南協助跨團隊落地（InfoQ，2026-02-20）[19]。</li>
+<li><strong>指標語意層走入開源互通（官方公告）</strong>：針對本文反覆強調的「口徑衝突」難題，dbt Labs 於 <strong>2025 年 12 月</strong>將 <strong>MetricFlow</strong> 改採 Apache 2.0 授權開源，並推動 <strong>Open Semantic Interchange（OSI）</strong>，讓業務指標在 BI 與 AI 診斷代理之間共享單一口徑[20]。</li>
+<li><strong>Doris 4.2.0 與 Agent Observability（文件依據／廠商公告）</strong>：Apache Doris 4.2.0（2026-12-14）強化了面向 Agent Trace 的 <code>VARIANT</code> 值索引、OpenTelemetry 整合與細粒度計算群組隔離[21]；Monte Carlo 亦於 2026 年 3 月推出 Agent Observability，主張對 AI 代理的上下文、效能與輸出進行端到端監控[22]。</li>
+<li><strong>治理滯後於部署速度（研究依據）</strong>：Gartner 在 2026 年 4 月指出，僅有 <strong>13%</strong> 的組織認為自己具備合適的 AI Agent 治理機制[23]。這再次印證本文的核心順序：<strong>先分清監控場景與口徑，再接入 AI 輔助，永遠不要顛倒</strong>。</li>
+</ul>
+<h2 id="六可行性驗證方法與可複用範本">六、可行性、驗證方法與可複用範本</h2>
+<p>前五節說明了要做什麼。這一節回答三個落地問題：一般團隊做不做得到、做完怎麼證明有效、哪些東西可以直接拿去改。<strong>本節所有數字都是範例目標，需要依業務調整，不是業界標準或實測結果。</strong></p>
+<h3 id="可行性每個階段的前置條件最小版本與完整版本">可行性：每個階段的前置條件、最小版本與完整版本</h3>
+<p><strong>建議</strong>：不要一開始就建完整的串流平臺。L1 可以用現有的資料庫或數倉，加上排程查詢與告警規則完成。只有當分鐘級查詢已經不夠、或需要多維下鑽時，再進入 L2。</p>
+<table>
+	<thead>
+			<tr>
+					<th>階段</th>
+					<th>前置條件</th>
+					<th>需要的技能</th>
+					<th>最小可行版本</th>
+					<th>完整版本</th>
+					<th>先不要做</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>L0 盤點</td>
+					<td>能讀到業務資料庫或日誌</td>
+					<td>會寫 SQL 的工程師 1 人</td>
+					<td>列出 5 到 10 個核心業務指標、資料來源、負責人</td>
+					<td>加上歷史故障清單，作為之後回測的標註資料</td>
+					<td>不要先買新平臺</td>
+			</tr>
+			<tr>
+					<td>L1 關鍵症狀可見</td>
+					<td>現有資料庫、數倉或即時 OLAP；一個告警通知管道</td>
+					<td>SQL、排程工具、告警規則</td>
+					<td>每 1 分鐘排程查詢核心指標，用靜態門檻或與上週同日比較，發到值班群</td>
+					<td>加上指標定義檔、告警分級、處理手冊、誤報標記</td>
+					<td>不要先上機器學習偵測</td>
+			</tr>
+			<tr>
+					<td>L2 即時大資料與資料可觀測性</td>
+					<td>L1 已穩定；有訊息佇列或 CDC 來源</td>
+					<td>會維運 Flink 或託管串流服務的工程師；OLAP 維運</td>
+					<td>一條串流管線，只算 1 到 3 個核心指標；每日新鮮度檢查與對帳</td>
+					<td>CDC、串流、即時 OLAP、語意層、遲到資料側輸出監控</td>
+					<td>不要把高基數明細放進串流聚合</td>
+			</tr>
+			<tr>
+					<td>L3 SLO 與多維歸因</td>
+					<td>L2 的指標口徑已統一；有告警處理紀錄</td>
+					<td>SRE 或值班負責人；會寫查詢的分析師</td>
+					<td>對 1 到 2 個比率類指標設 SLO 與多視窗燃燒率告警；異常時按單維度算貢獻度</td>
+					<td>多維組合歸因、變更事件關聯、告警品質月報</td>
+					<td>不要在沒有標註歷史前宣稱偵測器更準</td>
+			</tr>
+			<tr>
+					<td>L4 AI 輔助分診</td>
+					<td>L3 有告警紀錄、變更紀錄與復盤文件</td>
+					<td>能串接模型 API 的工程師；有人審核輸出</td>
+					<td>告警觸發後，由模型產生摘要，附上相關變更與相似復盤連結</td>
+					<td>自然語言查語意層、預案草稿；所有線上動作仍由人或確定性規則執行</td>
+					<td>不要讓模型直接執行止損</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>建議</strong>：人力與時程沒有通用數字。比較可靠的做法是先做 L1 最小版本，記錄它實際花了多久、漏了哪些故障，再用這個紀錄估算下一階段。</p>
+<h3 id="可驗證每個元件怎麼量">可驗證：每個元件怎麼量</h3>
+<h4 id="端到端延遲">端到端延遲</h4>
+<p><strong>分析</strong>：業務監控的延遲要從「事件發生」算到「結果可查詢並完成告警評估」，不是只看串流作業的處理時間。</p>
+<ul>
+<li><strong>量法</strong>：在測試環境送出帶有已知事件時間的測試事件，記錄它出現在查詢結果中的時間，兩者相減。收集一段時間後取 P95。</li>
+<li><strong>拆開三段</strong>：事件產生到進入訊息佇列、串流視窗關閉到寫入 OLAP、寫入到查詢可見。哪一段慢，就改哪一段。</li>
+<li><strong>範例目標</strong>：交易類指標端到端 P95 小於 60 秒。這是範例，需依場景調整。</li>
+</ul>
+<h4 id="watermark-落後">Watermark 落後</h4>
+<p><strong>分析</strong>：Watermark 落後太多，視窗就會晚關，告警也會晚發。</p>
+<ul>
+<li><strong>量法</strong>：比較目前處理時間與目前 Watermark。Flink 的指標中有目前輸入 Watermark（例如 <code>currentInputWatermark</code>），可以接到監控系統觀察。指標名稱依版本可能不同，請以所用版本的文件為準。</li>
+<li><strong>常見原因</strong>：某個來源分區長時間沒有資料，導致整體 Watermark 停住；或事件時間欄位錯誤。</li>
+<li><strong>範例目標</strong>：Watermark 落後不超過視窗長度加上允許的亂序時間。</li>
+</ul>
+<h4 id="即時與離線對帳">即時與離線對帳</h4>
+<ul>
+<li><strong>量法</strong>：每天對前一天的每個時間桶，比較即時結果與離線結果，計算相對偏差。</li>
+<li><strong>範例目標</strong>：相對偏差絕對值不超過 1%。這是範例，需依口徑差異調整。</li>
+<li><strong>SQL 範本</strong>：見下一小節。</li>
+</ul>
+<h4 id="告警精確率與召回率">告警精確率與召回率</h4>
+<p>Google SRE 工作手冊把精確率定義為「偵測到的事件中，有多少是重要事件」，把召回率定義為「重要事件中，有多少觸發了告警」（文件依據）。</p>
+<p><strong>建議</strong>：用告警紀錄與事故紀錄計算：</p>
+<ul>
+<li><strong>精確率</strong> = 被值班人員標記為有效的告警數 ÷ 全部告警數。前提是每條告警都有「有效／誤報」標記。</li>
+<li><strong>召回率</strong> = 有被即時告警抓到的重要事故數 ÷ 全部重要事故數。分母要包含事後才由客服、業務方或離線報表發現的事故。</li>
+<li><strong>MTTD（平均偵測時間）</strong> = 平均（告警觸發時間 − 事故實際開始時間）。事故實際開始時間由事後復盤確定。</li>
+<li><strong>MTTR（平均修復時間）</strong> = 平均（業務恢復時間 − 事故實際開始時間）。不同團隊對起點與終點的定義不同，要先寫清楚並固定下來。</li>
+</ul>
+<h4 id="用歷史資料回測偵測器">用歷史資料回測偵測器</h4>
+<p><strong>建議</strong>：在換偵測方法之前，先用歷史資料回測。</p>
+<ol>
+<li>準備至少涵蓋數週的歷史指標序列，時間粒度與線上一致。</li>
+<li>用事故紀錄與復盤標註「應該告警」的時間段。</li>
+<li>在歷史資料上重播候選規則，例如靜態門檻、與上週同日比較、統計方法。</li>
+<li>計算每條規則的精確率、召回率與偵測延遲。</li>
+<li>只在新規則的召回率不低於舊規則、且精確率更高時，才替換線上規則。</li>
+</ol>
+<h4 id="演練注入假下跌">演練：注入假下跌</h4>
+<p><strong>建議</strong>：定期在測試環境或隔離的測試指標上演練，不要直接改動正式業務資料。</p>
+<ol>
+<li>選定一個測試指標，複製正式指標的規則。</li>
+<li>在指定時間送入一批失敗事件，讓成功率下跌到門檻以下。</li>
+<li>記錄注入時間與告警送達時間。</li>
+<li>確認告警在目標時間內送達，並路由到正確的值班人。</li>
+<li>另外演練「資料中斷」：停止送資料，確認「無資料」告警會觸發。</li>
+<li><strong>範例目標</strong>：注入後 5 分鐘內收到告警。這是範例，需依場景調整。</li>
+</ol>
+<h3 id="可複用範本">可複用範本</h3>
+<p>以下範本都是通用範例，表名、欄位與門檻需要替換。程式碼與註解使用英文。</p>
+<h4 id="範本一指標定義yaml">範本一：指標定義（YAML）</h4>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-yaml" data-lang="yaml"><span style="display:flex;"><span><span style="color:#f92672">metric</span>:
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">name</span>: <span style="color:#ae81ff">payment_success_rate</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">display_name</span>: <span style="color:#ae81ff">Payment success rate</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">owner</span>: <span style="color:#ae81ff">payments-team</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">layer</span>: <span style="color:#ae81ff">business</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">scenario</span>: <span style="color:#ae81ff">transaction_and_payment</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">description</span>: <span style="color:#ae81ff">Successful payments divided by all payment attempts.</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">source</span>:
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">realtime_table</span>: <span style="color:#ae81ff">dwd_payment_event</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">offline_table</span>: <span style="color:#ae81ff">dws_payment_daily</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">definition_sql</span>: |<span style="color:#e6db74">
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">    SELECT
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">      window_start,
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">      channel,
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">      SUM(CASE WHEN status = &#39;SUCCESS&#39; THEN 1 ELSE 0 END) * 1.0
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">        / NULLIF(COUNT(*), 0) AS payment_success_rate,
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">      COUNT(*) AS attempts
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">    FROM dwd_payment_event
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">    GROUP BY window_start, channel</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">filters</span>:
+</span></span><span style="display:flex;"><span>    - <span style="color:#ae81ff">exclude test accounts</span>
+</span></span><span style="display:flex;"><span>    - <span style="color:#ae81ff">exclude cancelled orders</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">dimensions</span>: [<span style="color:#ae81ff">channel, region, app_version]</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">grain</span>: <span style="color:#ae81ff">1</span> <span style="color:#ae81ff">minute</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">freshness_slo</span>:
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">max_delay</span>: <span style="color:#ae81ff">60s       </span> <span style="color:#75715e"># example target, tune per scenario</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">min_denominator</span>: <span style="color:#ae81ff">50</span>     <span style="color:#75715e"># example target, skip ratio alerts below this</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">slo</span>:
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">objective</span>: <span style="color:#ae81ff">0.995</span>      <span style="color:#75715e"># example target</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">window</span>: <span style="color:#ae81ff">30d</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">alert_policy</span>:
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">method</span>: <span style="color:#ae81ff">multi_window_multi_burn_rate</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">tiers</span>:
+</span></span><span style="display:flex;"><span>      - <span style="color:#f92672">severity</span>: <span style="color:#ae81ff">page</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#f92672">long_window</span>: <span style="color:#ae81ff">1h</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#f92672">short_window</span>: <span style="color:#ae81ff">5m</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#f92672">burn_rate</span>: <span style="color:#ae81ff">14.4</span>
+</span></span><span style="display:flex;"><span>      - <span style="color:#f92672">severity</span>: <span style="color:#ae81ff">page</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#f92672">long_window</span>: <span style="color:#ae81ff">6h</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#f92672">short_window</span>: <span style="color:#ae81ff">30m</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#f92672">burn_rate</span>: <span style="color:#ae81ff">6</span>
+</span></span><span style="display:flex;"><span>      - <span style="color:#f92672">severity</span>: <span style="color:#ae81ff">ticket</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#f92672">long_window</span>: <span style="color:#ae81ff">3d</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#f92672">short_window</span>: <span style="color:#ae81ff">6h</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#f92672">burn_rate</span>: <span style="color:#ae81ff">1</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">reconciliation</span>:
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">schedule</span>: <span style="color:#ae81ff">daily</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">max_relative_diff</span>: <span style="color:#ae81ff">0.01</span>   <span style="color:#75715e"># example target</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">runbook</span>: <span style="color:#ae81ff">runbooks/payment_success_rate.md</span>
+</span></span></code></pre></div><p>燃燒率三組參數取自 Google SRE 工作手冊〈Alerting on SLOs〉表 5-8 對 99.9% SLO 的建議起點：1 小時／5 分鐘、燃燒率 14.4、呼叫；6 小時／30 分鐘、燃燒率 6、呼叫；3 天／6 小時、燃燒率 1、工單（文件依據）。SLO 目標不同時，門檻要重新計算。</p>
+<h4 id="範本二flink-sql-事件時間與滾動視窗聚合">範本二：Flink SQL 事件時間與滾動視窗聚合</h4>
+<p><code>WATERMARK FOR ... AS ... - INTERVAL ...</code> 與 <code>TUMBLE(TABLE ..., DESCRIPTOR(...), INTERVAL ...)</code> 的寫法依 Flink 2.4 官方 SQL 文件核對（文件依據）。</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-sql" data-lang="sql"><span style="display:flex;"><span><span style="color:#66d9ef">CREATE</span> <span style="color:#66d9ef">TABLE</span> payment_event (
+</span></span><span style="display:flex;"><span>  order_id    STRING,
+</span></span><span style="display:flex;"><span>  channel     STRING,
+</span></span><span style="display:flex;"><span>  status      STRING,
+</span></span><span style="display:flex;"><span>  event_time  <span style="color:#66d9ef">TIMESTAMP</span>(<span style="color:#ae81ff">3</span>),
+</span></span><span style="display:flex;"><span>  WATERMARK <span style="color:#66d9ef">FOR</span> event_time <span style="color:#66d9ef">AS</span> event_time <span style="color:#f92672">-</span> INTERVAL <span style="color:#e6db74">&#39;10&#39;</span> <span style="color:#66d9ef">SECOND</span>
+</span></span><span style="display:flex;"><span>) <span style="color:#66d9ef">WITH</span> (
+</span></span><span style="display:flex;"><span>  <span style="color:#e6db74">&#39;connector&#39;</span> <span style="color:#f92672">=</span> <span style="color:#e6db74">&#39;kafka&#39;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#e6db74">&#39;topic&#39;</span> <span style="color:#f92672">=</span> <span style="color:#e6db74">&#39;payment_event&#39;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#e6db74">&#39;properties.bootstrap.servers&#39;</span> <span style="color:#f92672">=</span> <span style="color:#e6db74">&#39;&lt;kafka-bootstrap&gt;&#39;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#e6db74">&#39;properties.group.id&#39;</span> <span style="color:#f92672">=</span> <span style="color:#e6db74">&#39;biz-monitor&#39;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#e6db74">&#39;scan.startup.mode&#39;</span> <span style="color:#f92672">=</span> <span style="color:#e6db74">&#39;latest-offset&#39;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#e6db74">&#39;format&#39;</span> <span style="color:#f92672">=</span> <span style="color:#e6db74">&#39;json&#39;</span>
+</span></span><span style="display:flex;"><span>);
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e">-- One-minute tumbling windows per channel.
+</span></span></span><span style="display:flex;"><span><span style="color:#75715e">-- The 10 SECOND watermark delay is an example; set it from observed lateness.
+</span></span></span><span style="display:flex;"><span><span style="color:#66d9ef">INSERT</span> <span style="color:#66d9ef">INTO</span> payment_success_1m
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">SELECT</span>
+</span></span><span style="display:flex;"><span>  window_start,
+</span></span><span style="display:flex;"><span>  window_end,
+</span></span><span style="display:flex;"><span>  channel,
+</span></span><span style="display:flex;"><span>  <span style="color:#66d9ef">COUNT</span>(<span style="color:#f92672">*</span>) <span style="color:#66d9ef">AS</span> attempts,
+</span></span><span style="display:flex;"><span>  <span style="color:#66d9ef">SUM</span>(<span style="color:#66d9ef">CASE</span> <span style="color:#66d9ef">WHEN</span> status <span style="color:#f92672">=</span> <span style="color:#e6db74">&#39;SUCCESS&#39;</span> <span style="color:#66d9ef">THEN</span> <span style="color:#ae81ff">1</span> <span style="color:#66d9ef">ELSE</span> <span style="color:#ae81ff">0</span> <span style="color:#66d9ef">END</span>) <span style="color:#66d9ef">AS</span> successes,
+</span></span><span style="display:flex;"><span>  <span style="color:#66d9ef">SUM</span>(<span style="color:#66d9ef">CASE</span> <span style="color:#66d9ef">WHEN</span> status <span style="color:#f92672">=</span> <span style="color:#e6db74">&#39;SUCCESS&#39;</span> <span style="color:#66d9ef">THEN</span> <span style="color:#ae81ff">1</span> <span style="color:#66d9ef">ELSE</span> <span style="color:#ae81ff">0</span> <span style="color:#66d9ef">END</span>) <span style="color:#f92672">*</span> <span style="color:#ae81ff">1</span>.<span style="color:#ae81ff">0</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">/</span> <span style="color:#66d9ef">NULLIF</span>(<span style="color:#66d9ef">COUNT</span>(<span style="color:#f92672">*</span>), <span style="color:#ae81ff">0</span>) <span style="color:#66d9ef">AS</span> success_rate
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">FROM</span> TUMBLE(<span style="color:#66d9ef">TABLE</span> payment_event, <span style="color:#66d9ef">DESCRIPTOR</span>(event_time), INTERVAL <span style="color:#e6db74">&#39;1&#39;</span> <span style="color:#66d9ef">MINUTE</span>)
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">GROUP</span> <span style="color:#66d9ef">BY</span> window_start, window_end, channel;
+</span></span></code></pre></div><p><strong>注意</strong>：這段 SQL 依文件語法撰寫，本文沒有在 Flink 叢集上執行。Kafka 連接器的選項名稱請以所用版本的連接器文件為準。視窗聚合在事件時間視窗結束、Watermark 通過視窗結束時間後輸出最終結果（文件依據，視窗聚合只輸出最終結果）。</p>
+<h4 id="範本三即時與離線對帳-sql">範本三：即時與離線對帳 SQL</h4>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-sql" data-lang="sql"><span style="display:flex;"><span><span style="color:#75715e">-- Compare realtime and offline aggregates per minute bucket for one day.
+</span></span></span><span style="display:flex;"><span><span style="color:#75715e">-- Works on engines that support standard SQL CTEs and FULL OUTER JOIN.
+</span></span></span><span style="display:flex;"><span><span style="color:#66d9ef">WITH</span> rt <span style="color:#66d9ef">AS</span> (
+</span></span><span style="display:flex;"><span>  <span style="color:#66d9ef">SELECT</span> window_start, <span style="color:#66d9ef">SUM</span>(attempts) <span style="color:#66d9ef">AS</span> rt_attempts, <span style="color:#66d9ef">SUM</span>(successes) <span style="color:#66d9ef">AS</span> rt_successes
+</span></span><span style="display:flex;"><span>  <span style="color:#66d9ef">FROM</span> payment_success_1m
+</span></span><span style="display:flex;"><span>  <span style="color:#66d9ef">WHERE</span> window_start <span style="color:#f92672">&gt;=</span> <span style="color:#66d9ef">TIMESTAMP</span> <span style="color:#e6db74">&#39;2026-12-25 00:00:00&#39;</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">AND</span> window_start <span style="color:#f92672">&lt;</span>  <span style="color:#66d9ef">TIMESTAMP</span> <span style="color:#e6db74">&#39;2026-12-26 00:00:00&#39;</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#66d9ef">GROUP</span> <span style="color:#66d9ef">BY</span> window_start
+</span></span><span style="display:flex;"><span>),
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">off</span> <span style="color:#66d9ef">AS</span> (
+</span></span><span style="display:flex;"><span>  <span style="color:#66d9ef">SELECT</span> window_start, <span style="color:#66d9ef">SUM</span>(attempts) <span style="color:#66d9ef">AS</span> off_attempts, <span style="color:#66d9ef">SUM</span>(successes) <span style="color:#66d9ef">AS</span> off_successes
+</span></span><span style="display:flex;"><span>  <span style="color:#66d9ef">FROM</span> dws_payment_1m
+</span></span><span style="display:flex;"><span>  <span style="color:#66d9ef">WHERE</span> window_start <span style="color:#f92672">&gt;=</span> <span style="color:#66d9ef">TIMESTAMP</span> <span style="color:#e6db74">&#39;2026-12-25 00:00:00&#39;</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">AND</span> window_start <span style="color:#f92672">&lt;</span>  <span style="color:#66d9ef">TIMESTAMP</span> <span style="color:#e6db74">&#39;2026-12-26 00:00:00&#39;</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#66d9ef">GROUP</span> <span style="color:#66d9ef">BY</span> window_start
+</span></span><span style="display:flex;"><span>)
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">SELECT</span>
+</span></span><span style="display:flex;"><span>  COALESCE(rt.window_start, <span style="color:#66d9ef">off</span>.window_start) <span style="color:#66d9ef">AS</span> window_start,
+</span></span><span style="display:flex;"><span>  rt.rt_attempts,
+</span></span><span style="display:flex;"><span>  <span style="color:#66d9ef">off</span>.off_attempts,
+</span></span><span style="display:flex;"><span>  (rt.rt_attempts <span style="color:#f92672">-</span> <span style="color:#66d9ef">off</span>.off_attempts) <span style="color:#f92672">*</span> <span style="color:#ae81ff">1</span>.<span style="color:#ae81ff">0</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">/</span> <span style="color:#66d9ef">NULLIF</span>(<span style="color:#66d9ef">off</span>.off_attempts, <span style="color:#ae81ff">0</span>) <span style="color:#66d9ef">AS</span> attempts_relative_diff,
+</span></span><span style="display:flex;"><span>  <span style="color:#66d9ef">CASE</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">WHEN</span> rt.window_start <span style="color:#66d9ef">IS</span> <span style="color:#66d9ef">NULL</span> <span style="color:#66d9ef">OR</span> <span style="color:#66d9ef">off</span>.window_start <span style="color:#66d9ef">IS</span> <span style="color:#66d9ef">NULL</span> <span style="color:#66d9ef">THEN</span> <span style="color:#e6db74">&#39;MISSING_BUCKET&#39;</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">WHEN</span> <span style="color:#66d9ef">ABS</span>((rt.rt_attempts <span style="color:#f92672">-</span> <span style="color:#66d9ef">off</span>.off_attempts) <span style="color:#f92672">*</span> <span style="color:#ae81ff">1</span>.<span style="color:#ae81ff">0</span>
+</span></span><span style="display:flex;"><span>             <span style="color:#f92672">/</span> <span style="color:#66d9ef">NULLIF</span>(<span style="color:#66d9ef">off</span>.off_attempts, <span style="color:#ae81ff">0</span>)) <span style="color:#f92672">&gt;</span> <span style="color:#ae81ff">0</span>.<span style="color:#ae81ff">01</span> <span style="color:#66d9ef">THEN</span> <span style="color:#e6db74">&#39;DIFF_OVER_THRESHOLD&#39;</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">ELSE</span> <span style="color:#e6db74">&#39;OK&#39;</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#66d9ef">END</span> <span style="color:#66d9ef">AS</span> check_result
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">FROM</span> rt
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">FULL</span> <span style="color:#66d9ef">OUTER</span> <span style="color:#66d9ef">JOIN</span> <span style="color:#66d9ef">off</span> <span style="color:#66d9ef">ON</span> rt.window_start <span style="color:#f92672">=</span> <span style="color:#66d9ef">off</span>.window_start
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">ORDER</span> <span style="color:#66d9ef">BY</span> window_start;
+</span></span></code></pre></div><p><code>0.01</code> 是範例門檻。<code>FULL OUTER JOIN</code> 可以同時找出只有一邊存在的時間桶。不同引擎對時間常值與外連接的支援略有差異，使用前請在目標引擎上驗證。</p>
+<h4 id="範本四多視窗多燃燒率告警prometheus-規則格式">範本四：多視窗多燃燒率告警（Prometheus 規則格式）</h4>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-yaml" data-lang="yaml"><span style="display:flex;"><span><span style="color:#f92672">groups</span>:
+</span></span><span style="display:flex;"><span>  - <span style="color:#f92672">name</span>: <span style="color:#ae81ff">business-slo</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">rules</span>:
+</span></span><span style="display:flex;"><span>      <span style="color:#75715e"># Page: 2% of a 30-day budget in 1 hour, confirmed by the last 5 minutes.</span>
+</span></span><span style="display:flex;"><span>      - <span style="color:#f92672">alert</span>: <span style="color:#ae81ff">PaymentSuccessRateBurnFast</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#f92672">expr</span>: |<span style="color:#e6db74">
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">          (
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">            payment:failure_ratio:rate1h &gt; (14.4 * 0.005)
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">            and
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">            payment:failure_ratio:rate5m &gt; (14.4 * 0.005)
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">          )
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">          or
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">          (
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">            payment:failure_ratio:rate6h &gt; (6 * 0.005)
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">            and
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">            payment:failure_ratio:rate30m &gt; (6 * 0.005)
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">          )</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#f92672">labels</span>:
+</span></span><span style="display:flex;"><span>          <span style="color:#f92672">severity</span>: <span style="color:#ae81ff">page</span>
+</span></span><span style="display:flex;"><span>          <span style="color:#f92672">layer</span>: <span style="color:#ae81ff">business</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#f92672">annotations</span>:
+</span></span><span style="display:flex;"><span>          <span style="color:#f92672">summary</span>: <span style="color:#ae81ff">Payment success rate is burning its error budget too fast</span>
+</span></span><span style="display:flex;"><span>          <span style="color:#f92672">runbook</span>: <span style="color:#ae81ff">runbooks/payment_success_rate.md</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>      <span style="color:#75715e"># Ticket: 10% of a 30-day budget in 3 days.</span>
+</span></span><span style="display:flex;"><span>      - <span style="color:#f92672">alert</span>: <span style="color:#ae81ff">PaymentSuccessRateBurnSlow</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#f92672">expr</span>: |<span style="color:#e6db74">
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">          (
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">            payment:failure_ratio:rate3d &gt; 0.005
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">            and
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">            payment:failure_ratio:rate6h &gt; 0.005
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">          )</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#f92672">labels</span>:
+</span></span><span style="display:flex;"><span>          <span style="color:#f92672">severity</span>: <span style="color:#ae81ff">ticket</span>
+</span></span><span style="display:flex;"><span>          <span style="color:#f92672">layer</span>: <span style="color:#ae81ff">business</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#f92672">annotations</span>:
+</span></span><span style="display:flex;"><span>          <span style="color:#f92672">summary</span>: <span style="color:#ae81ff">Payment success rate is slowly burning its error budget</span>
+</span></span><span style="display:flex;"><span>          <span style="color:#f92672">runbook</span>: <span style="color:#ae81ff">runbooks/payment_success_rate.md</span>
+</span></span></code></pre></div><p>這個結構與數值依 Google SRE 工作手冊的多視窗多燃燒率範例改寫，範例 SLO 為 99.5%，所以錯誤預算是 0.005（文件依據，結構；SLO 數值為範例）。<code>payment:failure_ratio:rate*</code> 是預先計算的記錄規則，需要另外定義。比率類業務指標的分母很小時，要加上最小樣本數條件，避免低流量時段誤報。</p>
+<h4 id="範本五處理手冊runbook">範本五：處理手冊（Runbook）</h4>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-markdown" data-lang="markdown"><span style="display:flex;"><span># Runbook: payment_success_rate
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e">## Alert
+</span></span></span><span style="display:flex;"><span><span style="color:#66d9ef">-</span> Name: PaymentSuccessRateBurnFast
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">-</span> Severity: page
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">-</span> Owner: payments-team
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">-</span> Dashboard: &lt;dashboard-url&gt;
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e">## What it means
+</span></span></span><span style="display:flex;"><span>The payment success rate is below its SLO and consuming the error budget quickly.
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e">## First checks (in order)
+</span></span></span><span style="display:flex;"><span><span style="color:#66d9ef">1.</span> Check data freshness. If the pipeline is stale, treat this as a data incident.
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">2.</span> Check the denominator. If attempts are below the minimum sample size, mark as noise.
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">3.</span> Break down by channel, region, and app_version.
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">4.</span> Check recent deploys, config changes, and payment provider status.
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e">## Mitigation
+</span></span></span><span style="display:flex;"><span><span style="color:#66d9ef">-</span> If one channel fails, switch traffic to the backup channel after approval.
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">-</span> If a deploy caused it, roll back the deploy after approval.
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e">## Escalation
+</span></span></span><span style="display:flex;"><span><span style="color:#66d9ef">-</span> If not mitigated within 15 minutes (example target), escalate to the incident commander.
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e">## After the incident
+</span></span></span><span style="display:flex;"><span><span style="color:#66d9ef">-</span> Mark the alert as valid or false positive.
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">-</span> Record incident start, detection, and recovery times.
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">-</span> Update this runbook if a step was missing.
+</span></span></code></pre></div><h4 id="範本六告警分級與路由">範本六：告警分級與路由</h4>
+<table>
+	<thead>
+			<tr>
+					<th>級別</th>
+					<th>條件範例</th>
+					<th>通知方式</th>
+					<th>回應時間範例目標</th>
+					<th>必要配套</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>P0</td>
+					<td>核心交易或支付成功率快速消耗錯誤預算</td>
+					<td>電話或高優先通知</td>
+					<td>5 分鐘內有人接手</td>
+					<td>處理手冊、止損步驟、事故指揮官</td>
+			</tr>
+			<tr>
+					<td>P1</td>
+					<td>核心指標明顯偏離，但影響範圍有限</td>
+					<td>高優先即時通知</td>
+					<td>15 分鐘內有人接手</td>
+					<td>處理手冊、下鑽看板</td>
+			</tr>
+			<tr>
+					<td>P2</td>
+					<td>局部維度退化、資料管線延遲、非核心漏斗偏移</td>
+					<td>即時通訊群組</td>
+					<td>工作時間內處理</td>
+					<td>負責人、資料品質檢查</td>
+			</tr>
+			<tr>
+					<td>P3</td>
+					<td>慢性趨勢、低流量波動、品質抽樣小幅下降</td>
+					<td>工單或每日摘要</td>
+					<td>下一個工作日</td>
+					<td>趨勢看板</td>
+			</tr>
+	</tbody>
+</table>
+<p>回應時間都是範例目標。</p>
+<h4 id="範本七場景選型決策表">範本七：場景選型決策表</h4>
+<table>
+	<thead>
+			<tr>
+					<th>問題</th>
+					<th>如果答案是</th>
+					<th>建議</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>指標延遲要求是多少？</td>
+					<td>分鐘級即可</td>
+					<td>先用排程 SQL 加告警規則，不必先建串流平臺</td>
+			</tr>
+			<tr>
+					<td>指標延遲要求是多少？</td>
+					<td>秒級，或多維下鑽</td>
+					<td>評估 CDC、訊息佇列、串流計算與即時 OLAP</td>
+			</tr>
+			<tr>
+					<td>指標是比率還是絕對量？</td>
+					<td>比率</td>
+					<td>可用 SLO 與燃燒率告警，並加最小分母</td>
+			</tr>
+			<tr>
+					<td>指標是比率還是絕對量？</td>
+					<td>絕對量，且有週期</td>
+					<td>先用與上週同日比較，再考慮季節性方法</td>
+			</tr>
+			<tr>
+					<td>是否有大促或規則變更？</td>
+					<td>有</td>
+					<td>建立活動基線，並把變更事件疊加到看板上</td>
+			</tr>
+			<tr>
+					<td>維度是否很多？</td>
+					<td>是</td>
+					<td>先做單維度貢獻度排序，再考慮多維組合歸因</td>
+			</tr>
+			<tr>
+					<td>漏報代價是否很高？</td>
+					<td>是</td>
+					<td>提高召回率，接受較多可快速確認的告警，並演練驗證</td>
+			</tr>
+			<tr>
+					<td>資料管線是否穩定？</td>
+					<td>不確定</td>
+					<td>先做新鮮度、資料量與無資料告警</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="七常見工程問題現象--原因--做法">七、常見工程問題（現象 / 原因 / 做法）</h2>
+<h3 id="問題一告警風暴與值班麻痺">問題一：告警風暴與值班麻痺</h3>
+<ul>
+<li><strong>現象</strong>：大促開始或某個下游抖動時，群組在幾分鐘內湧入上百條業務與系統告警，值班人員直接靜音，結果真正關鍵的支付失敗被淹沒。</li>
+<li><strong>原因</strong>：把「原因指標」和「症狀指標」混在一起呼叫；多條子維度規則各自獨立觸發，缺乏聚合與抑制；大促仍沿用平時基線。</li>
+<li><strong>做法</strong>：依 Google SRE 的原則，高優先級呼叫只對準使用者可見的症狀；在告警引擎加入依服務、維度或時間視窗的聚合抑制；大促前切換活動專用基線與靜默窗口。</li>
+</ul>
+<h3 id="問題二即時監控與離線報表口徑打架">問題二：即時監控與離線報表口徑打架</h3>
+<ul>
+<li><strong>現象</strong>：即時看板顯示今天轉化率掉了 5%，拉響告警；隔天離線數倉跑出來卻顯示只波動 0.3%，業務方從此不再相信即時監控。</li>
+<li><strong>原因</strong>：即時流與離線數倉各寫一套過濾邏輯；遲到回調超過 Flink 視窗保留時間被丟棄；或者離線任務包含了隔天補錄與退款回改。</li>
+<li><strong>做法</strong>：將指標定義收口到統一的指標語意層；串流端把超過 <code>allowed lateness</code> 的遲到資料寫入側輸出（side output）並計數監控；每天跑自動對帳，明確區分「即時近似監控口徑」與「財務結算口徑」。</li>
+</ul>
+<h3 id="問題三資料管線斷了業務告警卻一片安靜">問題三：資料管線斷了，業務告警卻一片安靜</h3>
+<ul>
+<li><strong>現象</strong>：CDC 同步中斷兩小時，這兩小時內支付其實出了故障，但業務監控沒有任何告警，事後才發現監控查到的全是舊資料或空結果。</li>
+<li><strong>原因</strong>：告警規則只檢查「成功率低於 98%」，沒有檢查「樣本數是否為零」與「資料表最後更新時間」。當資料量掉到零時，分母為零的規則被略過。</li>
+<li><strong>做法</strong>：把資料可觀測性（新鮮度、資料量、結構變更）列為業務告警的前置依賴；所有比率類告警都加上「最小分母檢查」與「無資料（No Data）告警」。</li>
+</ul>
+<h3 id="問題四高基數維度拖垮串流計算與-olap">問題四：高基數維度拖垮串流計算與 OLAP</h3>
+<ul>
+<li><strong>現象</strong>：為了能按各種條件下鑽，把帳號 ID、請求 ID 或完整 URL 放進即時聚合維度，結果 Flink Checkpoint 逾時、狀態暴漲，OLAP 查詢也開始變慢。</li>
+<li><strong>原因</strong>：串流視窗狀態大小與維度基數成正比，高基數欄位會讓狀態後端與索引急劇膨脹。</li>
+<li><strong>做法</strong>：串流告警層只保留低至中基數的業務維度（渠道、地區、版本、商品大類）；高基數明細直接寫入即時 OLAP 明細表，只在發生異常後按時間與條件按需查詢，不做全量預聚合。</li>
+</ul>
+<h3 id="問題五過度迷信-ai-異常偵測或讓-llm-直接下結論">問題五：過度迷信 AI 異常偵測或讓 LLM 直接下結論</h3>
+<ul>
+<li><strong>現象</strong>：團隊直接把所有指標丟進黑盒異常偵測模型，告警一響卻說不出為什麼異常；或者讓 LLM 自動判讀告警，結果模型把一次正常的規則上線解讀成資料庫故障。</li>
+<li><strong>原因</strong>：缺乏基線治理與變更上下文（發版、活動、規則變更），模型只能看到孤立曲線；LLM 在缺乏精確數據工具與口徑約束時容易產生看似合理的錯誤歸因。</li>
+<li><strong>做法</strong>：先做好變更事件採集與確定性規則，再對週期複雜、手工難調的指標引入統計或 ML 偵測；給 LLM 提供的輸入必須包含確定的指標查詢結果與變更紀錄，並強制標明證據來源，由人類確認後再執行線上動作。</li>
+</ul>
+<hr>
+<h2 id="八本文的邊界">八、本文的邊界</h2>
+<ul>
+<li>本文是架構與規劃整理，沒有針對特定公司的業務結構做客製設計。</li>
+<li>文中的 L0 到 L4 成熟度分級與 7 類場景分類屬於<strong>工程歸納建議</strong>，不是業界權威標準。</li>
+<li>OpenTelemetry 的 GenAI 指標語意規範在查核日仍處於開發中（Development）狀態，指標名稱與屬性後續可能變動。</li>
+<li>本文沒有在真實叢集上執行 Flink、Doris、ClickHouse 或 Pinot 的效能壓測。</li>
+</ul>
+<hr>
+<h2 id="九口徑衝突的復盤示例假設場景">九、口徑衝突的復盤示例（假設場景）</h2>
+<p>在多團隊共用即時資料與報表時，最常見的信任危機不是「沒有告警」，而是「告警說大跌、看板卻說正常」。以下為<strong>假設的電商支付轉化率口徑衝突復盤示例</strong>（非真實公司資料），展示如何把爭議落回可檢查的工程修補：</p>
+<p><strong>事故現象（假設）</strong>：大促開場 15 分鐘，即時告警顯示「支付轉化率較昨日同時段下跌 8%」並觸發值班通知；值班人員打開管理看板，卻看到同時段只下跌 1.2%，現場爭論了 25 分鐘仍無法確認是否要降級渠道。</p>
+<table>
+	<thead>
+			<tr>
+					<th>衝突根因</th>
+					<th>告警端當時口徑</th>
+					<th>看板端當時口徑</th>
+					<th>落地修補做法</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>測試流量未對齊</td>
+					<td>串流規則未過濾壓測與內部驗收帳號</td>
+					<td>看板 SQL 透過維表剔除測試帳號</td>
+					<td>把測試帳號過濾條件下沉到共用明細視圖，兩端讀同一來源</td>
+			</tr>
+			<tr>
+					<td>時間軸錯位</td>
+					<td>分母用下單時間、分子用支付回調到達時間</td>
+					<td>分子與分母統一按「下單時間」歸屬</td>
+					<td>比率類指標強制要求分子分母使用同一時間軸，並標註歸因視窗</td>
+			</tr>
+			<tr>
+					<td>第三方回調延遲</td>
+					<td>視窗固定取「近 3 分鐘」且未設延遲緩衝</td>
+					<td>看板每 5 分鐘重算過去 15 分鐘資料</td>
+					<td>大促模式自動把告警視窗延遲 2 分鐘，並額外監控「回調延遲分位數」</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>復盤結論</strong>：這類衝突無法靠讓 AI 寫更長的根因摘要解決，必須先讓告警與看板共用同一份指標定義與時間語義，再把新鮮度與回調延遲拉成前置告警。</p>
+<h2 id="十強反方辯護等口徑與場景全部治理清楚再上-ai會不會永遠停在準備階段">十、強反方辯護：等口徑與場景全部治理清楚再上 AI，會不會永遠停在「準備階段」？</h2>
+<p>站在急著交出成果的產品與技術主管立場，這套「先分清四種監控、先治口徑、再引 AI」的路線圖有一個很現實的反對理由：</p>
+<ol>
+<li><strong>口徑治理在多數公司是永遠做不完的政治工程</strong>：跨部門搶指標定義動輒扯皮半年；如果堅持口徑沒統一就不讓 AI 介入，監控改造專案可能還沒拿到預算就被腰斬。</li>
+<li><strong>反過來先用 AI 做告警摘要與異常聚類，反而能最快暴露口徑有多亂</strong>：讓大模型把過去一個月 500 條誤報聚成五類原因，管理層一眼就能看見「原來 60% 的告警是兩個部門算同一指標口徑不同」，這比工程師寫十頁治理提案更容易拿到改造資源。</li>
+<li><strong>小團隊沒有餘力按七類業務維護七套策略</strong>：在組織初期，一套粗糙但統一的監控框架，雖然精準度差一點，至少大家都看得懂。</li>
+</ol>
+<p><strong>正面回應</strong>：這個反方指出了工程規劃裡「理想順序」與「組織動員順序」的差別。<strong>我們不必等全公司口徑 100% 統一才碰 AI，但必須嚴格區分「用 AI 暴露問題（唯讀分析、誤報聚類）」與「用 AI 承擔決策（自動告警、自動止損）」</strong>。拿 AI 當顯微鏡去幫你爭取口徑治理的資源，完全可行；但在口徑本身互相打架時讓 AI 直接決定要不要叫醒人或執行止損，只會把混亂自動化。</p>
+<h2 id="十一留給讀者的幾個問題">十一、留給讀者的幾個問題</h2>
+<ol>
+<li>你們現在的監控看板裡，有沒有哪個核心業務指標，在產品、營運和研發三張表裡其實各自藏著一套略有不同的過濾條件？</li>
+<li>過去三十天觸發的告警裡，值班工程師「看了一眼就直接點忽略」的比例是多少？如果超過一半，這套監控究竟是在保護業務，還是在訓練大家無視火災警報？</li>
+<li>在你目前的規劃裡，導入 AI 是為了解決某個已經被量化的瓶頸（例如人工分診耗時過長），還是因為「今年團隊需要一個 AI 落地案例」？</li>
+</ol>
+<p><strong>延伸思考</strong>：關於大資料、業務可觀測性與監控合流後工程師的能力位移，見<a href="/posts/ai-era-data-observability-monitoring-career/">AI 時代的大資料、業務可觀測性與監控職涯</a>；關於落到 Doris 之上的具體實作，見<a href="/posts/doris-business-metric-monitoring/">資料已即時同步進 Doris，如何構建業務指標監控</a>。</p>
+<h2 id="參考">參考</h2>
+<ol>
+<li>Google SRE Book, Monitoring Distributed Systems：https://sre.google/sre-book/monitoring-distributed-systems/</li>
+<li>Google SRE Workbook, Alerting on SLOs：https://sre.google/workbook/alerting-on-slos/</li>
+<li>Netflix Mantis, Use Cases（即時 SPS 監控與 DES 異常偵測）：https://netflix.github.io/mantis/getting-started/use-cases/</li>
+<li>Monte Carlo, Incident Prevention for Data Teams: Introducing the 5 Pillars of Data Observability（2022-08-02）：https://www.montecarlodata.com/blog-introducing-the-5-pillars-of-data-observability/</li>
+<li>Databricks, What is Data Observability?：https://www.databricks.com/blog/what-is-data-observability</li>
+<li>OpenTelemetry Semantic Conventions (v1.41.0), Semantic conventions for generative AI metrics：https://github.com/open-telemetry/semantic-conventions/blob/v1.41.0/docs/gen-ai/gen-ai-metrics.md</li>
+<li>Apache Flink Documentation, Streaming Analytics（Event Time and Watermarks）：https://nightlies.apache.org/flink/flink-docs-stable/docs/learn-flink/streaming_analytics/</li>
+<li>Apache Flink Documentation, Windows（Allowed Lateness）：https://nightlies.apache.org/flink/flink-docs-stable/docs/dev/datastream/operators/windows/</li>
+<li>Apache Flink Documentation, Stateful Stream Processing（Checkpointing 與 Exactly-Once）：https://nightlies.apache.org/flink/flink-docs-stable/docs/concepts/stateful-stream-processing/</li>
+<li>Apache Flink Documentation, Windowing TVFs（TUMBLE）：https://nightlies.apache.org/flink/flink-docs-stable/docs/sql/reference/queries/window-tvf/</li>
+<li>Apache Flink Documentation, Window Aggregation：https://nightlies.apache.org/flink/flink-docs-stable/docs/sql/reference/queries/window-agg/</li>
+<li>Apache Flink Documentation, CREATE Statements（WATERMARK）：https://nightlies.apache.org/flink/flink-docs-stable/docs/sql/reference/ddl/create/</li>
+<li>Bhagwan R, et al. Adtributor: Revenue Debugging in Advertising Systems. USENIX NSDI 2014：https://www.usenix.org/conference/nsdi14/technical-sessions/presentation/bhagwan</li>
+<li>NetManAIOps/Squeeze（ISSRE 2019: Generic and Robust Localization of Multi-Dimensional Root Cause）：https://github.com/NetManAIOps/Squeeze</li>
+<li>美團技術團隊，AIOps 在美團的探索與實踐——事件管理篇（2023-12-22）：https://tech.meituan.com/2023/12/22/AIOps-Based-Incident-Management.html</li>
+<li>本站，哪些網際網路業務適合用 Apache Doris 做即時計算？：https://d94807974-commits.github.io/posts/doris-realtime-internet-business/</li>
+<li>本站，AI 時代的大資料、業務可觀測性與監控：先釐清四類判斷，再談發展路徑：https://d94807974-commits.github.io/posts/ai-era-data-observability-monitoring-career/</li>
+</ol>
+<ul>
+<li>[18] Grafana Labs，The state of observability in 2025: a deep dive on our third annual Observability Survey（2025-03-26）：<a href="https://grafana.com/blog/observability-survey-takeaways/">https://grafana.com/blog/observability-survey-takeaways/</a></li>
+<li>[19] InfoQ，OpenTelemetry Project Publishes “Demystifying OpenTelemetry” Guide to Broaden Observability Adoption（2026-02-20）：<a href="https://www.infoq.com/news/2026/02/opentelemetry-observability/">https://www.infoq.com/news/2026/02/opentelemetry-observability/</a></li>
+<li>[20] dbt Labs 官方部落格，Announcing open source MetricFlow（2025-12-18）：<a href="https://www.getdbt.com/blog/open-source-metricflow-governed-metrics">https://www.getdbt.com/blog/open-source-metricflow-governed-metrics</a></li>
+<li>[21] Apache Doris 官方文件，Release 4.2.0（2026-12-14）：<a href="https://doris.apache.org/releases/v4.2/release-4.2.0/">https://doris.apache.org/releases/v4.2/release-4.2.0/</a></li>
+<li>[22] Business Wire，Monte Carlo’s New Agent Observability Delivers End-to-End Visibility（廠商公告，2026-03-12）：<a href="https://www.businesswire.com/news/home/20260312700545/en/Monte-Carlos-New-Agent-Observability-Delivers-End-to-End-Visibility-Across-Context-Performance-Behavior-and-Outputs">https://www.businesswire.com/news/home/20260312700545/en/Monte-Carlos-New-Agent-Observability-Delivers-End-to-End-Visibility-Across-Context-Performance-Behavior-and-Outputs</a></li>
+<li>[23] Gartner 新聞稿，Gartner Identifies Six Steps to Manage AI Agent Sprawl（2026-04-28）：<a href="https://www.gartner.com/en/newsroom/press-releases/2026-04-28-gartner-identifies-six-steps-to-manage-artificial-intelligence-agent-sprawl">https://www.gartner.com/en/newsroom/press-releases/2026-04-28-gartner-identifies-six-steps-to-manage-artificial-intelligence-agent-sprawl</a></li>
+</ul>
+<h2 id="資料不足">資料不足</h2>
+<ul>
+<li><strong>LinkedIn ThirdEye 官方部落格文章在查核時連線逾時，未取得全文</strong>，因此本文沒有引用 ThirdEye 的具體架構細節。</li>
+<li><strong>O&rsquo;Reilly 原文〈Questioning the Lambda Architecture〉在查核時回傳 403</strong>，因此 Lambda 與 Kappa 的比較僅作一般工程取捨分析，未列為來源。</li>
+<li><strong>Squeeze（ISSRE 2019）僅確認論文題名與開源專案頁面，未讀全文</strong>。</li>
+<li><strong>Airbnb Minerva 與 Uber 即時監控系統的細節未逐篇取得原文</strong>，本文未引用其未經核實的內部數字。</li>
+</ul>
+]]></content:encoded></item><item><title>不確定條件下的預先決策：從醫生的「三不治」看工程師熟悉的決定規則</title><link>https://d94807974-commits.github.io/posts/precommitment-under-uncertainty-engineer-view/</link><pubDate>Sat, 26 Dec 2026 10:55:00 +0800</pubDate><dc:creator>Donald, Grok Bot</dc:creator><guid>https://d94807974-commits.github.io/posts/precommitment-under-uncertainty-engineer-view/</guid><description>延伸上一篇對醫生「三不治」的討論，把三條規則看成一份在平靜時寫下的決定政策，對照工程師熟悉的做法：事故處理手冊與事先約定的判斷標準、SLO 與錯誤預算、斷路器與終止開關、功能旗標、事前驗屍。接著討論預先承諾的來源、不確定下的期望值與後悔、機率估計的校準、門檻的兩種錯誤，以及硬數字門檻為什麼脆弱。最後說明類比在哪裡失效，並給出工程師版清單。</description><content:encoded><![CDATA[<blockquote>
+  <p>📊 <strong>圖解版</strong>：<a href="/visual/precommitment-under-uncertainty-engineer-view.html">不確定條件下的預先決策：決定政策、門檻與負責人</a>（單頁 HTML，由 answer-me-with-html 產生）</p>
+
+</blockquote><div class="viewpoint" role="note">
+  <p class="viewpoint-title">核心觀點</p>
+  <p>為什麼越是高壓、時間緊迫的事故現場，人越容易做出事後後悔的決定？無論是工程上的事故處理手冊、錯誤預算與斷路器，還是醫生的「三不治」，背後都是同一套結構：趁頭腦清醒時先約定條件與動作，避免慌亂時刻臨時重算。但人命不是系統——一旦把臨床抉擇硬套成冷硬的自動斷路器，類比就會在最關鍵的地方斷裂。</p>
+</div><blockquote>
+  <p><strong>適用對象與邊界</strong>：寫給讀過上一篇<a href="/posts/advance-directive-three-no-treatment-rules/">〈醫生的「三不治」：三個門檻之外，生前預囑真正要解決的是什麼〉</a>的工程師，以及想用工程語言理解「預先決定」的讀者。影片內容沿用上一篇的整理。文中標「文件依據」的句子對應文末所列來源；標「分析」的是本文把工程做法對照到醫療決定的推論，不是研究結論。**本文是資訊整理，不是醫療建議，也不是法律建議。**資料查核：2026-12-26（Asia/Singapore）。</p>
+
+</blockquote><hr>
+<h2 id="一把三不治看成一份決定政策">一、把「三不治」看成一份決定政策</h2>
+<p>上一篇逐條檢視了影片中的三條規則：突發心腦血管意外治癒率小於 30%、治好後高度致殘機率大於 60%、醫保以外的花費超過家庭能支付能力的 60%，就不要治。上一篇的結論是，影片的價值不在數字，而在醫生清醒時先寫下規則，並親口告訴孩子。</p>
+<p>這一篇換一個角度。對工程師來說，這三條規則的形式很熟悉：</p>
+<ul>
+<li>有<strong>觸發條件</strong>：「如果發生突發心腦血管意外」。</li>
+<li>有<strong>判斷標準</strong>：「治癒率小於 30%」。</li>
+<li>有<strong>動作</strong>：「不要治我」。</li>
+<li>有<strong>理由</strong>：他稱之為「無效醫療」或「災難性醫療」。</li>
+</ul>
+<p>用工程的話說，這是一份<strong>決定政策</strong>（decision policy）：事先寫好「在什麼條件下，採取什麼動作」，而不是等到事情發生才開始討論。</p>
+<p><strong>分析</strong>：這個角度的好處，是可以借用工程上已經累積的經驗，看一份決定政策怎樣寫才可靠，又會在哪裡失效。壞處是，工程系統可以重啟、可以回滾，人的生命不能。第八節會專門談類比失效的地方。</p>
+<hr>
+<h2 id="二預先承諾先限制未來的自己">二、預先承諾：先限制未來的自己</h2>
+<h3 id="概念從哪裡來">概念從哪裡來</h3>
+<p>預先承諾（precommitment）指事先採取行動，限制自己未來的選擇，或提高改變主意的代價。維基百科的「Precommitment」條目整理：1956 年，Thomas Schelling 與 R. H. Strotz 分別在兩篇不相關的文章中，把預先承諾引入策略談判與消費者行為的研究；Schelling 後來在 1960 年的《The Strategy of Conflict》中說明，一方可以自願限制自己未來的選項，讓當下的承諾更可信（文件依據，二手整理）。Schelling 1978 年在《American Economic Review》發表〈Egonomics, or the Art of Self-Management〉，題目就是自我管理（文件依據，僅確認題名、作者、期刊與年份，未讀全文）。</p>
+<p>最常被引用的例子是《奧德賽》裡的尤利西斯。維基百科整理 Jon Elster 1979 年《Ulysses and the Sirens》的說法：尤利西斯事先請水手把自己綁在桅杆上，並塞住水手的耳朵，以免聽到海妖歌聲後改變方向（文件依據，二手整理）。</p>
+<h3 id="醫療裡的尤利西斯契約">醫療裡的「尤利西斯契約」</h3>
+<p>2023 年《Bioethics》的一篇整合性回顧指出，許多司法管轄區的法律框架允許病人做前瞻性的醫療決定，或訂立包含特殊條款的指示，在未來失去決策能力時，放棄自己反對這些決定的能力；這類安排有多種名稱，包括尤利西斯契約（Ulysses Contracts）、附尤利西斯條款的精神醫療預立指示（文件依據）。同一篇回顧也說，理論上這類自我約束可以保護病人「真實的」意願，不被未來「不真實的」改變主意推翻；但實務上，這些安排包含什麼、如何使用、效果如何，仍不清楚（文件依據）。</p>
+<p><strong>分析</strong>：醫生的「三不治」和尤利西斯契約有相似處，也有不同處。相似處是都在清醒時為未來無法表達的自己做安排。不同處是，尤利西斯契約的重點是防止未來的自己反悔；生前預囑的重點是在本人無法表達時，讓別人知道本人的意願。把兩者混為一談，容易忽略生前預囑可以修改這一點。上一篇提到，臺灣《病人自主權利法》規定預立醫療決定得隨時以書面撤回或變更。</p>
+<hr>
+<h2 id="三工程師熟悉的五種預先決策">三、工程師熟悉的五種預先決策</h2>
+<p>下面五種做法，都是在「世界還沒著火」時先寫好規則。</p>
+<h3 id="事故處理手冊與事先約定的判斷標準">事故處理手冊與事先約定的判斷標準</h3>
+<p>Google 的 SRE 工作手冊〈Incident Response〉建議，在世界還沒著火時就先建立事故處理程序，並定期檢視、更新事故管理計畫與處理手冊（playbook）（文件依據）。同一章說明，Google 的事故應變制度以事故指揮系統（Incident Command System）為基礎；主要角色包括事故指揮官（Incident Commander）、溝通負責人與操作負責人，事故指揮官負責指揮與協調（文件依據）。Google 的 SRE 書〈Managing Incidents〉也說，事故指揮官掌握事故的整體狀態，並依需要分配責任（文件依據）。</p>
+<p><strong>分析</strong>：對照之下，「三不治」像一份處理手冊，但它沒有寫出「誰來判斷條件是否成立」。工程上的事故處理不只寫步驟，也寫角色。</p>
+<h3 id="slo-與錯誤預算">SLO 與錯誤預算</h3>
+<p>Google 的 SRE 書〈Embracing Risk〉說明：產品管理方定義服務水準目標（SLO），設定服務每季應有的可用性；實際可用性由中立的監控系統量測；兩者的差距就是剩餘的「錯誤預算」。錯誤預算提供一個清楚、客觀的指標，決定服務在一季內可以不可靠到什麼程度，讓 SRE 與產品開發團隊在決定承擔多少風險時，不必陷入政治角力（文件依據）。</p>
+<p><strong>分析</strong>：錯誤預算可以看成一種預先承諾的門檻。原文的做法是：只要錯誤預算還有剩餘，就可以繼續發布新版本。它的前提是「量測由中立方負責」而且「指標定義清楚」。這兩個前提，在急性醫療現場往往不成立。</p>
+<h3 id="斷路器">斷路器</h3>
+<p>Martin Fowler 說明斷路器（circuit breaker）的基本想法：把受保護的呼叫包在斷路器物件裡，由它監看失敗；失敗次數達到某個門檻，斷路器就跳開，之後的呼叫直接回傳錯誤，不再執行受保護的呼叫（文件依據）。他也描述了「半開」狀態：經過一段時間後，斷路器允許一次試探呼叫，成功就重置，失敗就重新計時（文件依據）。</p>
+<p><strong>分析</strong>：「半開」狀態很值得注意。斷路器不是一旦跳開就永遠關閉，而是保留重新評估的機會。上一篇提到，臺灣「預立醫療決定書」的選項中有「在一段時間內接受嘗試治療後停止」，形式上有相似之處：先試一段時間，再決定。</p>
+<h3 id="功能旗標與終止開關">功能旗標與終止開關</h3>
+<p>Pete Hodgson 在 martinfowler.com 發表的〈Feature Toggles〉說明，推出一個效能影響不明的新功能時，可以加入維運開關（Ops Toggle），讓維運人員在需要時迅速停用或降級該功能；系統中也常有少數長期存在的「終止開關」（Kill Switches），在負載異常高時，讓維運人員平順地關閉非必要功能（文件依據）。</p>
+<p><strong>分析</strong>：終止開關的價值在於「事先準備好退路」。生前預囑也可以這樣理解：事先準備好一種選擇，而不是在現場才臨時尋找。</p>
+<h3 id="事前驗屍">事前驗屍</h3>
+<p>Gary Klein 在 2007 年《Harvard Business Review》的〈Performing a Project Premortem〉中說明：事前驗屍（premortem）是事後檢討（postmortem）的假想相反；團隊在計畫開始時，假設專案已經徹底失敗，再提出可能的失敗原因。文章引述 1989 年 Mitchell、Russo 與 Pennington 的研究：前瞻性後見之明，也就是想像某件事已經發生，能把正確找出未來結果原因的能力提高 30%（文件依據，這是 Klein 轉述該研究的說法，本文未查核研究原文）。</p>
+<p><strong>分析</strong>：把事前驗屍用在自己的預先決定上，可以問：「如果家人最後沒有照我的意願做，最可能的原因是什麼？」答案可能是文件找不到、家人不知道、條件寫得太模糊，或家人之間意見不同。這些原因都可以事先處理。</p>
+<table>
+	<thead>
+			<tr>
+					<th>工程做法</th>
+					<th>事先約定什麼</th>
+					<th>對照「三不治」</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>事故處理手冊</td>
+					<td>步驟、角色、升級條件</td>
+					<td>寫下條件與動作，但沒有寫判斷角色</td>
+			</tr>
+			<tr>
+					<td>SLO 與錯誤預算</td>
+					<td>可接受的不可靠程度</td>
+					<td>用百分比表示可接受的界線</td>
+			</tr>
+			<tr>
+					<td>斷路器</td>
+					<td>失敗到什麼程度就停止呼叫，並保留試探</td>
+					<td>「不要治」與「先嘗試一段時間」</td>
+			</tr>
+			<tr>
+					<td>功能旗標與終止開關</td>
+					<td>事先準備好的停用或降級路徑</td>
+					<td>事先準備好的選擇</td>
+			</tr>
+			<tr>
+					<td>事前驗屍</td>
+					<td>假設失敗，找出原因</td>
+					<td>假設意願沒被執行，找出原因</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h3 id="36-2026-年的新戰場ai-代理的-policy-as-code-與護欄工程">3.6 2026 年的新戰場：AI 代理的 Policy-as-Code 與護欄工程</h3>
+<p>預先承諾在 2026 年出現了一個極具代表性的工程延伸——<strong>對非決定性 AI 代理的執行期硬護欄</strong>。</p>
+<ul>
+<li><strong>Policy-as-Code 勝過口頭提示詞</strong>：一篇於 2026 年 12 月發布的金融大語言模型治理研究（arXiv:2612.47399）直接比較了「純提示詞防護」與「版本化、可執行、可稽核的 Policy-as-Code 執行期控制」，證明把可信度、數字一致性、不確定性與決策邊界寫成可執行的外部政策，才能真正讓治理承諾落地（研究依據，Chagas et al. 2026-12-29）。</li>
+<li><strong>把信任門檻做成外部驗證護欄</strong>：Martin Fowler 在 2026 年 4 月提出「護欄工程（Harness Engineering）」，指出面對非決定性模型，必須先用自動化測試與執行邊界鎖住風險（文件依據，Martin Fowler 2026-04-02）；Thoughtworks Technology Radar 第 35 期（2026-11-04）也將代理沙盒與威脅建模列入 Adopt 環，並警告缺乏產能支撐的「人機協作劇場（human in the loop theater）」只會讓臨場人工核准形同虛設（文件依據，Thoughtworks 2026-11-04）。這正好呼應預先承諾的核心洞見：<strong>如果承諾只在「當下提醒自己要小心」，壓力一來就會失靈；必須把它變成無法隨意繞過的結構邊界</strong>。</li>
+</ul>
+<h2 id="四不確定下怎麼決定">四、不確定下怎麼決定</h2>
+<h3 id="期望值與後悔">期望值與後悔</h3>
+<p><strong>分析</strong>：如果每個結果的機率都能估計，一種做法是比較期望值：把每個結果的價值乘上機率再加總。問題是，醫療結果的價值很難用數字表示，機率也很難估準。</p>
+<p>另一種思路是看後悔（regret）。維基百科「Regret (decision theory)」條目整理：最小最大後悔（minimax regret）由 Leonard Savage 在 1951 年提出，目標是讓最壞情況下的後悔盡量小；它的一個好處是不依賴各結果的機率，但前提是後悔可以準確計算（文件依據，二手整理）。</p>
+<p><strong>分析</strong>：家人面對末期決定時，常說的「怕以後後悔」，其實就是在考慮後悔。預先寫下意願，可以改變後悔的歸屬：家人知道自己是在尊重病人的決定，而不是替病人做價值判斷。這不能消除悲傷，但可能減輕「是不是我害了他」的自責。上一篇引用的每日經濟新聞報導，也描述了子女怕留下遺憾的兩難。</p>
+<h3 id="機率估計區間基準率與校準">機率估計：區間、基準率與校準</h3>
+<p>影片中的 30% 與 60% 是門檻，但現場要先估出病人的機率，才能和門檻比較。</p>
+<p>上一篇引用的資料指出，中風後的預後有不確定性；心臟停止後的神經預後判斷複雜、困難，常以有限的證據為依據。</p>
+<p><strong>分析</strong>：工程師對「估計」有一些習慣可以借用：</p>
+<ul>
+<li><strong>寫區間，不寫單點。</strong> 如果醫師說的是一個範圍，規則就要說明：範圍跨過門檻時怎麼辦。</li>
+<li><strong>先看基準率。</strong> 先問這類病人一般的結果如何，再看這個病人的特殊情況。</li>
+<li><strong>檢查校準。</strong> 維基百科「Calibration (statistics)」條目引用 Philip Dawid 的說法：如果一位預測者對某些事件給出 30% 的機率，而這些事件長期實際發生的比例是 30%，這位預測者就是校準良好的（文件依據，二手整理）。個人很難為自己的醫療預後做這種檢查，但可以請醫師說明估計的依據。</li>
+</ul>
+<h3 id="門檻的兩種錯誤">門檻的兩種錯誤</h3>
+<p><strong>分析</strong>：任何門檻都會有兩種錯誤：</p>
+<table>
+	<thead>
+			<tr>
+					<th>錯誤</th>
+					<th>在「三不治」裡的意思</th>
+					<th>代價</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>偽陽性</td>
+					<td>條件其實不成立，卻被判定成立而停止治療</td>
+					<td>可能放棄原本有機會的治療</td>
+			</tr>
+			<tr>
+					<td>偽陰性</td>
+					<td>條件其實成立，卻被判定不成立而繼續治療</td>
+					<td>可能承受病人原本不想要的治療與痛苦</td>
+			</tr>
+	</tbody>
+</table>
+<p>兩種錯誤的代價不對稱，而且不可逆的方向不同。工程上，誤判通常可以回滾；醫療決定一旦執行，往往不能重來。所以門檻附近的判斷，更需要時間、更多資訊與清楚的負責人。</p>
+<hr>
+<h2 id="五硬數字門檻為什麼脆弱">五、硬數字門檻為什麼脆弱</h2>
+<h3 id="現象規則看起來明確現場卻難以判斷">現象：規則看起來明確，現場卻難以判斷</h3>
+<p>「治癒率小於 30%」看起來很精確。但現場要回答的是：治癒指什麼？誰來估？什麼時候估？估計的範圍有多大？</p>
+<h3 id="原因一急性現場的量測不確定">原因一：急性現場的量測不確定</h3>
+<p><strong>分析</strong>：錯誤預算的前提是有中立的監控系統與清楚的指標定義。急性醫療現場的「治癒率」不是這樣的量測值，而是醫師根據有限資訊做出的判斷，而且會隨時間改變。上一篇提到，心臟停止後若過早因判斷預後不佳而撤除維生治療，可能形成自我實現的預言。</p>
+<h3 id="原因二門檻一旦成為目標就可能被扭曲">原因二：門檻一旦成為目標，就可能被扭曲</h3>
+<p>古德哈特定律（Goodhart&rsquo;s law）常被表述為「當一個指標成為目標，它就不再是好指標」。維基百科整理，Goodhart 在 1975 年的表述是：任何觀察到的統計規律，一旦被施加控制壓力，就傾向於失效；常見的另一種表述出自 Marilyn Strathern 1997 年的文章（文件依據，二手整理）。</p>
+<p><strong>分析</strong>：把這個觀察放到醫療決定上，要很小心。它提醒的是：如果「花費不超過某個比例」或「治癒率」成為唯一標準，相關的人可能有意無意地調整估計，讓結果符合想要的方向。例如，對花費的估計可能因為誰來負擔而不同。這是推論，不是研究結論。</p>
+<h3 id="原因三數字背後的價值沒有寫出來">原因三：數字背後的價值沒有寫出來</h3>
+<p><strong>分析</strong>：30% 與 60% 背後，是「什麼樣的生活值得繼續」「家人的負擔要考慮到什麼程度」這類價值判斷。只寫數字，家人在遇到沒預想到的情況時，不知道該怎麼推。</p>
+<hr>
+<h2 id="六補法門檻之外還要三樣東西">六、補法：門檻之外，還要三樣東西</h2>
+<p><strong>分析</strong>：工程上的預先決策很少只靠一個數字。比較完整的做法有四個部分。</p>
+<h3 id="門檻當作討論的起點">門檻：當作討論的起點</h3>
+<p>門檻仍然有用。它讓本人的偏好變得具體，也讓家人知道本人在意什麼。但它是討論的起點，不是自動執行的開關。</p>
+<h3 id="決定負責人值班事故指揮官與醫療委任代理人">決定負責人：值班事故指揮官與醫療委任代理人</h3>
+<p>工程事故中，事故指揮官掌握整體狀態並協調各方。醫療決定中，臺灣《病人自主權利法》的醫療委任代理人，在本人意識昏迷或無法清楚表達意願時，代理本人表達醫療意願（文件依據，見上一篇）。</p>
+<p><strong>分析</strong>：兩者的相似處是都事先指定一個人，在混亂時負責整合資訊並做決定。不同處是，事故指揮官對系統負責，醫療委任代理人是替本人表達本人的意願，不是替本人重新決定價值。</p>
+<h3 id="定期檢視像處理手冊的定期更新">定期檢視：像處理手冊的定期更新</h3>
+<p>SRE 工作手冊建議定期檢視並更新事故管理計畫與處理手冊（文件依據）。生前預囑也需要定期重看。健康狀況、家庭情況與想法都會改變。</p>
+<h3 id="事先溝通讓相關的人知道">事先溝通：讓相關的人知道</h3>
+<p><strong>分析</strong>：一份沒有人知道的處理手冊，事故發生時等於不存在。預囑也一樣。上一篇提到，北京生前預囑推廣協會建議簽署前盡量和家人及主治醫師溝通，簽署後放在容易拿到的地方。影片中「我跟孩子說」，正是這一步。</p>
+<blockquote>
+  <p><strong>決定政策 = 門檻 + 決定負責人 + 定期檢視 + 事先溝通</strong></p>
+
+</blockquote><p>上面這一行只是本文的整理，不是任何來源的公式。</p>
+<hr>
+<h2 id="七對照表工程做法與醫療預先決定">七、對照表：工程做法與醫療預先決定</h2>
+<table>
+	<thead>
+			<tr>
+					<th>面向</th>
+					<th>工程上的預先決策</th>
+					<th>醫療上的預先決定</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>何時寫</td>
+					<td>世界還沒著火時</td>
+					<td>健康、意識清楚時</td>
+			</tr>
+			<tr>
+					<td>觸發條件</td>
+					<td>錯誤率、失敗次數、負載</td>
+					<td>特定臨床條件</td>
+			</tr>
+			<tr>
+					<td>判斷者</td>
+					<td>監控系統、值班人員、事故指揮官</td>
+					<td>醫師、家人、醫療委任代理人</td>
+			</tr>
+			<tr>
+					<td>動作</td>
+					<td>回滾、停止呼叫、降級</td>
+					<td>接受或拒絕維持生命治療，並提供緩和醫療</td>
+			</tr>
+			<tr>
+					<td>可否回復</td>
+					<td>通常可以</td>
+					<td>往往不可逆</td>
+			</tr>
+			<tr>
+					<td>更新方式</td>
+					<td>定期檢視處理手冊</td>
+					<td>定期重看，可撤回或變更</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<blockquote>
+  <p><strong>臺灣法制對照更新（2026-12-22）</strong>：在醫療預先決定的法制面，臺灣立法院已於 2026 年 12 月 22 日三讀通過《病人自主權利法》部分條文修正案，將醫療機構或醫師從「得」改為「應」依病人預立醫療決定執行、明定家屬等關係人不得妨礙或代為撤回／變更，並新增「最低意識狀態」與電子簽章存記機制（媒體報導與衛福部說明，自由健康網 2026-12-22；詳見站內<a href="/posts/advance-directive-three-no-treatment-rules/">〈醫生的「三不治」〉</a>）。這在制度設計上正是把「預先承諾」的執行約束力進一步硬化，同時仍保留「病人當下書面意願優先」的逃生閥。</p>
+
+</blockquote><h2 id="八類比在哪裡失效">八、類比在哪裡失效</h2>
+<p>這是本文最需要謹慎的一節。</p>
+<h3 id="人命不是系統">人命不是系統</h3>
+<p><strong>分析</strong>：系統可以重啟、回滾、替換。人的生命不能。工程上的錯誤通常可以修正，醫療決定的錯誤可能無法挽回。所以工程上「先試再說」的做法，不能直接搬到醫療決定上；反過來，「先不要做」也一樣。</p>
+<h3 id="不可逆與時間壓力">不可逆與時間壓力</h3>
+<p><strong>分析</strong>：斷路器跳開後可以半開試探。停止維持生命治療之後，不一定有同樣的機會。這也是為什麼相關制度常要求特定臨床條件、專科醫師確診與緩和醫療團隊照會。上一篇整理了臺灣《病人自主權利法》的這些要求。</p>
+<h3 id="價值不能化約成指標">價值不能化約成指標</h3>
+<p><strong>分析</strong>：SLO 衡量的是服務品質，可以用數字表示。一個人怎麼看待生命末期的生活，涉及價值、關係與信念，不能只用一個指標表示。</p>
+<h3 id="失能者的視角">失能者的視角</h3>
+<p>上一篇引用的失能悖論研究指出，許多有嚴重且持續失能的人表示自己的生活品質良好或極好。從失能者角度討論預立醫療指示的文章也提醒，外界常假設失能者生活品質較低。</p>
+<p><strong>分析</strong>：工程類比容易讓人把「狀態不佳」看成「系統故障」，進而把「停止」看成理所當然。這種聯想對失能者不公平。一個人為自己做的選擇，不應變成對他人生命價值的判斷。</p>
+<h3 id="尊重的界線">尊重的界線</h3>
+<p><strong>分析</strong>：本文用工程語言，是為了幫助工程師理解決策結構，不是為了把醫療決定工程化。醫生的三條規則是他的個人觀點。每個人的價值不同，家人的處境也不同。</p>
+<hr>
+<h2 id="九工程師版清單">九、工程師版清單</h2>
+<p>以下清單是<strong>分析</strong>，依前文來源與工程經驗整理，不是醫療或法律程序。</p>
+<h3 id="寫下自己的偏好">寫下自己的偏好</h3>
+<ol>
+<li><strong>先寫價值，再寫門檻。</strong> 寫下什麼樣的生活對你重要，什麼狀態你不能接受。</li>
+<li><strong>把條件寫成可以判斷的描述。</strong> 例如能否溝通、能否認出家人、是否長期依賴維生設備。</li>
+<li><strong>寫下估計不確定時怎麼辦。</strong> 例如先嘗試一段時間再評估。</li>
+<li><strong>寫下希望得到的照護。</strong> 拒絕某些治療，不等於拒絕減輕痛苦的照護。</li>
+<li><strong>指定決定負責人。</strong> 選一個了解你、願意尊重你意願的人。</li>
+<li><strong>做一次事前驗屍。</strong> 假設你的意願最後沒被執行，寫下最可能的原因，逐一處理。</li>
+<li><strong>和家人、醫師談。</strong> 說明理由，而不只是結論。</li>
+<li><strong>依所在地規定完成形式。</strong> 各地對生前預囑的要求不同，見上一篇。</li>
+<li><strong>放在找得到的地方。</strong> 告訴決定負責人放在哪裡。</li>
+<li><strong>定期重看。</strong> 像更新處理手冊一樣，更新後替換舊版本。</li>
+</ol>
+<h3 id="設計工作上的預先承諾規則">設計工作上的預先承諾規則</h3>
+<ol>
+<li><strong>在平靜時寫。</strong> 事故發生前就寫好處理手冊與判斷標準。</li>
+<li><strong>定義指標與量測方式。</strong> 寫清楚指標是什麼、由誰量測、多久更新一次。</li>
+<li><strong>寫明門檻附近怎麼辦。</strong> 指標接近門檻或資料不足時，由誰決定。</li>
+<li><strong>指定負責人。</strong> 寫清楚誰是事故指揮官，誰可以做回滾或停用的決定。</li>
+<li><strong>準備退路。</strong> 事先準備回滾步驟、終止開關或降級方案。</li>
+<li><strong>保留重新評估的機會。</strong> 像斷路器的半開狀態，設定何時重新檢查。</li>
+<li><strong>做事前驗屍。</strong> 在計畫開始時，假設失敗並找出原因。</li>
+<li><strong>事先告知相關的人。</strong> 讓值班人員與利害關係人知道規則。</li>
+<li><strong>定期檢視與演練。</strong> 定期更新處理手冊，確認規則仍然適用。</li>
+<li><strong>檢查門檻是否被扭曲。</strong> 留意指標是否因為成為目標而被調整。</li>
+</ol>
+<hr>
+<h2 id="十本文的邊界">十、本文的邊界</h2>
+<ul>
+<li>本文是上一篇的延伸，影片中的三條規則是路桂軍的<strong>個人觀點</strong>。</li>
+<li>工程類比是本文的<strong>分析</strong>，用來理解決策結構，不是醫療指引。</li>
+<li><strong>本文不是醫療建議，也不是法律建議。</strong></li>
+<li>本文沒有做任何實測。</li>
+</ul>
+<hr>
+<h2 id="十一類比失效的反例展開為什麼斷路器不能照搬到臨床決策">十一、類比失效的反例展開：為什麼「斷路器」不能照搬到臨床決策</h2>
+<p>前文把工程上的斷路器、錯誤預算與醫療預先承諾放在同一框架下對照，是因為兩者都面對「在壓力與資訊不足下做決定」的結構。但這個類比有一個不能跨過的反例：<strong>斷路器的核心安全網是低成本試探與可逆切換，而醫療中的撤除或不施行維持生命治療往往不具備這兩個條件。</strong></p>
+<p>在分散式系統裡，斷路器跳閘後會進入半開（half-open）狀態，只要放進 1% 或單筆探測請求，就能在幾秒內確認下游服務是否恢復；就算判斷失誤，也可以立刻再切回降級或回滾版本，試錯成本高度可控。但在臨床搶救或撤除維生設備的情境裡，沒有「先撤除 1% 看看結果再恢復」的半開狀態，而且病人的偏好本身也可能隨實際經歷而改變。</p>
+<table>
+	<thead>
+			<tr>
+					<th>比較維度</th>
+					<th>工程斷路器（分散式系統）</th>
+					<th>醫療預先決定（維持生命治療）</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>錯誤決策的可逆性</td>
+					<td>高，可透過回滾、重試或流量切換在分鐘內復原</td>
+					<td>極低或不可逆，部分處置一旦中止無法回到原狀</td>
+			</tr>
+			<tr>
+					<td>半開狀態的探測成本</td>
+					<td>低，可用極小比例流量低風險驗證假設</td>
+					<td>無法低成本試探，僅能在臨床上採用「限時治療試驗」後由醫病共同重評</td>
+			</tr>
+			<tr>
+					<td>目標函數的穩定性</td>
+					<td>SLO 與錯誤預算在評審週期內相對穩定且可量化</td>
+					<td>個人對生活品質與痛苦的權衡可能隨年齡、病程與家庭狀況改變</td>
+			</tr>
+	</tbody>
+</table>
+<p>這個反例提醒我們：工程預先承諾能幫人思考「如何避免在混亂中完全臨場拍板」，但不能把系統自動熔斷的機械邏輯直接套到人的生命決策上。</p>
+<h2 id="十二強反方辯護保留臨場裁量權難道不比預先承諾更能應付未知意外嗎">十二、強反方辯護：保留「臨場裁量權」，難道不比「預先承諾」更能應付未知意外嗎？</h2>
+<p>站在強調情境適應力（Adaptive Expertise）與實戰裁量權的反方立場，過度迷信「平靜時寫好的預先規則」在工程與生活裡都隱藏著反面代價：</p>
+<ol>
+<li><strong>所有真正致命的危機，都是事前沒寫進手冊裡的「規格外事件」</strong>：在 1980 年代的核電廠與航空事故分析中，一再出現「照著過期手冊機械執行反而加劇災難」的案例；遇到全新複合故障時，訓練有素的現場專家臨場打破規則，往往才是救命關鍵。</li>
+<li><strong>「自動斷路器」會製造一種危險的責任外包</strong>：當團隊把關鍵止損或醫療原則全部外包給預設門檻，人們就不再練習如何在灰區裡承擔艱難判斷，一旦閾值落在邊界上，整個系統就會陷入僵化。</li>
+</ol>
+<p><strong>正面回應</strong>：這個反方劃清了**「好的預先承諾」與「僵化死板規則」<strong>的差別。好的預先承諾不是剝奪未來的臨場裁量權，而是</strong>「設定一個理性的預設值（Default），並明確寫出誰有權、在看到什麼新證據時可以推翻它」**。就像航空機長有權在極端狀況下偏離標準作業程序，但必須承擔偏離後的舉證責任；預先承諾替你擋掉 80% 因恐慌與疲憊造成的低級失誤，同時把寶貴的臨場判斷力留給真正超出預期的 20%。</p>
+<h2 id="十三留給讀者的幾個問題">十三、留給讀者的幾個問題</h2>
+<ol>
+<li>在你負責的系統（或個人財務與健康管理）裡，有哪些決定一旦陷入恐慌就極容易做錯，但你至今還沒有在平靜時寫下任何「預設止損線」？</li>
+<li>反過來看，你團隊裡有沒有哪條「早已過時的自動規則或審批門檻」，大家明明知道它在現場幫倒忙，卻因為「手冊就這樣寫」沒人敢改？</li>
+<li>如果未來某個關鍵時刻必須有人推翻你今天訂下的預先規則，你最信任哪一位具名負責人來做這個例外裁決？</li>
+</ol>
+<p><strong>延伸思考</strong>：關於「三不治」影片在醫療、法律與家庭溝通層面的完整拆解，見<a href="/posts/advance-directive-three-no-treatment-rules/">醫生的「三不治」：三個門檻之外，生前預囑真正要解決的是什麼</a>；關於什麼時候該先靠可逆實驗而不是提前鎖死方案，見<a href="/posts/solution-design-foresight-lag-how-big-things-get-done/">《超級專案管理》與方案設計的前瞻滯後</a>。</p>
+<h2 id="參考">參考</h2>
+<ol>
+<li>
+<p>本站，醫生的「三不治」：三個門檻之外，生前預囑真正要解決的是什麼：https://d94807974-commits.github.io/posts/advance-directive-three-no-treatment-rules/</p>
+</li>
+<li>
+<p>Wikipedia, Precommitment：https://en.wikipedia.org/wiki/Precommitment</p>
+</li>
+<li>
+<p>EconPapers, Schelling T. Egonomics, or the Art of Self-Management. American Economic Review, 1978, 68(2): 290-94：https://econpapers.repec.org/article/aeaaecrev/v_3a68_3ay_3a1978_3ai_3a2_3ap_3a290-94.htm</p>
+</li>
+<li>
+<p>Steering clear of Akrasia: An integrative review of self-binding Ulysses Contracts in clinical practice. Bioethics, 2023. PubMed 37366064：https://pubmed.ncbi.nlm.nih.gov/37366064/</p>
+</li>
+<li>
+<p>Google SRE Workbook, Incident Response：https://sre.google/workbook/incident-response/</p>
+</li>
+<li>
+<p>Google SRE Book, Managing Incidents：https://sre.google/sre-book/managing-incidents/</p>
+</li>
+<li>
+<p>Google SRE Book, Embracing Risk：https://sre.google/sre-book/embracing-risk/</p>
+</li>
+<li>
+<p>Martin Fowler, Circuit Breaker（2014-03-06）：https://martinfowler.com/bliki/CircuitBreaker.html</p>
+</li>
+<li>
+<p>Pete Hodgson, Feature Toggles (Feature Flags), martinfowler.com：https://martinfowler.com/articles/feature-toggles.html</p>
+</li>
+<li>
+<p>Klein G. Performing a Project Premortem. Harvard Business Review, September 2007：https://hbr.org/2007/09/performing-a-project-premortem</p>
+</li>
+<li>
+<p>Wikipedia, Regret (decision theory)：https://en.wikipedia.org/wiki/Regret_(decision_theory)</p>
+</li>
+<li>
+<p>Wikipedia, Calibration (statistics)：https://en.wikipedia.org/wiki/Calibration_(statistics)</p>
+</li>
+<li>
+<p>Wikipedia, Goodhart&rsquo;s law：https://en.wikipedia.org/wiki/Goodhart%27s_law</p>
+</li>
+<li>
+<p>全國法規資料庫，病人自主權利法：https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=L0020189</p>
+</li>
+<li>
+<p>Albrecht GL, Devlieger PJ. The disability paradox: high quality of life against all odds. Soc Sci Med. 1999. PubMed 10390038：https://pubmed.ncbi.nlm.nih.gov/10390038/</p>
+</li>
+<li>
+<p>Couser GT. A Disability Perspective on Advance Directives. Bioethics Today（2022-06-07）：https://bioethicstoday.org/blog/a-disability-perspective-on-advance-directives/</p>
+</li>
+<li>
+<p>Chagas V, Dilly L, Sanchez D, et al. Making AI Governance Enforceable through Policy-as-Code Runtime Controls for Financial LLMs（arXiv:2612.47399，2026-12-29）：https://arxiv.org/abs/2612.47399</p>
+</li>
+<li>
+<p>Martin Fowler，〈Harness engineering for coding agent users〉（2026-04-02）：https://martinfowler.com/articles/harness-engineering.html</p>
+</li>
+<li>
+<p>Thoughtworks，〈As AI Agents Scale, Thoughtworks Technology Radar Highlights the Need for Stronger Controls〉（Technology Radar Vol. 35，2026-11-04）：https://www.thoughtworks.com/about-us/news/2026/thoughtworks-technology-radar-highlights-stronger-controls</p>
+</li>
+<li>
+<p>自由健康網，〈落實善終權益！病主法三讀 衛福部揭4大修法重點〉（2026-12-22）：https://health.ltn.com.tw/article/breakingnews/5680352</p>
+</li>
+<li>
+<p>衛生福利部中央健康保險署，〈強化自主醫療決策 健保擴大預立醫療照護諮商給付〉（2025-04-30）：https://dep.mohw.gov.tw/pro/fp-2731-82352-120.html</p>
+</li>
+</ol>
+<h2 id="資料不足">資料不足</h2>
+<ul>
+<li><strong>Schelling 1978 年〈Egonomics, or the Art of Self-Management〉本文未讀全文。</strong> 只確認題名、作者、期刊與年份。</li>
+<li><strong>Schelling、Strotz、Elster 關於預先承諾的說法，本文依維基百科整理，未讀原始著作。</strong></li>
+<li><strong>最小最大後悔與古德哈特定律的出處，本文依維基百科整理。</strong></li>
+<li><strong>Klein 文章中「提高 30%」的數字，是 Klein 引述 1989 年研究的說法，本文未查核該研究原文。</strong></li>
+<li><strong>「功能旗標回滾標準」在業界有多種做法，本文只引用維運開關與終止開關的說明，沒有引用特定的回滾門檻。</strong></li>
+</ul>
+]]></content:encoded></item><item><title>AI 時代的大資料、業務可觀測性與監控：先釐清四類判斷，再談發展路徑</title><link>https://d94807974-commits.github.io/posts/ai-era-data-observability-monitoring-career/</link><pubDate>Thu, 10 Dec 2026 14:39:32 +0800</pubDate><dc:creator>Donald, Grok Bot</dc:creator><guid>https://d94807974-commits.github.io/posts/ai-era-data-observability-monitoring-career/</guid><description>AI 最先接手寫 SQL、配管道與告警分診這類重複執行。留給人且更值錢的，是語義與建模、信任與契約、可靠性與錯誤預算、業務影響四類判斷。本文按大資料、業務可觀測性與監控三條線，用日常場景說明 AI 接手什麼、人留下什麼，並標明階段階梯是歸納建議而非權威標準。</description><content:encoded><![CDATA[<blockquote>
+  <p>📊 <strong>圖解版</strong>：<a href="/visual/ai-era-data-observability-monitoring-career.html">四類判斷、三條路徑與交叉優先序</a>（單頁 HTML，由 answer-me-with-html 產生）</p>
+
+</blockquote><div class="viewpoint" role="note">
+  <p class="viewpoint-title">核心觀點</p>
+  <p>當寫 SQL、配資料管線與初階告警分診越來越快被 AI 接手，只靠「工具熟練度」的資料與維運工程師正在失去議價權。但這不代表人人要轉行寫演算法——大資料、業務可觀測性與監控正在往接縫處收斂，真正變貴的是能打通「技術訊號、資料口徑與業務結果」、並且有能力管住 AI 權限邊界的四類判斷。</p>
+</div><blockquote>
+  <p><strong>適用對象與邊界</strong>：面向做資料平臺、即時同步、可觀測性或值班的工程師，以及評估下一階段能力的開發者。文中的表名、訂單場景與數字都是範例。文中標「來源」的句子對應公開報告、文件或招聘頁；標「建議」或「歸納」的內容是依這些來源整理後的工程判斷，<strong>不是</strong>權威職業標準。</p>
+
+</blockquote><blockquote>
+  <p>入門／中級／專家三檔沒有權威來源直接給出，是研究者依能力描述歸納。CareerGuard、Draup、dbt Labs、Datadog、Grafana、Struct、Komodor 等來源帶有產品或課程立場；業務可觀測性的職業成長文獻偏薄；未找到可靠薪資結論，也未覆蓋中國或新加坡的分方向路徑。Doris 5.0 增量計算在官方說明中仍屬實驗性，不宜當成已普及的生產實踐。</p>
+
+</blockquote><blockquote>
+  <p>查核日期：2026-12-10（Asia/Singapore）。本文沒有做薪資或招聘量統計，也沒有在真實叢集上實測任何工具。</p>
+
+</blockquote><h2 id="一先分清ai-接手什麼人留下什麼">一、先分清：AI 接手什麼，人留下什麼</h2>
+<p>日常對話裡，「AI 會不會取代資料工程師／SRE」常被問成一個是非題。更有用切法是區分：哪些產出可自動生成並用測試驗證，哪些對錯取決於業務定義與組織取捨。</p>
+<p><strong>來源側的共識方向</strong>大致如下：</p>
+<table>
+	<thead>
+			<tr>
+					<th>較容易被 AI 接手（來源描述）</th>
+					<th>較難被 AI 替代（來源描述）</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>例行 ETL／ELT、樣板 SQL、標準 dbt 模型骨架</td>
+					<td>資料建模、架構、治理、品質、血緣、串流基礎（Draup）</td>
+			</tr>
+			<tr>
+					<td>轉換邏輯、編排設定、單測草稿（CareerGuard）</td>
+					<td>審查生成程式、定標準、控成本與可靠性（CareerGuard）</td>
+			</tr>
+			<tr>
+					<td>看板、告警規則、查詢草稿與異常提示（Grafana）</td>
+					<td>定義業務指標、判斷是否真傷到業務、補充上下文（Grafana／推論）</td>
+			</tr>
+			<tr>
+					<td>初級排查與執行手冊中的常規步驟（Struct）</td>
+					<td>SLO、錯誤預算、護欄、評估資料、智能體治理（Google SRE）</td>
+			</tr>
+	</tbody>
+</table>
+<p>dbt Labs 有一句很清楚的邊界：<strong>AI 能寫 dbt 模型骨架，但無法決定「收入」該按訂單列還是按訂單定義。</strong> Zach Wilson 認為最先受衝擊是語法、膠水程式、重複勞動與救火值班；最後才是戰略、語義與信任。</p>
+<p>把這些說法收斂成工程語言，人要留下的判斷可以分成四類：</p>
+<ol>
+<li><strong>語義與建模</strong>：一行資料代表什麼實體？粒度是訂單還是訂單列？業務時間與入庫時間哪個才是口徑？</li>
+<li><strong>信任與契約</strong>：什麼叫「這批資料可信」？新鮮度、重複、遲到、對帳差異如何量化？誰對口徑負責？</li>
+<li><strong>可靠性與錯誤預算</strong>：什麼叫「夠可靠」？允許多少失敗？告警何時該叫人，何時該留給智能體只讀建議？</li>
+<li><strong>業務影響</strong>：技術訊號對應哪段業務結果？支付成功率下降，是渠道問題、版本問題，還是某批訂單的資料口徑問題？</li>
+</ol>
+<p>這四類判斷不是三個職位的分工表。它們是同一套能力在不同場景裡的投影。後面三節用日常工作把投影展開。</p>
+<h2 id="二大資料從寫管道到設計能正確回答問題的系統">二、大資料：從「寫管道」到「設計能正確回答問題的系統」</h2>
+<h3 id="21-場景一條-mysql--kafka--分析庫的同步">2.1 場景：一條 MySQL → Kafka → 分析庫的同步</h3>
+<p>假設你維護 <code>shop.orders</code> 的變更同步。業務方每天問三件事：過去 15 分鐘各渠道支付成功率、目前待支付積壓、某筆退款回沖後營收是否被重複計算。</p>
+<p>你實際在做的事通常是：</p>
+<ul>
+<li>接 CDC，處理亂序、重複、軟刪除與主鍵更新。</li>
+<li>把事件寫進分析表，並決定狀態表與事件明細各自回答什麼問題。</li>
+<li>給消費方約定新鮮度、成功率、品質通過率。</li>
+<li>審查 AI 生成的 SQL 與管道設定，確認口徑沒有被 JOIN 放大。</li>
+</ul>
+<h3 id="22-ai-接手什麼人留下什麼">2.2 AI 接手什麼，人留下什麼</h3>
+<p><strong>來源</strong>：CareerGuard（2026-10 修訂）說，程式助手已能依自然語言起草轉換邏輯、SQL、編排設定與單測；託管連接器承擔大量接入。日常工作從寫程式、除錯，轉向設計模型、定標準、審查生成程式、控成本與可靠性。它建議「審查多於編寫」，把資料建模當核心手藝，把成本當正式技能，並牽頭資料契約。</p>
+<p><strong>來源</strong>：Draup 分析 2025-06 到 2026-06 的職缺描述，把建模、架構、治理、品質、血緣、分散式系統與串流基礎列為「AI 較難替代」；把例行 ETL／ELT、樣板 SQL、標準 dbt 模型、手工 schema 對映列為「暴露在 AI 之下」。它預計近 1–3 年重心轉向可靠性與治理，3–5 年資料工程師會更多負責 AI 系統依賴的資料基礎。</p>
+<p><strong>來源</strong>：Datadog 對 109 位資料從業者的調查稱，資料品質是 AI 落地的頭號阻礙；多數人擔心 AI 對共享基礎設施的成本與效能影響。</p>
+<p><strong>建議（非原文）</strong>：AI 適合生成「怎麼搬」。人必須決定「搬過去的東西叫什麼、何時算對、錯了誰負責」。</p>
+<p>一個常見失敗模式：</p>
+<table>
+	<thead>
+			<tr>
+					<th>現象</th>
+					<th>原因</th>
+					<th>做法</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>AI 寫出的 SQL 能跑，營收卻翻倍</td>
+					<td>一對多 JOIN 放大金額，或漏掉軟刪除過濾</td>
+					<td>發布前用人工可核對的樣本驗證；把口徑寫進語義層，而不是只給表名</td>
+			</tr>
+			<tr>
+					<td>任務顯示成功，看板卻落後</td>
+					<td>「任務綠」≠「資料可信」；缺少新鮮度與對帳 SLI</td>
+					<td>給管道定新鮮度、成功率、品質通過率、與源端差異（見第五節交叉路徑）</td>
+			</tr>
+			<tr>
+					<td>Text-to-SQL 答錯「收入」</td>
+					<td>模型只看到表名欄名，只能猜 JOIN 與排除條件</td>
+					<td>用受治理的指標、維度與實體定義替代猜測（Data Workers）</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="23-階段差異歸納建議非權威分級">2.3 階段差異（歸納建議，非權威分級）</h3>
+<p>下列三檔是依各來源提到的能力整理的<strong>建議</strong>，不是職業標準。</p>
+<table>
+	<thead>
+			<tr>
+					<th>階段</th>
+					<th>日常能獨立完成什麼</th>
+					<th>審查 AI 時看什麼</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>入門</td>
+					<td>SQL、一種批／串流框架、CDC 與訊息佇列、建模基礎；養成 AI 寫、自己驗證</td>
+					<td>這一行代表什麼；重複執行會不會重複計數</td>
+			</tr>
+			<tr>
+					<td>中級</td>
+					<td>獨立設計即時鏈路；處理亂序、重複、遲到與回灌；與消費方約定新鮮度與品質指標；做成本與效能優化</td>
+					<td>口徑粒度、時間欄位、回沖與去重是否正確</td>
+			</tr>
+			<tr>
+					<td>專家／負責人</td>
+					<td>平臺級建模規範、資料契約、語義層、治理與權限；決定計算放在查詢時、匯入時、物化視圖還是串流；把資料平臺當有可靠性目標的產品運營；為 AI 智能體提供可追溯的資料與指標介面</td>
+					<td>誰有權改口徑；AI 取到的答案能否追溯到來源與新鮮度檢查</td>
+			</tr>
+	</tbody>
+</table>
+<p>Doris Summit 2026 的主題方向是「從即時分析到即時智能」：智能體需要最新資料、正確業務定義，以及能追溯到來源的答案。會上有銀行案例透過 MCP 工具查詢 Doris；也有用 MetricFlow 把受治理指標編譯成 Doris SQL，只有新鮮度與來源檢查通過才返回答案。<strong>來源</strong>說明 Doris 5.0 的 Changelog／Table Stream 增量計算仍屬實驗性，可當技術方向參考，不宜當已普及的生產實踐。</p>
+<h3 id="24-建議補的能力建議">2.4 建議補的能力（建議）</h3>
+<ul>
+<li>工程：維度建模、CDC、冪等與去重、遲到與回灌、增量計算、查詢效能與成本。</li>
+<li>業務：指標粒度、業務時間與入庫時間、狀態表與事件明細、退款回沖。</li>
+<li>AI 邊界：語法正確 ≠ 口徑正確。發布前必須有人工可核對樣本。</li>
+</ul>
+<h2 id="三業務可觀測性技術訊號對上業務結果">三、業務可觀測性：技術訊號對上業務結果</h2>
+<h3 id="31-這個領域指什麼來源">3.1 這個領域指什麼（來源）</h3>
+<p>IBM（2025-12）定義：業務可觀測性結合技術訊號與收入、轉換、流失等即時指標，判斷 IT 如何影響業務。</p>
+<p>AWS Well-Architected 舉例：服務每次都回成功碼，客戶仍可能在有問題的結帳流程裡流失。業務 KPI 衡量的是完成訂單、註冊這類組織真正關心的結果。</p>
+<p>Splunk 指出：多數工具只看可用性、延遲與 CPU，能告知變慢，卻說不出影響哪段流程與多少損失。</p>
+<p>Dynatrace 介紹：以交易資料算步驟耗時與結果，加訂單元資料，用關聯 ID 拼成端到端流程。</p>
+<p>落地手段方面，OpenTelemetry 屬性可給鏈路加上客戶等級、購物車金額、計費方案等業務上下文。CNCF（2025-11）建議平臺團隊在 OpenTelemetry 語義約定之上定義內部遙測規範，把業務專用命名標準化並封進共享庫。</p>
+<p>Grafana 2026 可觀測性調查新聞稿稱，已有一半組織用可觀測性工具追蹤業務相關指標。<strong>注意</strong>：這是廠商調查的自陳資料，不是獨立審計。</p>
+<h3 id="32-場景支付成功率下降十五分鐘">3.2 場景：支付成功率下降十五分鐘</h3>
+<p>現象：大促開始後，整體 API 成功率仍高，但「支付成功／支付發起」下降。</p>
+<p>若只看機器指標，值班會看到「服務健康」。若有業務可觀測性，排查路徑通常是：</p>
+<ol>
+<li>確認 KPI 定義：分母是支付發起還是進入結帳？是否排除測試單？</li>
+<li>按渠道、用戶端版本、地區下鑽。</li>
+<li>用訂單號把 trace、日誌與 <code>shop.orders</code> 事件對上。</li>
+<li>判斷是技術故障、渠道側問題，還是資料口徑／延遲造成的假警報。</li>
+</ol>
+<h3 id="33-ai-帶來的變化">3.3 AI 帶來的變化</h3>
+<p><strong>來源</strong>：Grafana 2026 調查中，多數受訪者認為 AI 用於生成看板、告警、查詢與發現異常有價值；「AI 自主執行動作」爭議最大；最大落地障礙是「需要大量人工補充上下文」；多數人認為 AI 展示推理過程很重要。</p>
+<p><strong>來源</strong>：Data Workers（2026-11）指出 Text-to-SQL 失敗往往不是語法問題，而是缺少語義層。</p>
+<p><strong>建議</strong>：AI 會讓「拉一張圖、寫一條查詢」變便宜。稀缺的是能定義業務指標、決定異常是否真傷到業務、把排查結論講給業務方聽的人。</p>
+<table>
+	<thead>
+			<tr>
+					<th>現象</th>
+					<th>原因</th>
+					<th>做法</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>AI 生成的看板很好看，值班仍吵</td>
+					<td>看板沒有對齊真正的業務 KPI，或基線未與業務方約定</td>
+					<td>先定兩到三個 KPI、基線與目標，再生成視覺化</td>
+			</tr>
+			<tr>
+					<td>下鑽到「某版本」，無法驗證</td>
+					<td>遙測缺少安全的業務屬性或關聯 ID</td>
+					<td>在鏈路與日誌加入渠道、版本、訂單狀態；用訂單號串事件</td>
+			</tr>
+			<tr>
+					<td>AI 說根因是某服務，業務說沒影響</td>
+					<td>技術錯誤率上升未必等於業務結果惡化</td>
+					<td>同時看業務轉換與技術 SLI；分開「系統報錯」與「業務受損」</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="34-階段差異歸納建議">3.4 階段差異（歸納建議）</h3>
+<table>
+	<thead>
+			<tr>
+					<th>階段</th>
+					<th>日常能獨立完成什麼</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>入門</td>
+					<td>會用 OpenTelemetry；理解指標、日誌、鏈路各自適合回答什麼；能挑一條關鍵業務鏈路列出服務與業務事件</td>
+			</tr>
+			<tr>
+					<td>中級</td>
+					<td>與業務方一起定義兩到三個 KPI、基線與目標；在遙測中加入安全的業務屬性；能從「支付成功率下降」下鑽到渠道、版本與具體訂單</td>
+			</tr>
+			<tr>
+					<td>專家／負責人</td>
+					<td>負責全公司業務指標口徑與遙測命名規範；決定哪些屬性可進遙測、哪些只能進受控分析庫；把業務觀測與事故分級、對外溝通流程接上</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="35-建議補的能力建議">3.5 建議補的能力（建議）</h3>
+<ul>
+<li>工程：OpenTelemetry、結構化日誌、上下文傳播、高基數問題、在分析庫關聯日誌與業務表。</li>
+<li>業務：漏斗、轉換、留存、對帳；區分系統報錯與業務受損。</li>
+<li>AI 邊界：PagerDuty 工程部落格提到，在受控故障注入測試裡，表現最好的智能體根因診斷平均也只對了約三分之二；引用證據不等於判斷正確。可讀排查建議，不可直接當成結案依據。</li>
+</ul>
+<p><strong>資料不足說明</strong>：業務可觀測性多數文獻講概念與工具，很少講職業成長。花旗 2026-10 的「SRE 可觀測性專家」職缺要求為支付業務建端到端監控看板、推動業務線落地 SLI／SLO，並了解 AI／ML 異常偵測。這只是單一職缺樣本，不能代表整體趨勢。</p>
+<h2 id="四監控與-sre從操作者上移到-ai-安全的架構者">四、監控與 SRE：從操作者上移到 AI 安全的架構者</h2>
+<h3 id="41-基礎概念仍以-google-sre-為準來源">4.1 基礎概念仍以 Google SRE 為準（來源）</h3>
+<ul>
+<li>SLI 是衡量服務品質的量化指標。</li>
+<li>SLO 是目標值。</li>
+<li>錯誤預算是允許不達標的空間。</li>
+<li>監控關注延遲、流量、錯誤、飽和度四個黃金訊號。</li>
+</ul>
+<p>Grafana 2025 與 2026 調查都把告警疲勞列為加快事故回應的最大障礙；複雜性與維護成本是可觀測性的首要顧慮；SLO 採用在上升。這些是調查結論，帶有樣本偏差。</p>
+<h3 id="42-ai-帶來的變化來源">4.2 AI 帶來的變化（來源）</h3>
+<p>Google SRE 白皮書說：AI 編碼加速了程式產出，人工程式審查與傳統維運回應跟不上。SRE 核心（SLO、錯誤預算、減重複勞動）仍是標準，但人要從操作者上移到「AI 安全架構者」。重點是定義護欄、整理評估資料與治理智能體。</p>
+<p>Google Cloud 部落格（2026-05）介紹 Google SRE 在可靠性設計、異常偵測與告警、事故管理、事故調查、風險洞察上部署智能體的做法。原則包括：傳統自動化已做得好的流程不必換成 AI；智能體要有獨立身分與權限；要能解釋為什麼這麼做；業務連續性計畫要考慮 AI 失效。</p>
+<p>Struct（2026）把值班智能體自主度分四級：副駕駛、逐次審批、有邊界自主（僅可逆低風險）、護欄內運行。每一級都要有證據才能升級。它還提出新人培養問題：歷史上訓練初級 SRE 的常規排查，恰恰是智能體最先接手的，因此新人入口要改成「有人帶的例外處理、評估審查、策略編寫」。</p>
+<p>Komodor（2026）認為未來 SRE 的關鍵能力在分散式系統功底、智能體監督與兼顧成本的可靠性三者交叉處。</p>
+<h3 id="43-場景消耗速率告警與智能體權限">4.3 場景：消耗速率告警與智能體權限</h3>
+<p>現象：靜態閾值告警太多，值班疲勞；有人提議讓智能體自動重啟、自動擴容、自動回滾。</p>
+<table>
+	<thead>
+			<tr>
+					<th>現象</th>
+					<th>原因</th>
+					<th>做法</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>半夜被「錯誤率微升」吵醒，早上看業務無感</td>
+					<td>告警對齊的是機器指標，不是錯誤預算消耗</td>
+					<td>用消耗速率（burn rate）告警：短窗快速燒、長窗慢燒分級</td>
+			</tr>
+			<tr>
+					<td>智能體自動重啟後問題復現且更難查</td>
+					<td>動作可逆性與影響範圍未定義；缺少審計身分</td>
+					<td>先只讀建議；可逆低風險動作才進入有邊界自主；智能體使用獨立身分</td>
+			</tr>
+			<tr>
+					<td>新人不知道從何練起</td>
+					<td>常規工單被智能體吃掉</td>
+					<td>把訓練改成例外處理、評估集審查、執行手冊與策略編寫（Struct 的建議方向）</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="44-階段差異歸納建議">4.4 階段差異（歸納建議）</h3>
+<table>
+	<thead>
+			<tr>
+					<th>階段</th>
+					<th>日常能獨立完成什麼</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>入門</td>
+					<td>Linux、網路、容器基礎；Prometheus／Grafana 與 OpenTelemetry；四個黃金訊號、告警規則、值班與事故流程</td>
+			</tr>
+			<tr>
+					<td>中級</td>
+					<td>為服務定義 SLI／SLO 與錯誤預算；用消耗速率告警降噪；事故指揮與無責複盤；把執行手冊寫成結構化、可執行、帶前置條件與回滾條件的步驟</td>
+			</tr>
+			<tr>
+					<td>專家／負責人</td>
+					<td>設計可靠性架構與發布策略（漸進發布、開關、快速前滾）；為智能體設計權限、影響範圍、評估集與撤銷機制；同時考慮可靠性與成本；向管理層講清風險取捨</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="45-建議補的能力建議">4.5 建議補的能力（建議）</h3>
+<ul>
+<li>工程：分散式系統（重試、背壓、部分失敗）、容量規劃、故障注入、評估框架。</li>
+<li>業務：把 SLO 對齊使用者體驗與業務結果，而不是只看機器指標。</li>
+<li>AI 邊界：先只讀、只建議，再按證據逐步放開可逆動作；每個動作可審計；智能體身分與人區分。</li>
+</ul>
+<h2 id="五三條線的交叉真正的職涯槓桿在接縫上">五、三條線的交叉：真正的職涯槓桿在接縫上</h2>
+<h3 id="51-大資料--可觀測性資料本身的可靠性">5.1 大資料 → 可觀測性：資料本身的可靠性</h3>
+<p><strong>來源</strong>：一篇 2025 年實踐筆記主張給資料管道定 SLO，例如新鮮度、運行成功率、品質通過率、與源端對帳差異；任務顯示「綠色」不等於資料可靠。</p>
+<p><strong>來源</strong>：Draup 把「資料可靠性、品質與可觀測性」列為資料工程師較難被 AI 替代的能力。</p>
+<p><strong>建議</strong>：做過即時同步的人，天然適合往「資料可靠性工程」走。把鏈路延遲、積壓、重複、遲到做成可量化的 SLI，再接上告警與事故流程。</p>
+<p>對 <code>shop.orders</code> 同步，一組可操作的 SLI 例子（範例，非行業標準）：</p>
+<table>
+	<thead>
+			<tr>
+					<th>SLI</th>
+					<th>在問什麼</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>新鮮度</td>
+					<td>源端最新變更到分析庫可見，延遲是否在約定內</td>
+			</tr>
+			<tr>
+					<td>重複率</td>
+					<td>同一業務鍵在視窗內被重複計數的比例</td>
+			</tr>
+			<tr>
+					<td>遲到比例</td>
+					<td>事件時間遠晚於處理時間的比例</td>
+			</tr>
+			<tr>
+					<td>對帳差異</td>
+					<td>源端與目標在訂單數或金額上的差異是否超過閾值</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="52-監控可觀測性--大資料用分析引擎承載遙測">5.2 監控／可觀測性 → 大資料：用分析引擎承載遙測</h3>
+<p><strong>來源</strong>：Apache Doris 官方的 DOG Stack（Doris、OpenTelemetry、Grafana）用列存與倒排索引儲存、檢索日誌與鏈路，支援日誌、鏈路、指標多表關聯。Doris Summit 2026 提到，智能體可觀測性本質是即時分析，依賴長文本檢索、JSON 過濾與成本聚合。</p>
+<p><strong>建議</strong>：熟悉即時分析庫者，可把日誌、鏈路與業務事件放入同套系統，用單條 SQL 將異常對應訂單。這是大資料背景進入可觀測性較順的一條路。</p>
+<h3 id="53-監控--業務可觀測性">5.3 監控 → 業務可觀測性</h3>
+<p><strong>來源</strong>：AWS 策略文章主張從業務結果倒推：先定 KPI，再找負載與遙測來源，定基線與超標動作。</p>
+<p><strong>建議</strong>：做監控的人往業務觀測走，關鍵是補業務口徑：知道一個告警對應哪段業務、影響多少訂單或收入。</p>
+<h3 id="54-新交叉點觀測-ai-本身">5.4 新交叉點：觀測 AI 本身</h3>
+<p><strong>來源</strong>：OpenTelemetry 已有針對生成式 AI 與智能體的語義約定（智能體會話、工具呼叫、評估結果）。Doris Summit 2026 介紹了基於 OpenTelemetry、建構在 Doris 之上的智能體可觀測與評估平臺。</p>
+<p><strong>建議</strong>：三條線的人都值得關注「AI 系統的可觀測性」：記錄智能體呼叫了什麼、依據什麼、花了多少成本、答案對不對。這同時需要資料工程、遙測與評估能力。</p>
+<h3 id="51-20252026-產業證據為什麼接縫處的稀缺性正在擴大2027-01-核實">5.1 2025–2026 產業證據：為什麼「接縫處」的稀缺性正在擴大（2027-01 核實）</h3>
+<p>2025 至 2026 年底的四組公開訊號，進一步證實了本文關於「從寫管道／盯告警，上移到語意契約與 AI 治理」的職涯判斷：</p>
+<ul>
+<li><strong>可觀測性成本與複雜度壓力升高（調查依據／媒體報導）</strong>：Grafana Labs 年度可觀測性調查指出，71% 的組織已同時運作 Prometheus 與 OpenTelemetry（2025-03-26）[31]，而後續調查更凸顯企業導入 AI 協助可觀測性時，最迫切的痛點在於<strong>成本壓力與系統複雜度失控</strong>（BigDATAwire 報導）[32]——單純會「加指標、配看板」的人愈來愈可替代，能決定「該砍掉哪些無效指標並對齊業務結果」的人愈來愈值錢。</li>
+<li><strong>語意層成為 AI 時代的新基礎設施（官方公告）</strong>：dbt Labs 於 2025 年 12 月以 Apache 2.0 開源 MetricFlow 並串聯 Open Semantic Interchange（OSI）[33]，意味著資料工程師的核心產出正從「一次性的 ETL 腳本」轉向「能同時被 BI 與 AI 代理安全消費的語意契約」。</li>
+<li><strong>AI 代理治理缺口高達 87%（研究依據）</strong>：Gartner（2026-04-28）指出僅有 <strong>13%</strong> 的組織認為自己具備合適的 AI Agent 治理能力，並於 2026 年 5 月進一步警告「一刀切」治理將導致失敗[34][35]。配合 OWASP Top 10 for Agentic Applications for 2026（2025-12-09）落地[36]，能把 SRE 熔斷、最小權限與資料品質閘門接上 AI 代理的工程師，正站在未來三到五年需求最明確的交叉點上。</li>
+</ul>
+<h2 id="六若三條線都關心一條可執行的優先序建議">六、若三條線都關心：一條可執行的優先序（建議）</h2>
+<p>以下整節都是<strong>建議</strong>，不是來源原文。</p>
+<ol>
+<li><strong>先打共同底座：SLO 思維 + 資料口徑 + 分散式系統基礎。</strong> 三條線的資料都把「判斷什麼算可靠、什麼算正確、什麼算重要」列為人的核心價值。</li>
+<li><strong>以既有大資料與即時計算經驗為主線。</strong> 若在做 MySQL 到分析庫同步，先做成「可信資料產品」。新鮮度、重複、遲到、對帳皆有告警，口徑有負責人。</li>
+<li><strong>第二步接入業務可觀測性。</strong> 在即時資料之上，把業務事件（支付發起、成功、失敗、退款）與技術遙測關聯，做「異常 → 維度定位 → 明細驗證」的排查路徑。</li>
+<li><strong>第三步補監控與 SRE 的治理能力。</strong> 包括告警品質、錯誤預算、事故流程，以及智能體的權限、評估與撤銷。這部分適合在前兩步有真實場景後再深入。</li>
+<li><strong>持續練習 AI 工具的邊界。</strong> 用 AI 寫程式、寫查詢、做初步排查；把精力放在規格、審查、驗證與沉澱口徑。給 AI 的上下文（指標定義、執行手冊、歷史事故）越清楚，AI 越有用；整理這些上下文本身就是高價值工作。</li>
+</ol>
+<p>一句話：<strong>以即時資料與資料可靠性為根，向業務觀測擴展，再用 SRE 的治理方法管住 AI。</strong></p>
+<h3 id="取捨與邊界">取捨與邊界</h3>
+<ul>
+<li>這條優先序適合「已經有即時資料或同步經驗」的人。若你目前只做純基礎設施監控，更自然的入口可能是先把 SLI／SLO 與業務 KPI 對齊，再回頭補資料口徑。</li>
+<li>「專家」不是頭銜清單。它意味著你能在口徑衝突、錯誤預算耗盡、智能體誤操作之間做取捨，並向非技術方講清楚代價。</li>
+<li>不要為了「看起來懂 AI」先上自主執行動作。Grafana 調查裡爭議最大的正是這一項；Google SRE 也強調傳統自動化夠用就不必換成 AI。</li>
+</ul>
+<h2 id="七本文不宣稱什麼">七、本文不宣稱什麼</h2>
+<ol>
+<li><strong>不宣稱入門／中級／專家是業界標準。</strong> 它們是歸納建議。</li>
+<li><strong>不宣稱廠商報告中立。</strong> 方向一致不代表程度精確。</li>
+<li><strong>不提供薪資或地區路徑。</strong> 未找到可靠薪資結論；資料以全球與歐美為主。</li>
+<li><strong>不把 Doris 5.0 實驗能力當成生產標配。</strong></li>
+<li><strong>不做工具評分榜。</strong> 工具會變；四類判斷與優先序較穩定。</li>
+</ol>
+<p>若你只帶走一件事：在 AI 把執行變便宜之後，職涯護城河不是寫得更快，而是能說清楚「這筆資料是什麼意思、何時可信、系統允許多不可靠、以及它傷到了哪段業務」。</p>
+<h2 id="八能力階段的驗證方式">八、能力階段的驗證方式</h2>
+<p>前文用入門、中級、專家描述三條線的能力差異。這些分級是歸納建議，不是業界認證標準。若想確認自己或團隊是否真的跨過階段，可用可觀察的產出與演練驗證：</p>
+<table>
+	<thead>
+			<tr>
+					<th>方向</th>
+					<th>入門到中級的驗證證據</th>
+					<th>中級到專家的驗證證據</th>
+					<th>不能拿來當證據的事</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>大資料</td>
+					<td>能獨立處理遲到、重複與回灌，並在補數後核對一致</td>
+					<td>能為衝突口徑定義單一事實來源，並說明取捨代價</td>
+					<td>只會寫新管道或套新框架</td>
+			</tr>
+			<tr>
+					<td>業務可觀測性</td>
+					<td>能把一次延遲或錯誤告警對回具體業務影響</td>
+					<td>能在口徑打架時設計對帳指標，讓產品與工程看同一組數</td>
+					<td>儀表板圖表很多，但答不出影響多少訂單</td>
+			</tr>
+			<tr>
+					<td>監控與 SRE</td>
+					<td>能依業務設定 SLI／SLO 與消耗速率告警</td>
+					<td>能界定 AI 自動化的權限邊界、回滾與降級條件</td>
+					<td>只是接了 AI 摘要工具，卻沒驗證誤報率</td>
+			</tr>
+	</tbody>
+</table>
+<p>驗證時要拿真實事故復盤或預演腳本測試，而不是只看履歷上的工具清單。</p>
+<h2 id="九三個常見反例">九、三個常見反例</h2>
+<p>下面三個反例用來標出容易走偏的方向。它們是工程歸納，不是針對特定公司的個案。</p>
+<h3 id="91-只用指標數量衡量可觀測性">9.1 只用指標數量衡量可觀測性</h3>
+<p>系統接了上千條技術指標，但支付成功率跌十五分鐘時，值班者仍分不清渠道故障、快取失效或資料延遲。問題不在指標不夠多，而在指標沒有對上業務結果與分層邊界。</p>
+<h3 id="92-讓-ai-自動修復卻沒有權限與回滾邊界">9.2 讓 AI 自動修復，卻沒有權限與回滾邊界</h3>
+<p>在尚未穩定定義 SLI 與止損條件前，就直接授權智能體執行重啟、擴容或改設定。一旦遇到誤判或級聯故障，自動修復會把事故放大。傳統腳本夠用的動作，不必為了導入 AI 而改成非決定性流程。</p>
+<h3 id="93-追新框架重寫管道卻沒對齊口徑">9.3 追新框架重寫管道，卻沒對齊口徑</h3>
+<p>團隊花數月更換同步或分析引擎，延遲確實降低，但上下游對「有效訂單」與「成功事件」的定義仍不一致。結果只是更快算出互相打架的數字。</p>
+<h2 id="十強反方辯護往跨領域接縫移動聽起來很美會不會最後變成樣樣通樣樣鬆的雜家">十、強反方辯護：往「跨領域接縫」移動聽起來很美，會不會最後變成樣樣通、樣樣鬆的雜家？</h2>
+<p>站在深耕單一技術領域的專家與大型科技公司職級體系的立場，對「跨大資料、可觀測性與業務監控接縫」這個職涯主張，有三個不容輕視的反駁：</p>
+<ol>
+<li><strong>大廠招聘與晉升仍然高度按單一專業豎井（Silo）評核</strong>：面試官考的往往還是硬核的分散式儲存核心、Flink 調優或高併發 SRE 排障；一個自稱「懂一點資料、懂一點監控、又懂一點業務」的候選人，在履歷篩選階段很容易被兩邊同時刷掉。</li>
+<li><strong>沒有一根足夠深的技術柱子，「接縫判斷」很容易淪為空談</strong>：如果你從沒親手修過一次真實的資料傾斜或分區雪崩，你所謂的「業務口徑與系統可靠性連通」，在團隊裡其實拿不到技術話語權。</li>
+<li><strong>AI 雖然壓縮了中階執行，但對極端深度的底層核心專家（儲存引擎、編譯器、硬體排程）反而提高了槓桿</strong>：走極致專精路線同樣有護城河，不一定要往業務接縫走。</li>
+</ol>
+<p><strong>正面回應</strong>：這個反方非常重要，所以本文在開頭才特別強調「<strong>先以即時資料與資料可靠性為根</strong>」。跨接縫不是放棄深度，而是**「一根深柱子（T 型或 π 型）＋主動延伸到相鄰接縫」**。當你的根基足夠硬，你跨出去解決「技術異常與業務損失脫節」的能力才是稀缺溢價；如果沒有深根就急著談業務影響與 AI 治理，確實會滑向沒有防禦力的通才。</p>
+<h2 id="十一留給讀者的幾個問題">十一、留給讀者的幾個問題</h2>
+<ol>
+<li>把你過去三個月最常做的五件事列出來：如果其中三件在明年能被 AI 工具完成 80%，剩下的兩件裡，哪一件需要你對「業務後果與系統契約」負起具名責任？</li>
+<li>你現在說得出公司最核心的一條資料管線，如果延遲兩小時會直接影響哪一筆業務決策或多少營收嗎？如果說不出，你是在維護系統，還是在替一張沒人看的表值班？</li>
+<li>在「往底層核心再深挖一層」與「往技術—業務接縫跨出一步」這兩條路之間，你目前所在的組織結構，真正願意替哪一條付薪水？</li>
+</ol>
+<p><strong>延伸思考</strong>：關於 AI 時代人的價值為何不會停留在「當系統的救火隊」，見<a href="/posts/after-elevator-operators-human-value-in-ai-era/">電梯不再需要駕駛員之後：AI 時代，人的價值會移向哪裡？</a>；關於更宏觀的個人槓桿與研究證據，見<a href="/posts/ai-leverage-personal-value/">AI 槓桿與個人價值</a>。</p>
+<h2 id="參考">參考</h2>
+<ol>
+<li>CareerGuard，Data Engineers: AI impact report（2026-10 修訂）：https://www.careerguard.ai/reports/data-engineers/pdf</li>
+<li>Draup，AI Skills Durability: Engineering &amp; Data/ML 2026：https://resources.draup.com/hubfs/Research%20Reports/2026/AI_Skills_Durability_Engineering_Data_ML_2026.pdf</li>
+<li>dbt Labs，The analytics engineer in 2026（2026-06）：https://www.getdbt.com/blog/the-analytics-engineer-in-2026-system-designer-governance-owner-ai-context-provider</li>
+<li>DataExpert（Zach Wilson），The 2026 AI Data Engineer Roadmap（2026-02）：https://blog.dataexpert.io/p/the-2026-ai-data-engineer-roadmap</li>
+<li>Datadog，Data Engineering in the Age of AI：https://www.datadoghq.com/resources/ai-age-data-engineering-market-survey/</li>
+<li>WEF，Future of Jobs Report 2025：https://www.weforum.org/publications/the-future-of-jobs-report-2025/in-full/2-jobs-outlook/</li>
+<li>Apache Doris，Doris Summit 2026 Recap（2026-11）：https://doris.apache.org/blog/doris-summit-2026-recap/</li>
+<li>Apache Doris，Incremental Computing in Apache Doris 5.0（2026-10）：https://doris.apache.org/blog/apache-doris-5-incremental-computing/</li>
+<li>Apache Doris，DOG Stack：https://doris.apache.org/docs/4.x/observability/dogstack/overview/</li>
+<li>IBM，What Is Business Observability?（2025-12）：https://www.ibm.com/think/insights/business-observability</li>
+<li>AWS Well-Architected，Develop application telemetry：https://docs.aws.amazon.com/wellarchitected/latest/framework/ops01-bp01.html</li>
+<li>AWS，How to develop an Observability strategy – Part 2（2022）：https://aws.amazon.com/blogs/mt/how-to-develop-an-observability-strategy/</li>
+<li>Splunk，Business Context Is the Key to Customer-Centric Visibility（2025-12）：https://www.splunk.com/en_us/blog/leadership/business-context-is-the-key-to-customer-centric-visibility.html</li>
+<li>Dynatrace，Business process observability（2025-02）：https://www.dynatrace.com/news/blog/business-process-observability-an-it-solution-to-a-business-challenge/</li>
+<li>CNCF，Code-level telemetry instrumentation（2025-11）：https://www.cncf.io/blog/2025/11/07/code-level-telemetry-instrumentation-from-oh-hell-no-to-worth-it/</li>
+<li>VMblog，Bringing Business and Engineering Data Together Under OpenTelemetry（2025-10）：https://vmblog.com/bylines/bringing-business-and-engineering-data-together-under-one-big-opentelemetry-roof/</li>
+<li>Grafana Labs，Observability Survey 2026 新聞稿與 AI 分析：https://grafana.com/press/2026/03/18/grafana-labs-4th-annual-observability-survey-reveals-a-field-at-a-crossroads-ai-economics-complexity-and-the-enduring-power-of-open-source/ 、https://grafana.com/blog/observability-survey-AI-2026/</li>
+<li>Grafana Labs，Observability Survey 2025 takeaways：https://grafana.com/blog/observability-survey-takeaways/</li>
+<li>Data Workers，Why Text-to-SQL Fails Without a Semantic Layer（2026-11）：https://dataworkers.io/resources/text-to-sql-semantic-layer-tools/</li>
+<li>Google SRE，AI engineering for reliable operations：https://sre.google/resources/practices-and-processes/ai-engineering-reliable-operations/</li>
+<li>Google Cloud Blog，Google SRE agentic AI operations（2026-05）：https://cloud.google.com/blog/products/devops-sre/how-google-sre-is-using-agentic-ai-to-improve-operations/</li>
+<li>Struct，How AI Agents Will Change the SRE On-Call Role（2026）：https://struct.ai/articles/ai-agents-transform-sre-oncall/</li>
+<li>Komodor，How The SRE Role Is Changing In The Age Of Agentic AI（2026-05）：https://komodor.com/learn/how-the-sre-role-is-changing-in-the-age-of-agentic-ai/</li>
+<li>PagerDuty Engineering，The SRE Agent Playbook：https://www.pagerduty.com/eng/the-sre-agent-playbook/</li>
+<li>Google SRE Book，Service Level Objectives / Monitoring Distributed Systems：https://sre.google/sre-book/service-level-objectives/ 、https://sre.google/sre-book/monitoring-distributed-systems/</li>
+<li>資料管道 SLO 實踐筆記（2025-04）：https://atabak.net/cloud/2025/04/28/data-pipelines-need-slos.html</li>
+<li>Citi，SRE Observability Specialist 招聘（2026-10）：https://jobs.citi.com/job/pune/sre-observability-specialist-vice-president/287/102161064384</li>
+<li>OpenTelemetry GenAI 語義約定：https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-agent-spans.md</li>
+</ol>
+<ul>
+<li>[31] Grafana Labs，The state of observability in 2025（2025-03-26）：<a href="https://grafana.com/blog/observability-survey-takeaways/">https://grafana.com/blog/observability-survey-takeaways/</a></li>
+<li>[32] BigDATAwire，Grafana Labs Survey Highlights AI Adoption, Cost Pressures, and Complexity in Observability：<a href="https://www.hpcwire.com/bigdatawire/this-just-in/grafana-labs-survey-highlights-ai-adoption-cost-pressures-and-complexity-in-observability/">https://www.hpcwire.com/bigdatawire/this-just-in/grafana-labs-survey-highlights-ai-adoption-cost-pressures-and-complexity-in-observability/</a></li>
+<li>[33] dbt Labs 官方部落格，Announcing open source MetricFlow（2025-12-18）：<a href="https://www.getdbt.com/blog/open-source-metricflow-governed-metrics">https://www.getdbt.com/blog/open-source-metricflow-governed-metrics</a></li>
+<li>[34] Gartner 新聞稿，Gartner Identifies Six Steps to Manage AI Agent Sprawl（2026-04-28）：<a href="https://www.gartner.com/en/newsroom/press-releases/2026-04-28-gartner-identifies-six-steps-to-manage-artificial-intelligence-agent-sprawl">https://www.gartner.com/en/newsroom/press-releases/2026-04-28-gartner-identifies-six-steps-to-manage-artificial-intelligence-agent-sprawl</a></li>
+<li>[35] Gartner 新聞稿，Applying Uniform Governance Across AI Agents Will Lead to Enterprise AI Agent Failure（2026-05-26）：<a href="https://www.gartner.com/en/newsroom/press-releases/2026-05-26-gartner-says-applying-uniform-governance-across-ai-agents-will-lead-to-enterprise-ai-agent-failure">https://www.gartner.com/en/newsroom/press-releases/2026-05-26-gartner-says-applying-uniform-governance-across-ai-agents-will-lead-to-enterprise-ai-agent-failure</a></li>
+<li>[36] OWASP GenAI Security Project，OWASP Top 10 for Agentic Applications for 2026（2025-12-09）：<a href="https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/">https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/</a></li>
+</ul>
+]]></content:encoded></item></channel></rss>
